@@ -1,0 +1,153 @@
+﻿<UserControl x:Class="FilmVision.Pages.ManualPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:FilmVision.Controls"
+             xmlns:ctl="clr-namespace:FilmVision.Controls"
+             xmlns:fa="http://schemas.awesome.incremented/wpf/xaml/fontawesome.sharp">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="560"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- ================= Left: live conveyor I/O ================= -->
+        <StackPanel Grid.Column="0" Margin="0,0,12,0">
+            <GroupBox Header="I/O Signals">
+                <DockPanel>
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+                    <!-- the waveform's time per division (ten across): - shows more time, + less -->
+                    <StackPanel x:Name="TimeDivPanel" Orientation="Horizontal">
+                        <Button x:Name="TimeDivOutButton" Style="{StaticResource IconButton}" Width="18" Height="18" FontSize="8" Click="TimeDivOut_Click" ToolTip="More time across (longer time / div)">
+                            <fa:IconBlock Icon="Minus"/>
+                        </Button>
+                        <TextBlock x:Name="TimeDivText" Text="1 s / div" Width="64" FontSize="11" Foreground="{StaticResource MutedBrush}" TextAlignment="Center" VerticalAlignment="Center"/>
+                        <Button x:Name="TimeDivInButton" Style="{StaticResource IconButton}" Width="18" Height="18" FontSize="8" Click="TimeDivIn_Click" ToolTip="Less time across: the edges spread out (shorter time / div)">
+                            <fa:IconBlock Icon="Plus"/>
+                        </Button>
+                        <!-- stop / run the waveform, as on a scope: stopped, it holds what it shows (zoom still works on it) -->
+                        <Button x:Name="WaveRunButton" Style="{StaticResource IconButton}" Width="18" Height="18" FontSize="8" Margin="8,0,0,0" Click="WaveRun_Click" ToolTip="Stop the waveform (hold what it shows)">
+                            <fa:IconBlock x:Name="WaveRunIcon" Icon="Pause"/>
+                        </Button>
+                    </StackPanel>
+                </StackPanel>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- the input lines as square waves (HIGH up, LOW down) and the belt speed, the newest on the right -->
+                    <Border x:Name="WaveTile" Grid.Row="0" Grid.ColumnSpan="2" Height="320"
+                            BorderBrush="{StaticResource BorderBrush}" BorderThickness="1">
+                        <controls:WaveformView x:Name="Wave"/>
+                    </Border>
+                    <!-- what the waves do not say: the encoder counter and rate (or why it is not read), the sensor's meaning -->
+                    <TextBlock x:Name="IoNoteText" Grid.Row="1" Grid.ColumnSpan="2" Text="-" FontFamily="{StaticResource MonoFont}" FontSize="12"
+                               Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+
+                    <Border Grid.Row="2" Grid.ColumnSpan="2" Style="{StaticResource Tile}" Margin="0,8,0,0">
+                        <StackPanel>
+                            <TextBlock Text="ACQUISITION" Style="{StaticResource TileLabel}"/>
+                            <TextBlock x:Name="StatsText" Text="-" FontFamily="{StaticResource MonoFont}" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                        </StackPanel>
+                    </Border>
+
+                    <UniformGrid Grid.Row="3" Grid.ColumnSpan="2" Columns="4" Margin="0,8,0,0">
+                        <Button x:Name="StartGrabButton" Content="Start Grab" Style="{StaticResource GreenButton}" Margin="0,0,4,0" Click="StartGrab_Click"/>
+                        <Button x:Name="StopGrabButton" Content="Stop Grab" Margin="4,0,4,0" Click="StopGrab_Click"/>
+                        <Button x:Name="ReconnectButton" Content="Reconnect" Margin="4,0,4,0" Click="Reconnect_Click"/>
+                        <Button x:Name="ResetEncoderButton" Content="Reset Counters" Margin="4,0,0,0" Click="ResetEncoder_Click"/>
+                    </UniformGrid>
+                </Grid>
+                </DockPanel>
+            </GroupBox>
+        </StackPanel>
+
+        <!-- ================= Right: capture sequence test (sensor -> delay -> capture -> frame) ================= -->
+        <GroupBox Grid.Column="1" Header="Capture Test" Margin="0">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <!-- in the order they are used: look (View Live), take a frame (Capture), keep it (Save / Auto-save);
+                     what the capture or the save said last at the far end -->
+                <Grid Grid.Row="0" Margin="0,0,0,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Orientation="Horizontal">
+                        <Button x:Name="LiveButton" Content="View Live" Width="130" Margin="0,0,8,0" Style="{StaticResource AccentButton}" Click="Live_Click"/>
+                        <Button x:Name="CaptureButton" Content="Capture" Width="130" Margin="0,0,24,0" Style="{StaticResource GreenButton}" Click="Capture_Click"
+                                ToolTipService.ShowOnDisabled="True"
+                                ToolTip="One frame now, with no photo sensor: as long as Product Length (+ margin), its lines from the encoder or the internal line rate. Only with Use Sensor off (Device): with it on, the sensor starts the frames"/>
+                        <Button x:Name="SnapButton" Content="Save Frame (PNG)" Width="160" Margin="0,0,12,0" Click="Snap_Click"/>
+                        <CheckBox x:Name="AutoSaveCheck" Content="Auto-save every frame" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <TextBlock Grid.Column="1" x:Name="SaveStatusText" Text="" Style="{StaticResource RangeLabel}" Margin="16,0,0,0"
+                               HorizontalAlignment="Right" TextTrimming="CharacterEllipsis"/>
+                </Grid>
+
+                <!-- What the camera is doing right now, coloured by phase; a warning (lines dropped...) goes to the window's footer -->
+                <Border Grid.Row="1" x:Name="PhaseBanner" Background="{StaticResource MutedBrush}" CornerRadius="0" Padding="16,12">
+                    <StackPanel>
+                        <TextBlock x:Name="PhaseTitle" Text="CAMERA NOT CONNECTED" Foreground="White" FontSize="26" FontWeight="Bold"/>
+                        <TextBlock x:Name="PhaseDetail" Text="" Foreground="White" FontSize="13" TextTrimming="CharacterEllipsis" Margin="0,4,0,0"/>
+                    </StackPanel>
+                </Border>
+
+                <ProgressBar Grid.Row="2" x:Name="PhaseProgress" Height="14" Minimum="0" Maximum="100" Value="0" Margin="0,8,0,0"
+                             Foreground="{StaticResource GreenBrush}"/>
+
+                <!-- The four steps of one cycle -->
+                <UniformGrid Grid.Row="3" Columns="4" Margin="0,8,0,8">
+                    <Border x:Name="Step1Border" Style="{StaticResource Tile}" Margin="0,0,4,0">
+                        <StackPanel>
+                            <TextBlock Text="1  SENSOR" Style="{StaticResource TileLabel}"/>
+                            <TextBlock x:Name="Step1Text" Text="-" FontSize="14" FontWeight="SemiBold" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </Border>
+                    <Border x:Name="Step2Border" Style="{StaticResource Tile}" Margin="4,0,4,0">
+                        <StackPanel>
+                            <TextBlock Text="2  DELAY (sensor to scan line)" Style="{StaticResource TileLabel}"/>
+                            <TextBlock x:Name="Step2Text" Text="-" FontSize="14" FontWeight="SemiBold" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </Border>
+                    <Border x:Name="Step3Border" Style="{StaticResource Tile}" Margin="4,0,4,0">
+                        <StackPanel>
+                            <TextBlock Text="3  CAPTURE" Style="{StaticResource TileLabel}"/>
+                            <TextBlock x:Name="Step3Text" Text="-" FontSize="14" FontWeight="SemiBold" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </Border>
+                    <Border x:Name="Step4Border" Style="{StaticResource Tile}" Margin="4,0,0,0">
+                        <StackPanel>
+                            <TextBlock Text="4  FRAME RECEIVED" Style="{StaticResource TileLabel}"/>
+                            <TextBlock x:Name="Step4Text" Text="-" FontSize="14" FontWeight="SemiBold" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </Border>
+                </UniformGrid>
+
+                <!-- Last frame (wheel = zoom, right-drag = move) -->
+                <Grid Grid.Row="4">
+                    <ctl:ImageViewer x:Name="TestViewer"/>
+                    <Border Background="#80000000" HorizontalAlignment="Left" VerticalAlignment="Top" Padding="8,4" CornerRadius="0"
+                            IsHitTestVisible="False">
+                        <TextBlock x:Name="TestImageInfo" Text="no frame yet" Foreground="White" FontSize="12"/>
+                    </Border>
+                </Grid>
+            </Grid>
+        </GroupBox>
+
+    </Grid>
+</UserControl>

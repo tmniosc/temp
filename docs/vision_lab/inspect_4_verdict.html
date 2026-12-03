@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inspect 4: Kết luận · HUMAN FILM VISION NOTES</title>
+<link rel="stylesheet" href="../assets/noir.css">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-root="../" data-page="vision_lab/inspect_4_verdict.html">
+<header class="top">
+  <div class="top-inner">
+    <div class="crumbs"><a href="../index.html">HUMAN FILM VISION NOTES</a><span class="sep">/</span><a href="vision_lab.html">Vision Lab</a><span class="sep">/</span><a href="inspect.html">Phần 2 · Inspect</a><span class="sep">/</span>Inspect 4</div>
+    <h1>Inspect 4: Kết luận</h1>
+    <p class="summary">Hai phép thử trên cả vùng (giống golden không, đủ mực không), quét mực thừa trên film trống, bỏ lỗi trùng, rồi <strong>PASS</strong> khi mọi vùng và bước background sweep đều đạt.</p>
+    <div class="facts">
+      <span class="fact done"><b>Status</b> done</span>
+      <span class="fact"><b>Tags</b> NoMatch, InkLow, sweep, PASS/FAIL</span>
+      <span class="fact"><b>Updated</b> 2026-11-04</span>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+<aside class="side"></aside>
+<main>
+<h2 id="ca-vung" class="card-head">Kiểm tra cả vùng</h2>
+<p>Thứ tự trong <code>_judge()</code>: <strong>NoMatch</strong> (correlation trên hình dạng vùng nở thêm tolerance + 2 px &lt; 0.55, để thấy cả viền và lỗ chứ không chỉ grain trong mực đặc; vùng phẳng được bỏ qua) → <strong>InkLow / InkHigh</strong> (lượng mực ngoài 0.8-1.2 lần golden) → các blob. Hai ngưỡng này, <strong>match min</strong> (mặc định 0.55) và <strong>ink ratio</strong> (mặc định 0.8 – 1.2), nằm trong bộ ngưỡng của nhóm như tolerance. Bên cạnh đó, <strong>background sweep</strong> tìm mực thừa trên phần film không vùng nào sở hữu.</p>
+<figure class="diagram"><a href="img/short_result.jpg"><img src="img/short_result.jpg" alt="result"></a><figcaption>Kết quả ca short trên LG (thu còn 2400 px rộng): film làm tối, pixel của từng lỗi tô theo loại, không khung không tên mỗi loại một màu (Open đỏ, Short tím hồng, Missing xanh dương, Void vàng, Spot cam; vùng hỏng cả vùng tô cả hình dạng vùng: NoMatch xanh ngọc, InkLow tím nhạt, InkHigh nâu). Ở cỡ này chỉ thấy rõ ba ô NoMatch (xanh ngọc) của dải film trong mép dưới; cầu mực Short và chấm InkLow trước chữ "Delicates" chỉ vài pixel, phóng to trong tab Inspect mới thấy, hoặc chọn dòng của chúng trong bảng lỗi.</figcaption></figure>
+
+<h2 id="preset">Các preset</h2>
+<p>Preset chỉ đổi vài ngưỡng; các ngưỡng còn lại giữ như mặc định.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Preset</th><th class="num">Tolerance</th><th class="num">Smallest defect</th><th>Khác mặc định vì</th></tr></thead>
+<tbody>
+<tr><td><strong>Mặc định</strong></td><td class="num">2 px</td><td class="num">24 px</td><td>Thinnest defect 2 px, match min 0.55, ink ratio 0.8 – 1.2, có xét Open / Short.</td></tr>
+<tr><td><strong>Trace</strong></td><td class="num">1 px</td><td class="num">16 px</td><td>Nét mạch mảnh: nới t px lấp được chỗ đứt rộng 2t, nên phải chấm sát; chỗ đứt trên nét mảnh cũng nhỏ.</td></tr>
+<tr><td><strong>Text</strong></td><td class="num">2 px</td><td class="num">16 px</td><td>Một chỗ cắt ngang nét chữ chỉ còn khoảng 18 px sau tolerance; với 24 px nó bị bỏ như bụi (ca open bên dưới).</td></tr>
+<tr><td><strong>Pad</strong></td><td class="num">2.5 px (→ 3)</td><td class="num">40 px</td><td>Mảng mực lớn: mép được lệch nhiều hơn, và đốm dưới 40 px trên pad không tính.</td></tr>
+</tbody></table></div>
+
+<h2 id="thu-lg">Thử trên tấm LG</h2>
+<p>Model dạy từ LG tấm 1 + 2 (47 vùng). Nhóm G1 (17 ô chữ của các nhãn) có smallest defect 16 px, các nhóm khác 2 px / 24 px.</p>
+<h3 id="anh-that">Ba bản in thật</h3>
+<p>Ảnh line-scan của tấm mặt bảng LG có 3 bản in của cùng một thiết kế, mỗi bản 8192 × 1500.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Ca</th><th>Kết quả</th></tr></thead>
+<tbody>
+<tr><td>Tấm 1, giống hệt ảnh dạy</td><td>PASS, 0/48 vùng hỏng</td></tr>
+<tr><td>Tấm 1 chụp lại giả: xoay 0.6°, dịch, giãn, noise (ca good)</td><td>13/13 anchor, điểm 0.99, căn trong khoảng 0.1 s; 4/48 vùng hỏng</td></tr>
+<tr><td>Tấm 3, bản in thật thứ ba</td><td>FAIL 31/48 vùng, căn được với 7/13 anchor (điểm 0.95): tấm 3 in nhạt thật</td></tr>
+</tbody></table></div>
+<h3 id="ca-lg">Các ca thử</h3>
+<p>Mỗi ca là tấm 1 chụp lại giả: xoay 0.6°, dịch (25, −12) px, giãn 0.2 % dọc, noise σ 2. Mỗi ca vẽ thêm một lỗi ở chỗ chọn từ chính bản in, nên biết trước đáp án.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Ca</th><th>Vẽ</th><th>Mong đợi</th><th>Chương trình báo ở đó</th><th>Đúng chỗ</th><th>Đúng tên</th></tr></thead>
+<tbody>
+<tr><td>good</td><td>không có lỗi</td><td>PASS</td><td>FAIL 4/48 vùng: InkLow (G2-06, chấm tròn trước "Delicates"), NoMatch (G6-07 – G6-09, dải film trong mép dưới), một Open ở mép khung</td><td></td><td></td></tr>
+<tr><td>rotated</td><td>xoay 1.0°</td><td>PASS</td><td>như good, thêm một Short 5 px trên nền</td><td></td><td></td></tr>
+<tr><td>open</td><td>cắt ngang nét dọc chữ "i" 7 px</td><td>Open</td><td>Void 18 px (G1-10)</td><td>✓</td><td>✗</td></tr>
+<tr><td>short</td><td>cầu mực qua khe 9 px giữa hai chữ</td><td>Short</td><td>Short, vùng Background</td><td>✓</td><td>✓</td></tr>
+<tr><td>missing</td><td>xóa một chấm tròn</td><td>Missing</td><td>Void (G1-09)</td><td>✓</td><td>✗</td></tr>
+<tr><td>void</td><td>lỗ 16 × 16 px giữa phần mực đặc nhất</td><td>Void</td><td>Void 144 px (G3-01, logo)</td><td>✓</td><td>✓</td></tr>
+<tr><td>spot</td><td>mực văng tròn r = 7 px</td><td>Spot</td><td>Spot, vùng Background</td><td>✓</td><td>✓</td></tr>
+<tr><td>faded_text</td><td>chữ "Normal" còn 45 % độ sáng</td><td>InkLow</td><td>không báo gì (G1-01 match 0.90, ink ratio 0.96)</td><td>✗</td><td>✗</td></tr>
+<tr><td>faded_pad</td><td>logo LG còn 55 % độ sáng</td><td>vùng logo đạt</td><td>vùng logo đạt; tấm FAIL như good</td><td></td><td></td></tr>
+<tr><td>wrong_text</td><td>chữ "Normal" lật ngang</td><td>NoMatch</td><td>NoMatch (G1-01, match 0.38), kèm 13 blob trong vùng và 13 đốm mực thừa quanh chữ</td><td>✓</td><td>✓</td></tr>
+<tr><td>not_found</td><td>khung chỉ có noise</td><td>NotFound</td><td>NotFound</td><td>✓</td><td>✓</td></tr>
+</tbody></table></div>
+<p>7/11 ca như mong đợi. Nếu G1 để 24 px như mọi nhóm thì còn 6/11. Ở ca open, phần còn lại của chỗ cắt sau tolerance là 18 px. Với 24 px nó bị bỏ như bụi; với 16 px thì được giữ.</p>
+<p>Vì sao các ca còn lại ra như vậy:</p>
+<ul>
+  <li><strong>good vẫn FAIL.</strong> Chấm tròn trước "Delicates" có độ sáng sát Otsu threshold, nửa pixel lệch đã đủ ra InkLow (<a href="teach_1_golden.html#do-that">Teach 1</a>). Dải film trong ở mép dưới khác nhau giữa các tấm (<a href="teach_4_1_inkprob.html#moi-tam">Teach 4.1</a>).</li>
+  <li><strong>open, missing ra Void.</strong> Chỗ thiếu tính từ InkAlways (đã mài), còn số mảnh đếm trên InkEver (<a href="inspect_3_naming.html">Inspect 3</a>).</li>
+  <li><strong>faded_text, faded_pad không bị bắt.</strong> Mỗi vùng được kéo độ sáng và tương phản về bằng golden trước khi so, nên in nhạt đều trông như đèn yếu (<a href="inspect_2_compare.html">Inspect 2</a>).</li>
+</ul>
+
+<h2 id="chay">Chạy bài này</h2>
+<p>Trong tab Inspect, sau <a href="vision_lab.html#cach-chay">Bước 4 của Cách chạy</a> (model LG 1 + 2, G1 16 px; <code>tools/run_cases.py</code> đã ghi các ca ra <code>inputs/cases/</code>): <strong>Open frame...</strong> <code>inputs/cases/</code> <code>good.png</code>, <code>short.png</code>, <code>wrong_text.png</code>, <code>faded_pad.png</code>; stage <strong>6 · Result</strong> có bảng các vùng hỏng.</p>
+<div class="code"><div class="code-bar">bash</div><pre><code>.venv/Scripts/python tools/ctl.py --app inspect do frame inputs/cases/good.png --wait
+.venv/Scripts/python tools/ctl.py --app inspect stage 6</code></pre></div>
+<p><em>good</em>: FAIL, 4 / 48 vùng (InkLow ở G2-06, chấm tròn trước chữ "Delicates"; NoMatch ở G6-07 – G6-09, ba ô cuối của dải film trong mép dưới) và một Open ở mép khung. <em>short</em>: thêm Short ở vùng Background. <em>wrong_text</em> (chữ "Normal" lật ngang): vùng đó (G1-01) NoMatch, kèm 13 blob trong vùng và 13 đốm mực thừa trên nền quanh chữ. <em>faded_pad</em>: vùng logo không bị báo (xem Inspect 2).</p>
+<h2 id="code">Code</h2>
+<div class="table-wrap"><table><thead><tr><th>Đọc</th><th>Để thấy</th></tr></thead><tbody><tr><td class="nowrap"><a href="../../Lab/src/backend/lab/inspector.py"><code>inspector.py</code></a> · <code>_sweep_background(), _drop_duplicates(), _judge()</code></td><td>Background sweep, gộp trùng, PASS/FAIL</td></tr><tr><td class="nowrap"><a href="../../Lab/src/backend/lab/draw.py"><code>draw.py</code></a> · <code>draw_final()</code></td><td>Hình kết quả: vùng đạt xanh, lỗi có khung</td></tr></tbody></table></div>
+<h2 id="tu-kiem-tra">Tự kiểm tra</h2>
+<details class="quiz"><summary>Một vùng NoMatch mà không có blob nào. Tấm PASS hay FAIL?</summary><p>FAIL. _judge() xét NoMatch trước các blob, và _drop_duplicates() chỉ trả về PASS những vùng hỏng vì blob trùng, không bao giờ trả lại vùng NoMatch, InkLow, InkHigh hay NotFound.</p></details>
+<details class="quiz"><summary>Vì sao Short luôn do bước background sweep tìm ra?</summary><p>Vùng là đúng các pixel mực của golden, nên mực thừa luôn nằm ngoài vùng, trên film trống. Bước background sweep xem mọi chỗ không vùng nào sở hữu, và chạy cả phép thử Joins ở đó.</p></details>
+<details class="quiz"><summary>Hàm nào quyết định PASS hay FAIL của cả tấm?</summary><p>Không có hàm riêng: <code>inspect()</code> lấy <code>all(r.passed for r in result.rois)</code>. Tấm PASS khi mọi vùng và bước background sweep đều PASS. Mỗi vùng tự quyết trong <code>_judge()</code>.</p></details>
+
+<nav class="pager" aria-label="Pages"></nav>
+<footer>HUMAN FILM VISION NOTES · Vision Lab · Phần 2 · Inspect · Inspect 4</footer>
+</main>
+</div>
+<script src="../assets/site.js"></script>
+<script src="../assets/noir.js"></script>
+</body>
+</html>

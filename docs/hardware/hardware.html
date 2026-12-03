@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phần cứng · HUMAN FILM VISION NOTES</title>
+<link rel="stylesheet" href="../assets/noir.css">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-root="../" data-page="hardware/hardware.html">
+<header class="top">
+  <div class="top-inner">
+    <div class="crumbs"><a href="../index.html">HUMAN FILM VISION NOTES</a><span class="sep">/</span>Phần cứng</div>
+    <h1>Phần cứng</h1>
+    <p class="summary">Những gì nằm trên line: camera line-scan Hikrobot, máy servo di chuyển camera, encoder, sensor quang, băng tải và PC chạy FilmVision.</p>
+    <div class="facts">
+      <span class="fact done"><b>Status</b> done</span>
+      <span class="fact"><b>Tags</b> camera, encoder, photo sensor</span>
+      <span class="fact"><b>Updated</b> 2026-10-28</span>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+<aside class="side"></aside>
+<main>
+<h2 id="thiet-bi">Các thiết bị</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>Thiết bị</th><th>Vai trò</th><th>Ghi chú</th></tr></thead>
+  <tbody>
+    <tr><td class="nowrap"><strong>Camera line-scan</strong></td><td>Chụp từng dòng 8192 px khi film chạy qua</td><td>Hikrobot MV-CL084-B1NC, GigE. Cần <a href="camera_6_sdk.html">MVS SDK</a></td></tr>
+    <tr><td class="nowrap"><strong>Máy servo</strong></td><td>Di chuyển camera để scan film</td><td>4 trục X, Y, Z1, Z2, servo Inovance qua card EtherCAT Advantech PCI-1203 (<a href="servo.html">Máy servo</a>)</td></tr>
+    <tr><td class="nowrap"><strong>Encoder</strong></td><td>Phát xung theo quãng đường băng tải</td><td>Mỗi xung chụp một dòng (<code>Core/EncoderMath.cs</code>)</td></tr>
+    <tr><td class="nowrap"><strong>Sensor quang</strong></td><td>Báo film tới để bắt đầu chụp</td><td></td></tr>
+    <tr><td class="nowrap"><strong>Băng tải</strong></td><td>Đưa film chạy qua dưới camera</td><td>Đứng yên thì không có xung, không có ảnh</td></tr>
+    <tr><td class="nowrap"><strong>PC</strong></td><td>Chạy FilmVision</td><td>.NET 8, x64. Phải cài MVS Client</td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="cac-bai">Các bài</h2>
+<div class="pair">
+  <div class="card"><h4><a href="camera.html">Camera</a></h4><p><em>Camera line-scan Hikrobot.</em> SDK, kết nối mạng GigE, cách chụp line-scan, trigger dòng và khung, tỉ lệ ảnh và ánh sáng, ngõ vào I/O.</p></div>
+  <div class="card"><h4><a href="servo.html">Máy servo</a></h4><p><em>Máy 4 trục di chuyển camera để scan.</em> Sơ đồ, card EtherCAT PCI-1203, driver và motor Inovance, I/O, nguồn, phần mềm, chương trình ServoPci1203.</p></div>
+</div>
+
+<nav class="pager" aria-label="Pages"></nav>
+<footer>HUMAN FILM VISION NOTES · Phần cứng</footer>
+</main>
+</div>
+<script src="../assets/site.js"></script>
+<script src="../assets/noir.js"></script>
+</body>
+</html>

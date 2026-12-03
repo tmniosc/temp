@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Máy servo · HUMAN FILM VISION NOTES</title>
+<link rel="stylesheet" href="../assets/noir.css">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-root="../" data-page="hardware/servo.html">
+<header class="top">
+  <div class="top-inner">
+    <div class="crumbs"><a href="../index.html">HUMAN FILM VISION NOTES</a><span class="sep">/</span><a href="hardware.html">Phần cứng</a><span class="sep">/</span>Máy servo</div>
+    <h1>Máy servo</h1>
+    <p class="summary">Máy 4 trục X, Y, Z1, Z2 di chuyển camera line-scan để scan film: servo Inovance SV630N điều khiển qua card EtherCAT Advantech PCI-1203. Sơ đồ và nguyên lý ở đây; từng khối và chương trình điều khiển ở năm bài con.</p>
+    <div class="facts">
+      <span class="fact"><b>Status</b> draft</span>
+      <span class="fact"><b>Tags</b> Inovance, Advantech, EtherCAT, servo</span>
+      <span class="fact"><b>Updated</b> 2026-11-03</span>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+<aside class="side"></aside>
+<main>
+<h2 id="diagram">Sơ đồ hệ thống</h2>
+<figure class="diagram">
+<svg id="svg-machine" style="max-width:1024px" width="100%" viewBox="0 0 760 520" xmlns="http://www.w3.org/2000/svg" font-family="'Google Sans', 'Segoe UI', Arial, sans-serif">
+<defs>
+  <marker id="svg-machine-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+    <path d="M0 1L8 5L0 9z" fill="context-stroke"/>
+  </marker>
+  <style>#svg-machine .lbl{fill:#a7a7a7;} #svg-machine .mono{font-family:'JetBrains Mono',Consolas,monospace;} #svg-machine .tline{stroke:#7a7a7a;} #svg-machine .flow{stroke:#fff;}</style>
+</defs>
+
+<!-- Top row: mains, control PC, I/O board -->
+<rect x="20" y="20" width="180" height="48" fill="#000" stroke="#7a7a7a" stroke-width="1"/>
+<text x="110" y="41" text-anchor="middle" fill="#cfcfcf" font-size="11.5" font-weight="600">AC 220 V mains</text>
+<text x="110" y="58" text-anchor="middle" fill="#858585" font-size="9">MCB · breakers</text>
+
+<rect x="260" y="20" width="200" height="48" fill="#000" stroke="#fff" stroke-width="1"/>
+<text x="360" y="41" text-anchor="middle" fill="#fff" font-size="11.5" font-weight="600">Control PC</text>
+<text x="360" y="58" text-anchor="middle" fill="#a7a7a7" font-size="9">ATX tower · PCIE-1750U DIO card</text>
+
+<rect x="540" y="20" width="180" height="48" fill="#000" stroke="#fff" stroke-width="1"/>
+<text x="630" y="41" text-anchor="middle" fill="#fff" font-size="11.5" font-weight="600">ADAM-3937</text>
+<text x="630" y="58" text-anchor="middle" fill="#a7a7a7" font-size="9" class="mono">DB-37 · Advantech</text>
+
+<line x1="460" y1="44" x2="538" y2="44" class="flow" stroke-width="1.4" marker-end="url(#svg-machine-arrow)"/>
+<text x="499" y="37" text-anchor="middle" class="lbl" font-size="9">DB-37</text>
+
+<!-- Second row: 24 V supply, EtherCAT master card, relays -->
+<rect x="50" y="110" width="150" height="48" fill="#000" stroke="#7a7a7a" stroke-width="1"/>
+<text x="125" y="131" text-anchor="middle" fill="#cfcfcf" font-size="11.5" font-weight="600">EDR-120-24</text>
+<text x="125" y="148" text-anchor="middle" fill="#858585" font-size="9" class="mono">MEAN WELL · 24 V 5 A</text>
+
+<line x1="125" y1="68" x2="125" y2="108" class="tline" stroke-width="1.4" marker-end="url(#svg-machine-arrow)"/>
+
+<rect x="260" y="110" width="200" height="48" fill="#161616" stroke="#fff" stroke-width="2.5"/>
+<text x="360" y="131" text-anchor="middle" fill="#fff" font-size="11.5" font-weight="600">PCI-1203-06AE</text>
+<text x="360" y="148" text-anchor="middle" fill="#a7a7a7" font-size="9">EtherCAT master · via PCIe x1 riser</text>
+
+<line x1="360" y1="68" x2="360" y2="108" class="flow" stroke-width="1.4" marker-end="url(#svg-machine-arrow)"/>
+
+<rect x="540" y="110" width="180" height="48" fill="#000" stroke="#fff" stroke-width="1"/>
+<text x="630" y="131" text-anchor="middle" fill="#fff" font-size="11.5" font-weight="600">Relays KA1–KA16 · TX5</text>
+<text x="630" y="148" text-anchor="middle" fill="#a7a7a7" font-size="9" class="mono">16 DO · 16 DI</text>
+
+<line x1="630" y1="68" x2="630" y2="108" class="flow" stroke-width="1.4" marker-end="url(#svg-machine-arrow)"/>
+
+<!-- 24 VDC to relays, broken where the PC → card line crosses it -->
+<path d="M200 134 H230 V89 H352" fill="none" class="tline" stroke-width="1.4"/>
+<path d="M368 89 H560 V108" fill="none" class="tline" stroke-width="1.4" marker-end="url(#svg-machine-arrow)"/>
+<text x="470" y="83" text-anchor="middle" class="lbl" font-size="9">24 VDC</text>
+
+<!-- EtherCAT from the master card to the first drive -->
+<path d="M360 158 V180 H116 V238" fill="none" class="flow" stroke-width="1.4" marker-end="url(#svg-machine-arrow)"/>
+<text x="368" y="176" class="lbl" font-size="9">EtherCAT</text>
+
+<!-- 220 VAC to the servo drives -->
+<line x1="32" y1="68" x2="32" y2="198" class="tline" stroke-width="1.4" marker-end="url(#svg-machine-arrow)"/>
+<text x="40" y="190" class="lbl" font-size="9">220 VAC</text>
+
+<!-- Servo axes region -->
+<rect x="20" y="200" width="720" height="268" fill="none" stroke="#7a7a7a" stroke-width="1" stroke-dasharray="4 3"/>
+<text x="140" y="218" class="lbl" font-size="9">SERVO AXES</text>
+
+<rect x="40" y="240" width="152" height="48" fill="#000" stroke="#fff" stroke-width="1"/>
+<text x="116" y="261" text-anchor="middle" fill="#fff" font-size="11.5" font-weight="600">SV630N · X</text>
+<text x="116" y="278" text-anchor="middle" fill="#a7a7a7" font-size="9" class="mono">EtherCAT</text>
+
+<rect x="216" y="240" width="152" height="48" fill="#000" stroke="#fff" stroke-width="1"/>
+<text x="292" y="261" text-anchor="middle" fill="#fff" font-size="11.5" font-weight="600">SV630N · Y</text>
+<text x="292" y="278" text-anchor="middle" fill="#a7a7a7" font-size="9" class="mono">EtherCAT</text>
+
+<rect x="392" y="240" width="152" height="48" fill="#000" stroke="#fff" stroke-width="1"/>
+<text x="468" y="261" text-anchor="middle" fill="#fff" font-size="11.5" font-weight="600">SV630N · Z1</text>
+<text x="468" y="278" text-anchor="middle" fill="#a7a7a7" font-size="9" class="mono">EtherCAT</text>
+
+<rect x="568" y="240" width="152" height="48" fill="#000" stroke="#fff" stroke-width="1"/>
+<text x="644" y="261" text-anchor="middle" fill="#fff" font-size="11.5" font-weight="600">SV630N · Z2</text>
+<text x="644" y="278" text-anchor="middle" fill="#a7a7a7" font-size="9" class="mono">EtherCAT</text>
+
+<line x1="192" y1="264" x2="214" y2="264" class="flow" stroke-width="1.4" marker-end="url(#svg-machine-arrow)"/>
+<line x1="368" y1="264" x2="390" y2="264" class="flow" stroke-width="1.4" marker-end="url(#svg-machine-arrow)"/>
+<line x1="544" y1="264" x2="566" y2="264" class="flow" stroke-width="1.4" marker-end="url(#svg-machine-arrow)"/>
+
+<rect x="40" y="320" width="152" height="48" fill="#000" stroke="#fff" stroke-width="1"/>
+<text x="116" y="348" text-anchor="middle" fill="#fff" font-size="11.5" font-weight="600">Servo motor X</text>
+
+<rect x="216" y="320" width="152" height="48" fill="#000" stroke="#fff" stroke-width="1"/>
+<text x="292" y="348" text-anchor="middle" fill="#fff" font-size="11.5" font-weight="600">Servo motor Y</text>
+
+<rect x="392" y="320" width="152" height="48" fill="#000" stroke="#fff" stroke-width="1"/>
+<text x="468" y="348" text-anchor="middle" fill="#fff" font-size="11.5" font-weight="600">MS1H1-40B30CB</text>
+
+<rect x="568" y="320" width="152" height="48" fill="#000" stroke="#fff" stroke-width="1"/>
+<text x="644" y="348" text-anchor="middle" fill="#fff" font-size="11.5" font-weight="600">MS1H4-40B30CB</text>
+
+<line x1="116" y1="288" x2="116" y2="318" class="flow" stroke-width="1.4" marker-end="url(#svg-machine-arrow)"/>
+<line x1="292" y1="288" x2="292" y2="318" class="flow" stroke-width="1.4" marker-end="url(#svg-machine-arrow)"/>
+<line x1="468" y1="288" x2="468" y2="318" class="flow" stroke-width="1.4" marker-end="url(#svg-machine-arrow)"/>
+<line x1="644" y1="288" x2="644" y2="318" class="flow" stroke-width="1.4" marker-end="url(#svg-machine-arrow)"/>
+
+<rect x="40" y="400" width="152" height="48" fill="#000" stroke="#7a7a7a" stroke-width="1"/>
+<text x="116" y="421" text-anchor="middle" fill="#cfcfcf" font-size="11.5" font-weight="600">X module</text>
+<text x="116" y="438" text-anchor="middle" fill="#858585" font-size="9">ball screw · DONGJUNDA</text>
+
+<rect x="216" y="400" width="152" height="48" fill="#000" stroke="#7a7a7a" stroke-width="1"/>
+<text x="292" y="421" text-anchor="middle" fill="#cfcfcf" font-size="11.5" font-weight="600">Y module</text>
+<text x="292" y="438" text-anchor="middle" fill="#858585" font-size="9">ball screw · DONGJUNDA</text>
+
+<rect x="392" y="400" width="152" height="48" fill="#000" stroke="#7a7a7a" stroke-width="1"/>
+<text x="468" y="421" text-anchor="middle" fill="#cfcfcf" font-size="11.5" font-weight="600">Z1 module</text>
+<text x="468" y="438" text-anchor="middle" fill="#858585" font-size="9">ball screw · DONGJUNDA</text>
+
+<rect x="568" y="400" width="152" height="48" fill="#000" stroke="#7a7a7a" stroke-width="1"/>
+<text x="644" y="421" text-anchor="middle" fill="#cfcfcf" font-size="11.5" font-weight="600">Z2 module</text>
+<text x="644" y="438" text-anchor="middle" fill="#858585" font-size="9">ball screw · DONGJUNDA</text>
+
+<line x1="116" y1="368" x2="116" y2="398" class="flow" stroke-width="1.4" marker-end="url(#svg-machine-arrow)"/>
+<line x1="292" y1="368" x2="292" y2="398" class="flow" stroke-width="1.4" marker-end="url(#svg-machine-arrow)"/>
+<line x1="468" y1="368" x2="468" y2="398" class="flow" stroke-width="1.4" marker-end="url(#svg-machine-arrow)"/>
+<line x1="644" y1="368" x2="644" y2="398" class="flow" stroke-width="1.4" marker-end="url(#svg-machine-arrow)"/>
+
+<!-- Legend: swatches use the same encoding as the boxes -->
+<rect x="20" y="490" width="12" height="12" fill="#161616" stroke="#fff" stroke-width="2.5"/>
+<text x="40" y="500" class="lbl" font-size="9">thick = EtherCAT master</text>
+<rect x="180" y="490" width="12" height="12" fill="#000" stroke="#fff" stroke-width="1"/>
+<text x="200" y="500" class="lbl" font-size="9">plain = control · drive · motor</text>
+<rect x="370" y="490" width="12" height="12" fill="#000" stroke="#7a7a7a" stroke-width="1"/>
+<text x="390" y="500" class="lbl" font-size="9">dim = power · mechanics</text>
+</svg>
+<figcaption>Card Advantech PCI-1203-06AE điều khiển 4 driver SV630N trên một chuỗi EtherCAT X → Y → Z1 → Z2. Model motor X/Y chưa đọc được nhãn.</figcaption>
+</figure>
+
+<h2 id="flow">Nguyên lý hoạt động</h2>
+<ol>
+  <li>Phần mềm trên <b>Control PC</b> tính vị trí đích cho từng trục và gọi thư viện motion của Advantech.</li>
+  <li>Card <b>PCI-1203-06AE</b> (EtherCAT master) gửi lệnh qua cổng LAN1 vào chuỗi <b>EtherCAT</b>. Khung dữ liệu đi qua lần lượt các driver <b>X → Y → Z1 → Z2</b> (cổng IN → OUT); mỗi driver đọc lệnh của mình và ghi trạng thái trả về trong cùng một chu kỳ.</li>
+  <li><b>Driver SV630N</b> điều khiển dòng điện cho <b>servo motor</b> theo vòng kín vị trí / tốc độ / dòng, dựa trên phản hồi từ encoder của motor.</li>
+  <li>Motor quay trục vít me trong <b>module tuyến tính</b>, biến chuyển động quay thành chuyển động thẳng của bàn trượt. Bàn trượt mang <b>camera line-scan</b> đi qua film để scan (<a href="camera_1_line_scan.html">Camera 1 · Chụp line-scan</a>).</li>
+  <li>Song song đó, PC bật/tắt 16 <b>relay KA1–KA16</b> qua card DIO <b>PCIE-1750U</b> để điều khiển các tải rời (van, đèn, còi…) và đọc 16 tín hiệu vào qua hàng cầu đấu <b>TX5</b>.</li>
+</ol>
+
+<h2 id="cac-bai">Các bài</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Bài</th><th>Nội dung</th></tr></thead>
+<tbody>
+<tr><td class="nowrap"><a href="servo_1_ethercat.html">Servo 1 · Card EtherCAT</a></td><td>Control PC, card PCI-1203-06AE qua riser, đường đi cáp EtherCAT</td></tr>
+<tr><td class="nowrap"><a href="servo_2_drive.html">Servo 2 · Driver và motor</a></td><td>Driver SV630N, motor MS1, module vít me, cấu hình nằm ở đâu, kết nối PC chỉnh driver</td></tr>
+<tr><td class="nowrap"><a href="servo_3_io_power.html">Servo 3 · I/O và nguồn</a></td><td>Card DIO PCIE-1750U, ADAM-3937, relay KA1–KA16, cầu đấu TX5, nguồn 24 V, mạch phanh</td></tr>
+<tr><td class="nowrap"><a href="servo_4_software.html">Servo 4 · Phần mềm</a></td><td>Common Motion, DAQNavi, InoServoShop / iFA Drive PC; nơi tải; trước khi cài</td></tr>
+<tr><td class="nowrap"><a href="servo_5_program.html">Servo 5 · Chương trình ServoPci1203</a></td><td>Cách dùng chương trình điều khiển 4 trục: tự kết nối, chạy và soạn model, hiệu chuẩn mm, về gốc</td></tr>
+</tbody></table></div>
+
+<h2 id="open">Chưa xác nhận</h2>
+<ul>
+  <li>Camera gắn trên trục nào, trục nào chạy khi scan, và xung chụp từng dòng của camera lấy từ đâu (encoder riêng, hay vị trí trục servo qua card PCI-1203).</li>
+  <li>Vai trò của PC không quạt (hộp tản nhiệt nhôm) đặt cạnh máy.</li>
+</ul>
+
+<h2 id="cau-hoi">Câu hỏi thường gặp</h2>
+
+<h3 id="faq-pc-khong-quat">Sao sơ đồ chưa có PC không quạt?</h3>
+<p>Chưa biết PC không quạt cạnh máy dùng để làm gì và nối với gì, nên chưa vẽ. → <a href="#open">Chưa xác nhận</a></p>
+
+<nav class="pager" aria-label="Pages"></nav>
+<footer>HUMAN FILM VISION NOTES · Phần cứng · Máy servo</footer>
+</main>
+</div>
+<script src="../assets/site.js"></script>
+<script src="../assets/noir.js"></script>
+</body>
+</html>

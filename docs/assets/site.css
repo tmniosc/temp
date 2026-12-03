@@ -1,0 +1,24 @@
+/* Site-only overrides on top of noir.css (which stays the skill's copy). */
+
+/* The header summary reserves 3 lines here (noir.css default: 2). */
+:root { --summary-lines: 3; }
+
+/* Sidebar groups (a page with child pages) keep their real case instead of uppercase. */
+.side summary { font: 600 13.5px var(--display); letter-spacing: 0; text-transform: none; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* Inline text marks (hardware/servo*.html): not yet confirmed, and a risk to watch. */
+.muted { color: var(--muted); }
+.danger { color: var(--danger-text); }
+
+/* Diagrams keep readable text on phones: scroll sideways inside the figure instead of shrinking. */
+@media (max-width: 700px) {
+  figure.diagram { overflow-x: auto; }
+  figure.diagram svg { min-width: 600px; }
+}
+
+/* Formulas (KaTeX, assets/math.js): a block formula sits in a panel and scrolls sideways on phones. */
+.math { margin: 14px 0; padding: 12px 16px; background: var(--panel); border: 1px solid var(--line); overflow-x: auto; }
+.math .katex-display { margin: 0; }
+.math + .math { margin-top: -6px; }
+.katex { font-size: 1.1em; color: var(--head); }

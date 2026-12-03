@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>LineCameraLab</RootNamespace>
+    <AssemblyName>LineCameraLab</AssemblyName>
+    <ApplicationDefaultFont>Segoe UI, 9pt</ApplicationDefaultFont>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- the two parts of the lab, and what they share: the dark theme, the map, the pipeline, the Python worker, the
+         automation pipe -->
+    <Compile Include="..\shared\*.cs" Link="shared\%(Filename)%(Extension)" />
+    <Compile Include="..\teach\*.cs" Link="teach\%(Filename)%(Extension)" />
+    <Compile Include="..\inspect\*.cs" Link="inspect\%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="StreamJsonRpc" Version="2.25.29" />
+  </ItemGroup>
+
+</Project>

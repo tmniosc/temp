@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phần 1 · Teach · HUMAN FILM VISION NOTES</title>
+<link rel="stylesheet" href="../assets/noir.css">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-root="../" data-page="vision_lab/teach.html">
+<header class="top">
+  <div class="top-inner">
+    <div class="crumbs"><a href="../index.html">HUMAN FILM VISION NOTES</a><span class="sep">/</span><a href="vision_lab.html">Vision Lab</a><span class="sep">/</span>Phần 1 · Teach</div>
+    <h1>Phần 1 · Teach</h1>
+    <p class="summary">Từ vài tấm film tốt ra một <strong>model</strong>: ảnh golden, các vùng có ngưỡng chấm riêng, và ba bản đồ cho biết chỗ nào phải có mực, chỗ nào được phép có mực. Năm bước, mỗi bước một bài.</p>
+    <div class="facts">
+      <span class="fact done"><b>Status</b> done</span>
+      <span class="fact"><b>Tags</b> teach, golden, model</span>
+      <span class="fact"><b>Updated</b> 2026-11-04</span>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+<aside class="side"></aside>
+<main>
+<h2 id="lam-gi" class="card-head">Teach làm gì</h2>
+<p>Tấm tốt đầu tiên thành <strong>golden</strong> và được chia thành các <strong>vùng</strong>. Mỗi tấm tốt tiếp theo được <strong>căn về golden</strong> rồi góp ink mask của nó vào; từ đó ra ba bản đồ. Kết quả là model mà Phần 2 dùng để chấm từng tấm.</p>
+<figure class="diagram">
+<svg id="svg-lab-teach-steps" viewBox="0 0 760 168" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Teaching in four steps">
+  <style>#svg-lab-teach-steps .box{fill:#121212;stroke:#3a3a3a;stroke-width:1}#svg-lab-teach-steps .hi{fill:#f0f0f0;stroke:#f0f0f0}#svg-lab-teach-steps .t{fill:#fff;font:600 12.5px 'Google Sans',sans-serif}#svg-lab-teach-steps .tk{fill:#000;font:700 12.5px 'Google Sans',sans-serif}#svg-lab-teach-steps .s{fill:#858585;font:400 11px 'Google Sans',sans-serif}#svg-lab-teach-steps .sk{fill:#3a3a3a;font:400 11px 'Google Sans',sans-serif}#svg-lab-teach-steps .ln{stroke:#a6a6a6;stroke-width:1.2;fill:none}</style>
+  <defs><marker id="svg-lab-teach-steps-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a6a6a6"/></marker></defs>
+  <rect class="box" x="20" y="20" width="166" height="44"/><text class="t" x="103.0" y="39" text-anchor="middle">1 First film = golden</text><text class="s" x="103.0" y="55" text-anchor="middle">Otsu threshold, polarity</text>
+  <path class="ln" d="M186 42 L200 42" marker-end="url(#svg-lab-teach-steps-arrow)"/>
+  <rect class="box" x="202" y="20" width="166" height="44"/><text class="t" x="285.0" y="39" text-anchor="middle">2 Regions</text><text class="s" x="285.0" y="55" text-anchor="middle">pieces, regions, groups</text>
+  <path class="ln" d="M368 42 L382 42" marker-end="url(#svg-lab-teach-steps-arrow)"/>
+  <rect class="box" x="384" y="20" width="166" height="44"/><text class="t" x="467.0" y="39" text-anchor="middle">3 Align films 2, 3</text><text class="s" x="467.0" y="55" text-anchor="middle">anchors, fit, straighten, warp</text>
+  <path class="ln" d="M550 42 L564 42" marker-end="url(#svg-lab-teach-steps-arrow)"/>
+  <rect class="box" x="566" y="20" width="166" height="44"/><text class="t" x="649.0" y="39" text-anchor="middle">4 Add the ink</text><text class="s" x="649.0" y="55" text-anchor="middle">InkProb → 3 maps</text>
+  <path class="ln" d="M649.0 64 L649.0 102" marker-end="url(#svg-lab-teach-steps-arrow)"/>
+  <rect class="box hi" x="432" y="104" width="300" height="44"/><text class="tk" x="582.0" y="123" text-anchor="middle">Model</text><text class="sk" x="582.0" y="139" text-anchor="middle">golden + regions + 3 ink maps</text>
+</svg>
+<figcaption>Bốn bước dạy. Bước 1-2 chỉ dùng tấm đầu; bước 3-4 lặp lại cho mỗi tấm dạy thêm.</figcaption>
+</figure>
+
+<h2 id="cac-buoc">Các bước</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Bài</th><th>Làm gì</th><th>Trong tab Teach</th></tr></thead>
+<tbody>
+<tr><td class="nowrap"><a href="teach_1_golden.html">Teach 1 · Golden và Otsu</a></td><td>Tấm đầu thành golden; ink threshold, ink polarity</td><td>film 1: 0 · Original, 1 · Ink mask; Merged ink: 1 · Maps, view Histogram</td></tr>
+<tr><td class="nowrap"><a href="teach_2_regions.html">Teach 2 · Chia vùng</a></td><td><a href="teach_2_1_merge.html">Gom mảnh thành vùng</a>, <a href="teach_2_2_compare.html">so hai vùng</a> qua các mảnh, <a href="teach_2_3_group.html">chia nhóm</a> các vùng giống nhau</td><td>film 1: 2 · Regions, 3 · Groups: nhóm G1, G2...</td></tr>
+<tr><td class="nowrap"><a href="teach_3_align.html">Teach 3 · Căn chỉnh</a></td><td>Căn tấm 2, 3 về golden. Ba bài con: <a href="teach_3_1_coarse.html">3.1 anchor và coarse pass</a>, <a href="teach_3_2_fit.html">3.2 fine pass và fit</a>, <a href="teach_3_3_warp.html">3.3 straighten và warp</a></td><td>film 2, 3...: 2 · Align, view Coarse / Fine / Second pass / Before / after</td></tr>
+<tr><td class="nowrap"><a href="teach_4_ink.html">Teach 4 · Gộp mực</a></td><td>Hai bài con: <a href="teach_4_1_inkprob.html">4.1 InkProb</a>, <a href="teach_4_2_maps.html">4.2 ba bản đồ</a></td><td>Merged ink: 0 · InkProb; 1 · Maps, view Certainty, Thick / thin</td></tr>
+</tbody></table></div>
+
+<h2 id="diem-chinh">Điểm chính</h2>
+<ul>
+  <li><strong>Tấm đầu là golden</strong>, giữ nguyên ảnh. Nó quyết định khung tọa độ, Otsu threshold, ink polarity, và các vùng (chia từ mực của riêng nó). Vì vậy tấm đầu phải tốt và sạch nhất: bụi trên nó có thể thành một vùng nhỏ.</li>
+  <li><strong>Tấm sau được căn về golden rồi mới gộp</strong>, bằng đúng phần căn chỉnh của lúc kiểm tra (<a href="teach_3_align.html">Teach 3</a>). Tấm phải cùng kích thước; không căn được thì bỏ, không gộp.</li>
+  <li><strong>Gộp ink mask, không trung bình ảnh xám</strong> (<a href="teach_4_1_inkprob.html">Teach 4.1</a>): InkProb = tỉ lệ số tấm có mực tại mỗi pixel. Golden vẫn là ảnh của tấm đầu, vì ảnh trung bình bị mờ do căn lệch dưới 1 pixel.</li>
+</ul>
+<div class="table-wrap"><table>
+  <thead><tr><th>Pixel</th><th>Tấm 1</th><th>Tấm 2</th><th>Tấm 3</th><th>InkProb</th><th>Kết luận</th></tr></thead>
+  <tbody>
+    <tr><td>Nét chữ</td><td>có</td><td>có</td><td>có</td><td class="num">100%</td><td><strong>bắt buộc có mực</strong></td></tr>
+    <tr><td>Bụi trên tấm 1</td><td>có</td><td>không</td><td>không</td><td class="num">33%</td><td>không chắc: <strong>có hay không mực đều được</strong></td></tr>
+    <tr><td>Mép nét (lệch nửa pixel)</td><td>có</td><td>không</td><td>có</td><td class="num">67%</td><td>không chắc: có hay không mực đều được</td></tr>
+    <tr><td>Nền trống</td><td>không</td><td>không</td><td>không</td><td class="num">0%</td><td><strong>nền thật</strong>: có mực ở đây là lỗi</td></tr>
+  </tbody>
+</table></div>
+<ul>
+  <li><strong>Ba bản đồ</strong> (<a href="teach_4_2_maps.html">Teach 4.2</a>): chỗ phải có mực, chỗ được phép có mực, và các nét mảnh.</li>
+  <li><strong>Vùng</strong> chia từ golden: gom mảnh thành vùng, so vùng qua các mảnh, chia nhóm; mỗi nhóm một bộ ngưỡng chấm lỗi; vùng là đúng hình dạng nét in (<a href="teach_2_regions.html">Teach 2</a>).</li>
+</ul>
+<div class="callout danger"><div class="label">Chỉ dạy tấm in tốt</div><p>Phần "bắt buộc có mực" chỉ gồm chỗ có mực ở gần như <strong>mọi</strong> tấm đã dạy. Dạy cả một tấm in nhạt thì phần này mất gần hết (đo trên ảnh LG: 314 nghìn → 94 nghìn px). Xem <a href="teach_4_1_inkprob.html#tam-in-mo">Teach 4.1</a>.</p></div>
+
+<nav class="pager" aria-label="Pages"></nav>
+<footer>HUMAN FILM VISION NOTES · Vision Lab · Phần 1 · Teach</footer>
+</main>
+</div>
+<script src="../assets/site.js"></script>
+<script src="../assets/noir.js"></script>
+</body>
+</html>

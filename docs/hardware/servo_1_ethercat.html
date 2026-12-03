@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Servo 1 · Card EtherCAT · HUMAN FILM VISION NOTES</title>
+<link rel="stylesheet" href="../assets/noir.css">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-root="../" data-page="hardware/servo_1_ethercat.html">
+<header class="top">
+  <div class="top-inner">
+    <div class="crumbs"><a href="../index.html">HUMAN FILM VISION NOTES</a><span class="sep">/</span><a href="hardware.html">Phần cứng</a><span class="sep">/</span><a href="servo.html">Máy servo</a><span class="sep">/</span>Servo 1</div>
+    <h1>Servo 1: Card EtherCAT</h1>
+    <p class="summary">Card Advantech PCI-1203-06AE là EtherCAT master của máy: tự chạy chu kỳ EtherCAT và tính quỹ đạo cho 4 trục. Card nằm ngoài PC, nối qua riser PCIe x1.</p>
+    <div class="facts">
+      <span class="fact"><b>Status</b> draft</span>
+      <span class="fact"><b>Tags</b> PCI-1203, EtherCAT, riser</span>
+      <span class="fact"><b>Updated</b> 2026-11-03</span>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+<aside class="side"></aside>
+<main>
+<h2 id="control">Thành phần</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Thành phần</th><th>Thông số</th><th>Chức năng</th></tr></thead>
+<tbody>
+<tr><td>Control PC</td><td>PC tháp, bo mạch chủ ATX</td><td>Chạy chương trình điều khiển máy. Chứa card DIO PCIE-1750U-AE bên trong; nối ra card PCI-1203 qua riser PCIe x1.</td></tr>
+<tr><td>Advantech PCI-1203-06AE</td><td>Card EtherCAT master chuẩn PCI, chip Xilinx Zynq XC7Z010, 2 cổng LAN, khe thẻ microSD. Bản <code>-06</code>: tối đa 6 driver servo</td><td><b>EtherCAT master</b>: chạy chu kỳ EtherCAT, nội suy và lập quỹ đạo chuyển động cho 4 trục trên phần cứng của card, nên PC không cần hệ điều hành thời gian thực. Phần mềm gọi qua thư viện <b>Advantech Common Motion</b>; cấu hình và chạy thử trục bằng <b>Advantech Motion Utility</b>.</td></tr>
+<tr><td>Riser PCIe x1 → PCI</td><td>Bo chuyển <code>PCE1PCI-A03</code> (cầu ASMedia ASM1083) + cáp riser kiểu USB 3.0 màu xanh, đặt trong hộp mica ngoài PC</td><td>Cho card PCI-1203 (chuẩn PCI cũ) chạy được trên PC chỉ có khe PCIe. <span class="danger">Rủi ro: cáp riser và cầu PCIe→PCI giá rẻ có thể gây mất kết nối card hoặc lỗi EtherCAT ngẫu nhiên. Khi máy báo lỗi mạng chập chờn, kiểm tra chỗ này đầu tiên.</span></td></tr>
+</tbody>
+</table></div>
+
+<h2 id="pci1203">Chi tiết card Advantech PCI-1203-06AE</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Hạng mục</th><th>Thông số</th><th>Ý nghĩa với máy này</th></tr></thead>
+<tbody>
+<tr><td>Loại card</td><td>EtherCAT master chuẩn PCI, 2 cổng</td><td>Toàn bộ việc điều khiển servo nằm trên card, không phụ thuộc vào độ trễ của Windows.</td></tr>
+<tr><td>Bộ xử lý</td><td>ARM lõi kép 650 MHz (chip Xilinx Zynq XC7Z010 thấy trên card)</td><td>Card tự chạy chu kỳ EtherCAT và tính quỹ đạo; PC chỉ gửi lệnh cấp cao (đi tới vị trí, nội suy, về gốc).</td></tr>
+<tr><td>Số trục servo</td><td>Tối đa 6 driver servo (bản <code>-06</code>)</td><td>Máy dùng 4 trục X, Y, Z1, Z2 → còn dư 2 trục để mở rộng.</td></tr>
+<tr><td>Cổng EtherCAT</td><td>2 × RJ45, tách 2 mạng: 1 mạng motion, 1 mạng I/O</td><td>Chuỗi 4 driver đi trên cổng motion. Cổng còn lại dùng cho module I/O EtherCAT nếu sau này cần thêm I/O.</td></tr>
+<tr><td>Chu kỳ truyền thông</td><td>500 µs</td><td>Mỗi 0.5 ms card cập nhật lệnh và đọc trạng thái của cả 4 trục một lần.</td></tr>
+<tr><td>Nội suy</td><td>Tuyến tính 2–8 trục, cung tròn 3 trục, xoắn ốc (mặt phẳng X-Y + Z)</td><td>Có thể chạy X-Y theo đường thẳng hoặc cung tròn phối hợp, không phải tự tính từng điểm trên PC.</td></tr>
+<tr><td>I/O EtherCAT mở rộng</td><td>Tối đa 1024 DI / 1024 DO, 128 AI / 128 AO</td><td>Dung lượng I/O qua cổng I/O, hiện chưa dùng.</td></tr>
+<tr><td>I/O trên card</td><td>8 ngõ vào số cách ly (1000 VDC), 4 ngõ ra số cách ly kiểu sink</td><td>Đi ra cổng DB trên mặt card. <span class="muted">Chưa xác nhận máy có dùng các chân này không (ví dụ cho nút dừng khẩn).</span></td></tr>
+<tr><td>Phần mềm</td><td>Advantech Common Motion SDK, có công cụ chẩn đoán lệnh và lỗi</td><td>Chương trình C# gọi thư viện Common Motion (DLL) để mở card, quét slave, servo ON, chạy trục, đọc vị trí và lỗi.</td></tr>
+<tr><td>Kích thước</td><td>175 × 100 mm</td><td>Card PCI chiều dài ngắn.</td></tr>
+<tr><td>Cách lắp trong máy này</td><td>Đặt ngoài PC trong hộp mica, qua bo <code>PCE1PCI-A03</code> + cáp riser PCIe x1</td><td><span class="danger">Không phải cách lắp chuẩn. Khi thay PC nên chọn PC có khe PCI thật, hoặc dùng bản PCIe của card (PCIE-1203).</span></td></tr>
+</tbody>
+</table></div>
+<p>Vì sao cần card EtherCAT riêng: <a href="#faq-card-ethercat">Câu hỏi thường gặp</a>. Vì sao là bản PCI qua riser: <a href="#faq-ban-pci">Câu hỏi thường gặp</a>.</p>
+
+<h2 id="cable">Đường đi cáp EtherCAT</h2>
+<p><code>Control PC → riser PCIe x1 (cáp xanh) → PCI-1203 [LAN1] → cáp vàng → X → Y → Z1 → Z2</code></p>
+<ul>
+  <li>Cáp vàng cắm vào <b>cổng LAN1 của card PCI-1203</b>, không cắm vào cổng LAN của PC.</li>
+  <li>Cổng LAN trên bo mạch chủ chỉ là card mạng thường, không tự làm EtherCAT master được (trừ khi cài phần mềm master thời gian thực như TwinCAT, Acontis). Chương trình trên PC điều khiển servo qua card PCI-1203 bằng thư viện Common Motion; cắm cáp vàng vào LAN của PC thì servo không chạy.</li>
+  <li>Cổng RJ45 thứ hai của card dành cho mạng I/O EtherCAT. <span class="muted">Chưa xác nhận cổng này có dùng không.</span></li>
+</ul>
+
+<h2 id="open">Chưa xác nhận</h2>
+<ul>
+  <li>Thứ tự chuỗi EtherCAT X → Y → Z1 → Z2: suy ra từ cách nối cáp vàng, kiểm tra lại bằng lệnh quét slave trong Advantech Motion Utility.</li>
+</ul>
+
+<h2 id="sources">Nguồn tham khảo</h2>
+<ul>
+  <li><a href="https://buy.advantech.com/Motion-Control/PC-Bus-Cards-PCI/model-PCI-1203-06AE.htm">Advantech PCI-1203-06AE</a></li>
+  <li><a href="https://advdownload.advantech.com/productfile/PIS/PCI-1203/file/PCI-1203_DS_2025030420250304100530.pdf">PCI-1203 datasheet</a></li>
+</ul>
+
+<h2 id="cau-hoi">Câu hỏi thường gặp</h2>
+
+<h3 id="faq-card-ethercat">Vì sao cần card EtherCAT riêng?</h3>
+<ul>
+  <li>Windows không phải hệ thời gian thực, có lúc trễ vài chục ms. Servo EtherCAT cần lệnh đều mỗi 500 µs; trễ một nhịp là trục giật hoặc báo lỗi.</li>
+  <li>PCI-1203 có CPU riêng (Zynq) tự chạy chu kỳ EtherCAT và tính quỹ đạo; PC chỉ gửi lệnh cấp cao như "đi tới X = 100 mm".</li>
+</ul>
+
+<h3 id="faq-ban-pci">Vì sao là bản PCI qua riser, không phải PCIE-1203?</h3>
+<p>Advantech có bản PCIe là <b>PCIE-1203</b>, cùng thư viện Common Motion. Lý do dùng bản PCI + riser chưa xác nhận; các khả năng, theo thứ tự hợp lý nhất:</p>
+<ol>
+  <li>Máy ban đầu dùng PC có khe PCI, sau đó PC được thay bằng bo ATX không có khe PCI, nên phải chế bo chuyển PCIe→PCI trong hộp mica. Card DIO PCIE-1750U sản xuất 2024-10 gợi ý PC đã được làm lại gần đây.</li>
+  <li>Card có sẵn trong kho hoặc tháo từ máy cũ.</li>
+  <li>Lúc làm máy, bản PCI dễ mua hoặc rẻ hơn.</li>
+</ol>
+<p><b>Khuyến nghị:</b> máy chạy ổn thì chưa cần thay. Khi gặp lỗi mạng hoặc mất card không rõ lý do, hoặc khi thay PC lần tới, chuyển sang <b>PCIE-1203</b> cắm thẳng vào khe PCIe và bỏ riser. Sao lưu cấu hình Motion Utility trước khi chuyển.</p>
+
+<h3 id="faq-cap-vang">Cáp vàng Ethernet không cắm thẳng vào PC à?</h3>
+<p>Không. Cáp vàng cắm vào LAN1 của card PCI-1203; cổng LAN của PC không điều khiển được servo. → <a href="#cable">Đường đi cáp EtherCAT</a></p>
+
+<nav class="pager" aria-label="Pages"></nav>
+<footer>HUMAN FILM VISION NOTES · Phần cứng · Máy servo · Servo 1</footer>
+</main>
+</div>
+<script src="../assets/site.js"></script>
+<script src="../assets/noir.js"></script>
+</body>
+</html>

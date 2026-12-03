@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teach 3.1: Anchor và coarse pass · HUMAN FILM VISION NOTES</title>
+<link rel="stylesheet" href="../assets/noir.css">
+<link rel="stylesheet" href="../assets/katex/katex.min.css">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-root="../" data-page="vision_lab/teach_3_1_coarse.html">
+<header class="top">
+  <div class="top-inner">
+    <div class="crumbs"><a href="../index.html">HUMAN FILM VISION NOTES</a><span class="sep">/</span><a href="vision_lab.html">Vision Lab</a><span class="sep">/</span><a href="teach.html">Phần 1 · Teach</a><span class="sep">/</span><a href="teach_3_align.html">Teach 3</a><span class="sep">/</span>Teach 3.1</div>
+    <h1>Teach 3.1: Anchor và coarse pass</h1>
+    <p class="summary">Khoảng một chục mảnh anchor được tìm bằng <strong>ZNCC</strong> trên ảnh thu nhỏ, ở bất cứ đâu trong khung; góc xoay và tỉ lệ lấy median theo từng cặp anchor.</p>
+    <div class="facts">
+      <span class="fact done"><b>Status</b> done</span>
+      <span class="fact"><b>Tags</b> anchors, ZNCC, coarse pass</span>
+      <span class="fact"><b>Updated</b> 2026-11-04</span>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+<aside class="side"></aside>
+<main>
+<h2 id="luong" class="card-head">Coarse pass trong một hình</h2>
+<ol>
+  <li>Thu golden và ảnh chụp về rộng <strong>1200 px</strong>.</li>
+  <li>Chia golden thu nhỏ thành <strong>grid</strong>; số cột, số hàng theo tỉ lệ khung.</li>
+  <li>Lấy <strong>một mảnh vuông ở giữa mỗi ô</strong> (80 px), không lấy cả ô. Bỏ mảnh phẳng. Mảnh còn lại là <strong>anchor</strong>.</li>
+  <li>Mỗi anchor <strong>trượt qua toàn bộ</strong> ảnh chụp thu nhỏ, không chỉ trong ô của nó. Ở mỗi vị trí tính điểm ZNCC R; chỗ R cao nhất là vị trí của anchor (giữ nếu R ≥ 0.35).</li>
+  <li>Từ các cặp anchor ra góc xoay và tỉ lệ (median), rồi shift.</li>
+</ol>
+<figure class="diagram">
+<svg id="svg-coarse-flow" viewBox="0 0 760 318" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Coarse pass: a grid on the reduced golden, one patch in the middle of each cell, each patch slid over the whole reduced frame">
+  <style>#svg-coarse-flow .pane{fill:#121212;stroke:#3a3a3a;stroke-width:1}#svg-coarse-flow .cell{fill:none;stroke:#3a3a3a;stroke-width:1;stroke-dasharray:3 3}#svg-coarse-flow .keep{fill:none;stroke:#a6a6a6;stroke-width:1.4}#svg-coarse-flow .pick{fill:#f0f0f0;stroke:#f0f0f0;stroke-width:1.4}#svg-coarse-flow .flat{fill:none;stroke:#5a5a5a;stroke-width:1;stroke-dasharray:2 2}#svg-coarse-flow .cross{stroke:#5a5a5a;stroke-width:1}#svg-coarse-flow .ghost{fill:none;stroke:#5a5a5a;stroke-width:1;stroke-dasharray:3 2}#svg-coarse-flow .found{fill:#f0f0f0;stroke:#f0f0f0;stroke-width:1.4}#svg-coarse-flow .scan{stroke:#5a5a5a;stroke-width:1;stroke-dasharray:4 4;fill:none}#svg-coarse-flow .t{fill:#fff;font:600 12.5px 'Google Sans',sans-serif}#svg-coarse-flow .s{fill:#858585;font:400 11px 'Google Sans',sans-serif}#svg-coarse-flow .w{fill:#d0d0d0;font:400 11px 'Google Sans',sans-serif}#svg-coarse-flow .ln{stroke:#a6a6a6;stroke-width:1.2;fill:none}</style>
+  <defs><marker id="svg-coarse-flow-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#a6a6a6"/></marker><marker id="svg-coarse-flow-dim" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5a5a5a"/></marker></defs>
+
+  <text class="t" x="20" y="16">1-3 Golden thu nhỏ: grid, mảnh giữa mỗi ô</text>
+  <rect class="pane" x="20" y="44" width="320" height="172"/>
+  <rect class="cell" x="20.0" y="44.0" width="64.0" height="57.3"/><rect class="cell" x="84.0" y="44.0" width="64.0" height="57.3"/><rect class="cell" x="148.0" y="44.0" width="64.0" height="57.3"/><rect class="cell" x="212.0" y="44.0" width="64.0" height="57.3"/><rect class="cell" x="276.0" y="44.0" width="64.0" height="57.3"/><rect class="cell" x="20.0" y="101.3" width="64.0" height="57.3"/><rect class="cell" x="84.0" y="101.3" width="64.0" height="57.3"/><rect class="cell" x="148.0" y="101.3" width="64.0" height="57.3"/><rect class="cell" x="212.0" y="101.3" width="64.0" height="57.3"/><rect class="cell" x="276.0" y="101.3" width="64.0" height="57.3"/><rect class="cell" x="20.0" y="158.7" width="64.0" height="57.3"/><rect class="cell" x="84.0" y="158.7" width="64.0" height="57.3"/><rect class="cell" x="148.0" y="158.7" width="64.0" height="57.3"/><rect class="cell" x="212.0" y="158.7" width="64.0" height="57.3"/><rect class="cell" x="276.0" y="158.7" width="64.0" height="57.3"/>
+  <rect class="pick" x="41.3" y="62.0" width="21.3" height="21.3"/><rect class="keep" x="105.3" y="62.0" width="21.3" height="21.3"/><rect class="flat" x="169.3" y="62.0" width="21.3" height="21.3"/><path class="cross" d="M169.3 62.0 l21.3 21.3 M190.7 62.0 l-21.3 21.3"/><rect class="flat" x="233.3" y="62.0" width="21.3" height="21.3"/><path class="cross" d="M233.3 62.0 l21.3 21.3 M254.7 62.0 l-21.3 21.3"/><rect class="flat" x="297.3" y="62.0" width="21.3" height="21.3"/><path class="cross" d="M297.3 62.0 l21.3 21.3 M318.7 62.0 l-21.3 21.3"/><rect class="keep" x="41.3" y="119.3" width="21.3" height="21.3"/><rect class="keep" x="105.3" y="119.3" width="21.3" height="21.3"/><rect class="keep" x="169.3" y="119.3" width="21.3" height="21.3"/><rect class="keep" x="233.3" y="119.3" width="21.3" height="21.3"/><rect class="flat" x="297.3" y="119.3" width="21.3" height="21.3"/><path class="cross" d="M297.3 119.3 l21.3 21.3 M318.7 119.3 l-21.3 21.3"/><rect class="keep" x="41.3" y="176.7" width="21.3" height="21.3"/><rect class="flat" x="105.3" y="176.7" width="21.3" height="21.3"/><path class="cross" d="M105.3 176.7 l21.3 21.3 M126.7 176.7 l-21.3 21.3"/><rect class="keep" x="169.3" y="176.7" width="21.3" height="21.3"/><rect class="keep" x="233.3" y="176.7" width="21.3" height="21.3"/><rect class="keep" x="297.3" y="176.7" width="21.3" height="21.3"/>
+  <text class="s" x="20" y="234">ô viền chấm = grid cell; ô vuông = mảnh anchor 80 px</text>
+  <text class="s" x="20" y="250">anchor giữ; mảnh phẳng bị gạch (standard deviation &lt; 6)</text>
+
+  <path class="ln" d="M52.0 60.0 V34 H457.0 V55.0" marker-end="url(#svg-coarse-flow-arrow)"/>
+  <text class="w" x="410" y="30" text-anchor="end">anchor 1 đem đi tìm</text>
+
+  <text class="t" x="420" y="16">4 Ảnh chụp thu nhỏ</text>
+  <rect class="pane" x="420" y="44" width="320" height="172"/>
+  <path class="scan" d="M428 82 H732" marker-end="url(#svg-coarse-flow-dim)"/>
+  <path class="scan" d="M428 142 H732" marker-end="url(#svg-coarse-flow-dim)"/>
+  <path class="scan" d="M428 202 H732" marker-end="url(#svg-coarse-flow-dim)"/>
+  <rect class="ghost" x="650" y="52" width="21.3" height="21.3"/><rect class="ghost" x="480" y="108" width="21.3" height="21.3"/><rect class="ghost" x="610" y="108" width="21.3" height="21.3"/><rect class="ghost" x="540" y="168" width="21.3" height="21.3"/><rect class="ghost" x="690" y="168" width="21.3" height="21.3"/>
+  <rect class="found" x="446.3" y="58.0" width="21.3" height="21.3"/>
+  <text class="w" x="473.7" y="73.0">R cao nhất: anchor ở đây</text>
+  <text class="s" x="420" y="234">trượt từng pixel qua CẢ ảnh, không chỉ trong ô của nó;</text>
+  <text class="s" x="420" y="250">tính R ở mọi vị trí; chỗ khác (viền chấm) R thấp</text>
+
+  <text class="t" x="20" y="284">5 Mỗi anchor một vị trí → các cặp anchor cho góc xoay, tỉ lệ (median) → shift: transform thô</text>
+  <text class="s" x="20" y="304">Fine pass (3.2) chọn lại anchor theo cùng grid trên ảnh gốc, mảnh 128 px, và chỉ tìm trong ±24 px quanh chỗ coarse pass đoán</text>
+</svg>
+<figcaption>Sơ đồ coarse pass, không vẽ theo một ảnh thật (tấm LG: grid 8 × 3, 14 mảnh phẳng bị bỏ, xem bảng dưới). Bên phải chỉ vẽ một anchor; chương trình làm như vậy với mọi anchor. Các ô viền chấm bên phải là vài vị trí đã thử, không phải số đo.</figcaption>
+</figure>
+
+<h3 id="vi-du-so">Ví dụ có số</h3>
+<div class="table-wrap"><table>
+<thead><tr><th></th><th>LG tấm 1</th></tr></thead>
+<tbody>
+<tr><td>Ảnh gốc</td><td>8192 × 1500</td></tr>
+<tr><td>Thu nhỏ</td><td>1200 × 220 (× 0.146)</td></tr>
+<tr><td>Grid</td><td>8 × 3 = 24 ô, mỗi ô 150 × 73</td></tr>
+<tr><td>Mảnh anchor</td><td><strong>69 × 69</strong>: ô thấp hơn 80 px nên mảnh co lại</td></tr>
+<tr><td>Bỏ vì phẳng</td><td>14</td></tr>
+<tr><td>Anchor còn lại</td><td>10</td></tr>
+<tr><td>Vị trí tính R, mỗi anchor</td><td>1132 × 152 = 172 064</td></tr>
+<tr><td>R của các anchor tìm thấy</td><td>0.84 – 0.99</td></tr>
+</tbody></table></div>
+<p>Trên tấm LG, 14 trong 24 mảnh bị bỏ vì rơi vào nền đen. Thu nhỏ 0.146 lần là lấy trung bình nhiều pixel, nên noise của nền gần như biến mất: standard deviation còn 1.7 – 5.7, dưới threshold 6. Ở fine pass trên ảnh gốc, noise không bị trung bình như vậy (<a href="teach_3_2_fit.html">Teach 3.2</a>).</p>
+
+<h2 id="chon-neo">Bước 1: chọn anchor</h2>
+<ul>
+  <li>Grid theo tỉ lệ khung: khoảng <code>4 × √(rộng/cao)</code> cột, <code>4 ÷ √(rộng/cao)</code> hàng, mỗi chiều 3-8. Frame 8192 × 3000 ra 7 × 3.</li>
+  <li>Mỗi ô một mảnh vuông ở giữa; bỏ mảnh có standard deviation xám &lt; 6 (phẳng, khớp đâu cũng được).</li>
+  <li>Ô thấp hoặc hẹp hơn mảnh thì mảnh co lại: cạnh = cạnh ngắn của ô − 4 px, ít nhất 24 px.</li>
+</ul>
+<div class="callout note" id="manh-phang"><div class="label">Mảnh phẳng là gì</div>
+<p>Mảnh mà mọi pixel gần như cùng một độ xám: film trống, nền đen. Đo bằng <strong>standard deviation</strong> của độ xám trong mảnh, tức các pixel dao động quanh trung bình bao nhiêu. Mảnh có in (tấm LG: mực sáng trung bình 175 trên nền 14) dao động mạnh; mảnh trống chỉ dao động vì noise.</p>
+<p><strong>Vì sao bỏ:</strong> ZNCC trừ trung bình trước khi so, nên mảnh phẳng chỉ còn noise. Trên film trống chỗ nào cũng giống chỗ nào, không có đỉnh R nổi bật, và vị trí "tìm thấy" là ngẫu nhiên: một anchor như vậy kéo lệch transform.</p>
+<p><strong>Cùng threshold 6, kết quả tùy ảnh.</strong> Tấm LG: trên ảnh thu nhỏ 0.146 lần, mỗi pixel là trung bình của nhiều pixel nên noise gần như mất; nền đen chỉ còn 1.7 – 5.7 và 14 / 24 mảnh bị bỏ, đúng như muốn. Trên ảnh gốc ở fine pass, noise còn nguyên: 5 mảnh chỉ có nền đo được <strong>6.1 – 11.5</strong>, vừa qua threshold, rồi khớp với R chỉ 0.025 – 0.078 và bị loại ở bước sau (<a href="teach_3_2_fit.html">Teach 3.2</a>). Standard deviation đo "có gì thay đổi", nhưng noise cũng là thay đổi.</p></div>
+
+<div class="callout warn" id="aperture"><div class="label">Aperture problem</div><p>Anchor được chọn theo contrast. Một mảnh chỉ có nét song song (ví dụ vài dòng kẻ ngang) có contrast cao, và ZNCC của nó cũng cao. Nhưng trượt mảnh dọc theo nét thì nó vẫn khớp gần như y hệt. Vị trí theo chiều dọc nét vì vậy không xác định: anchor có R cao mà chỗ khớp có thể sai theo chiều đó.</p></div>
+
+<h2 id="zncc">ZNCC</h2>
+<p>Mảnh mẫu T trượt qua ảnh I; tại mỗi vị trí tính correlation sau khi trừ trung bình và chia độ lớn (<code>TM_CCOEFF_NORMED</code>):</p>
+<div class="math">$$R(x,y) = \frac{\sum_{x',y'} T'(x',y')\; I'(x+x',\,y+y')}{\sqrt{\sum_{x',y'} T'(x',y')^2 \;\cdot\; \sum_{x',y'} I'(x+x',\,y+y')^2}}$$</div>
+<p>với \(T' = T - \overline{T}\) (mẫu trừ trung bình của nó) và \(I' = I - \overline{I}\) (ảnh chụp trừ trung bình của ô đang xét).</p>
+<p>R từ −1 tới 1, không đổi khi ảnh sáng hơn hay tương phản hơn đều. Chỗ R cao nhất là vị trí anchor.</p>
+
+<h2 id="luot-tho">Bước 2-3: coarse pass</h2>
+<ul>
+  <li>Thu nhỏ cả hai ảnh về rộng 1200 px; mỗi anchor 80 px tìm trên <strong>toàn</strong> ảnh nhỏ (film nằm đâu cũng thấy). Giữ R ≥ 0.35.</li>
+  <li>Góc xoay và tỉ lệ lấy <strong>median</strong> của mọi cặp anchor cách nhau ≥ 80 px: đoạn nối hai anchor trên golden và trên film lệch nhau đúng bằng góc xoay. Anchor khớp nhầm (hoa văn lặp) chỉ làm hỏng các cặp có nó.</li>
+  <li>Kết quả là một transform <strong>thô</strong>, sai vài pixel ở resolution gốc. Nó chỉ dùng để biết fine pass (<a href="teach_3_2_fit.html">Teach 3.2</a>) phải tìm mỗi anchor ở đâu.</li>
+</ul>
+<figure class="diagram"><a href="img/coarse.jpg"><img src="img/coarse.jpg" alt="coarse pass anchors"></a><figcaption>LG tấm 2 về tấm 1, ảnh thu nhỏ 1200 × 220: trái là golden với 10 anchor, phải là chỗ ZNCC tìm thấy từng anchor trên tấm 2, kèm R. Đường xanh nối anchor với chỗ tìm thấy.</figcaption></figure>
+
+<h2 id="chay">Chạy bài này</h2>
+<p>Trong tab Teach, sau <a href="vision_lab.html#cach-chay">Bước 3 của Cách chạy</a> (đã dạy LG tấm 1 + 2): chọn film 2, stage <strong>2 · Align</strong>, view <strong>Coarse</strong>. Bên phải, dòng <code>coarse:</code> ghi số anchor giữ lại và transform thô. Chọn film 3 để xem tấm 3 căn về golden.</p>
+<div class="code"><div class="code-bar">bash</div><pre><code>.venv/Scripts/python tools/ctl.py do film 2
+.venv/Scripts/python tools/ctl.py stage 2 --wait
+.venv/Scripts/python tools/ctl.py click view.coarse --wait</code></pre></div>
+
+<div class="table-wrap"><table><thead><tr><th>Ảnh</th><th>Kết quả</th></tr></thead><tbody><tr><td>LG tấm 2</td><td>10/10 anchor, xoay −0.018°, dịch (+13.1, +7.6) px</td></tr></tbody></table></div>
+<h2 id="code">Code</h2>
+<div class="table-wrap"><table><thead><tr><th>Đọc</th><th>Để thấy</th></tr></thead><tbody><tr><td class="nowrap"><a href="../../Lab/src/backend/lab/session.py"><code>session.py</code></a> · <code>Lab.teach(), _alignment()</code></td><td>Teach 3 trong luồng dạy, và các hình căn chỉnh</td></tr><tr><td class="nowrap"><a href="../../Lab/src/backend/lab/draw.py"><code>draw.py</code></a> · <code>draw_coarse()</code></td><td>Hình coarse pass</td></tr><tr><td class="nowrap"><a href="../../Lab/src/backend/lab/aligner.py"><code>aligner.py</code></a> · <code>choose_anchors()</code></td><td>Grid anchor, bỏ mảnh phẳng, xếp theo contrast</td></tr><tr><td class="nowrap"><a href="../../Lab/src/backend/lab/aligner.py"><code>aligner.py</code></a> · <code>match()</code></td><td>ZNCC, đỉnh, cờ pinned, parabola sub-pixel</td></tr><tr><td class="nowrap"><a href="../../Lab/src/backend/lab/aligner.py"><code>aligner.py</code></a> · <code>align()</code>, bước 1-3<code></code></td><td>Coarse pass</td></tr><tr><td class="nowrap"><a href="../../Lab/src/backend/lab/aligner.py"><code>aligner.py</code></a> · <code>coarse_similarity()</code></td><td>Median theo cặp</td></tr></tbody></table></div>
+<h2 id="tu-kiem-tra">Tự kiểm tra</h2>
+<details class="quiz"><summary>Vì sao coarse pass lấy median chứ không fit least squares?</summary><p>Mạch in lặp lại (hàng pad giống nhau), một anchor có thể khớp sang pad bên cạnh. Least squares bị một điểm sai kéo lệch; median của mọi cặp chịu được tới khoảng 1/3 số anchor sai.</p></details>
+<details class="quiz"><summary>Một ảnh chỉ có noise, không có film, dừng ở đâu?</summary><p>Ở coarse pass: dưới 2 anchor có R ≥ 0.35, chương trình báo 'The film was not recognised' và dừng ở đó.</p></details>
+<details class="quiz"><summary>Tránh aperture problem thế nào?</summary><p>Chọn anchor theo cấu trúc hai chiều chứ không chỉ contrast. Ví dụ: mảnh phải có nét đổi theo cả hai hướng, hoặc bản đồ ZNCC phải có đỉnh nhọn theo cả hai chiều.</p></details>
+
+<nav class="pager" aria-label="Pages"></nav>
+<footer>HUMAN FILM VISION NOTES · Vision Lab · Phần 1 · Teach · Teach 3 · Teach 3.1</footer>
+</main>
+</div>
+<script src="../assets/site.js"></script>
+<script src="../assets/noir.js"></script>
+<script src="../assets/katex/katex.min.js"></script>
+<script src="../assets/katex/contrib/auto-render.min.js"></script>
+<script src="../assets/math.js"></script>
+</body>
+</html>

@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phần 2 · Inspect · HUMAN FILM VISION NOTES</title>
+<link rel="stylesheet" href="../assets/noir.css">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-root="../" data-page="vision_lab/inspect.html">
+<header class="top">
+  <div class="top-inner">
+    <div class="crumbs"><a href="../index.html">HUMAN FILM VISION NOTES</a><span class="sep">/</span><a href="vision_lab.html">Vision Lab</a><span class="sep">/</span>Phần 2 · Inspect</div>
+    <h1>Phần 2 · Inspect</h1>
+    <p class="summary">Mỗi tấm film chạy qua: căn về golden, căn lại từng vùng, so có tolerance, gọi tên phần còn lại, rồi quyết <strong>PASS / FAIL</strong>. Bốn bài theo đúng thứ tự đó.</p>
+    <div class="facts">
+      <span class="fact done"><b>Status</b> done</span>
+      <span class="fact"><b>Tags</b> inspect, defects, PASS/FAIL</span>
+      <span class="fact"><b>Updated</b> 2026-11-04</span>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+<aside class="side"></aside>
+<main>
+<h2 id="lam-gi" class="card-head">Inspect làm gì</h2>
+<p>Dùng model của Phần 1 để chấm một ảnh chụp. Mọi thứ sau bước căn chỉnh đều tính theo <strong>pixel của golden</strong>, nên một vùng chỉ là một hình chữ nhật cố định và lỗi ở (x, y) trên golden nằm ở (x, y) trên ảnh đã căn.</p>
+<figure class="diagram">
+<svg id="svg-lab-inspect-steps" viewBox="0 0 760 252" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Inspection in steps">
+  <style>#svg-lab-inspect-steps .box{fill:#121212;stroke:#3a3a3a;stroke-width:1}#svg-lab-inspect-steps .hi{fill:#f0f0f0;stroke:#f0f0f0}#svg-lab-inspect-steps .t{fill:#fff;font:600 12.5px 'Google Sans',sans-serif}#svg-lab-inspect-steps .tk{fill:#000;font:700 12.5px 'Google Sans',sans-serif}#svg-lab-inspect-steps .s{fill:#858585;font:400 11px 'Google Sans',sans-serif}#svg-lab-inspect-steps .sk{fill:#3a3a3a;font:400 11px 'Google Sans',sans-serif}#svg-lab-inspect-steps .ln{stroke:#a6a6a6;stroke-width:1.2;fill:none}</style>
+  <defs><marker id="svg-lab-inspect-steps-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a6a6a6"/></marker></defs>
+  <path class="ln" d="M658.0 64 L658.0 76 L170.0 76 L170.0 102" marker-end="url(#svg-lab-inspect-steps-arrow)"/>
+  <rect class="box" x="20" y="20" width="166" height="44"/><text class="t" x="103.0" y="39" text-anchor="middle">1 Align the frame</text><text class="s" x="103.0" y="55" text-anchor="middle">same code as teaching 3-4</text>
+  <path class="ln" d="M186 42 L200 42" marker-end="url(#svg-lab-inspect-steps-arrow)"/>
+  <rect class="box" x="202" y="20" width="166" height="44"/><text class="t" x="285.0" y="39" text-anchor="middle">2 Re-align each region</text><text class="s" x="285.0" y="55" text-anchor="middle">within ±8 px</text>
+  <path class="ln" d="M368 42 L382 42" marker-end="url(#svg-lab-inspect-steps-arrow)"/>
+  <rect class="box" x="384" y="20" width="166" height="44"/><text class="t" x="467.0" y="39" text-anchor="middle">3 Compare</text><text class="s" x="467.0" y="55" text-anchor="middle">with a tolerance</text>
+  <path class="ln" d="M550 42 L564 42" marker-end="url(#svg-lab-inspect-steps-arrow)"/>
+  <rect class="box" x="566" y="20" width="184" height="44"/><text class="t" x="658.0" y="39" text-anchor="middle">4 Name the blobs</text><text class="s" x="658.0" y="55" text-anchor="middle">Open · Short · Missing · Void · Spot</text>
+  <rect class="box" x="20" y="104" width="300" height="44"/><text class="t" x="170.0" y="123" text-anchor="middle">5 Each region whole, the blank film</text><text class="s" x="170.0" y="139" text-anchor="middle">like the golden? · enough ink? · blank film clean?</text>
+  <path class="ln" d="M170.0 148 L170.0 186" marker-end="url(#svg-lab-inspect-steps-arrow)"/>
+  <rect class="box hi" x="20" y="188" width="300" height="44"/><text class="tk" x="170.0" y="207" text-anchor="middle">PASS / FAIL</text><text class="sk" x="170.0" y="223" text-anchor="middle">every region and the blank film must pass</text>
+</svg>
+<figcaption>Các bước kiểm tra một tấm. Bước 1 dùng lại đúng phần căn chỉnh của việc dạy.</figcaption>
+</figure>
+
+<h2 id="nguong">Ngưỡng theo nhóm</h2>
+<p>Mỗi vùng được chấm theo một <strong>bộ ngưỡng</strong> (limits): bộ của nhóm mà nó thuộc về (<a href="teach_2_regions.html">Teach 2</a>), nên mọi vùng trong một nhóm được chấm như nhau. Người dạy gán cho mỗi nhóm một <strong>preset</strong>, tức một bộ ngưỡng có sẵn cho một loại in (nét mạch, chữ, pad), rồi chỉnh thêm nếu cần. Một bộ gồm:</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Ngưỡng</th><th>Ý nghĩa</th><th>Dạy ở</th></tr></thead>
+<tbody>
+<tr><td class="nowrap"><strong>Tolerance</strong></td><td>Mép nét của film được lệch so với golden bao nhiêu px mà chưa thành lỗi.</td><td class="nowrap"><a href="inspect_2_compare.html">Inspect 2</a></td></tr>
+<tr><td class="nowrap"><strong>Smallest defect</strong></td><td>Chỗ sai nhỏ hơn số px này được coi là bụi và bỏ qua.</td><td class="nowrap"><a href="inspect_3_naming.html">Inspect 3</a></td></tr>
+<tr><td class="nowrap"><strong>Thinnest defect</strong></td><td>Chỗ sai mỏng hơn số px này (chỉ là một đường viền mép) cũng bỏ qua.</td><td class="nowrap"><a href="inspect_3_naming.html">Inspect 3</a></td></tr>
+<tr><td class="nowrap"><strong>Xét Open / Short</strong></td><td>Có tìm chỗ nét bị đứt và chỗ hai nét bị nối hay không.</td><td class="nowrap"><a href="inspect_3_naming.html">Inspect 3</a></td></tr>
+<tr><td class="nowrap"><strong>Match min</strong></td><td>Cả vùng phải giống golden ít nhất chừng này, không thì là in sai mẫu.</td><td class="nowrap"><a href="inspect_4_verdict.html">Inspect 4</a></td></tr>
+<tr><td class="nowrap"><strong>Ink ratio</strong></td><td>Lượng mực của vùng so với golden phải nằm trong khoảng này, không thì là in nhạt hoặc in đậm.</td><td class="nowrap"><a href="inspect_4_verdict.html">Inspect 4</a></td></tr>
+</tbody></table></div>
+<p>Giá trị mặc định của từng ngưỡng nằm ở bài dạy nó; bảng các preset ở cuối <a href="inspect_4_verdict.html#preset">Inspect 4</a>.</p>
+
+<h2 id="cac-buoc">Các bước</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Bài</th><th>Làm gì</th><th>Trong tab Inspect</th></tr></thead>
+<tbody>
+<tr><td class="nowrap"><a href="inspect_1_alignment.html">Inspect 1 · Căn chỉnh</a></td><td>Căn ảnh chụp (như Teach 3), rồi căn lại từng vùng</td><td>stage 2 · Align; 3 · Local shifts</td></tr>
+<tr><td class="nowrap"><a href="inspect_2_compare.html">Inspect 2 · So sánh</a></td><td>Chuẩn hóa sáng, tolerance, fine trace 1 px</td><td>stage 4 · Compare</td></tr>
+<tr><td class="nowrap"><a href="inspect_3_naming.html">Inspect 3 · Gọi tên lỗi</a></td><td>Gom blob, lọc bụi, Open / Short / Missing / Void / Spot</td><td>stage 5 · Blobs; từng lỗi phóng to ở stage 6</td></tr>
+<tr><td class="nowrap"><a href="inspect_4_verdict.html">Inspect 4 · Kết luận</a></td><td>NoMatch / InkLow, background sweep, gộp trùng, PASS/FAIL</td><td>stage 6 · Result</td></tr>
+</tbody></table></div>
+
+<h2 id="diem-chinh">Điểm chính</h2>
+<ul>
+  <li><strong>Căn hai lần</strong>: cả tấm về golden (như lúc dạy), rồi từng vùng trong ±8 px, vì film co giãn không đều (<a href="inspect_1_alignment.html">Inspect 1</a>).</li>
+  <li><strong>So có tolerance</strong>: cả mực film lẫn mực golden được nở đúng bằng tolerance trước khi so, nên lệch 1 – 2 px không thành lỗi (<a href="inspect_2_compare.html">Inspect 2</a>).</li>
+  <li><strong>Gọi tên lỗi</strong> bằng cách đếm mảnh mực golden quanh chỗ sai: nét bị đứt, bị nối, bị mất, bị thủng, hay mực văng (<a href="inspect_3_naming.html">Inspect 3</a>).</li>
+  <li><strong>Kiểm tra cả vùng</strong>: in sai mẫu thì correlation thấp, NoMatch (vùng phẳng bỏ qua bước này); mỏng mực đều cả vùng thì InkLow. <strong>Background sweep</strong> tìm mực thừa trên phần film không vùng nào sở hữu (<a href="inspect_4_verdict.html">Inspect 4</a>).</li>
+</ul>
+
+<p>Kết quả thử trên tấm LG ở cuối <a href="inspect_4_verdict.html#thu-lg">Inspect 4</a>, sau khi đã đủ bốn bài.</p>
+
+<nav class="pager" aria-label="Pages"></nav>
+<footer>HUMAN FILM VISION NOTES · Vision Lab · Phần 2 · Inspect</footer>
+</main>
+</div>
+<script src="../assets/site.js"></script>
+<script src="../assets/noir.js"></script>
+</body>
+</html>

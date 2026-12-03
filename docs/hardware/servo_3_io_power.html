@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Servo 3 · I/O và nguồn · HUMAN FILM VISION NOTES</title>
+<link rel="stylesheet" href="../assets/noir.css">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-root="../" data-page="hardware/servo_3_io_power.html">
+<header class="top">
+  <div class="top-inner">
+    <div class="crumbs"><a href="../index.html">HUMAN FILM VISION NOTES</a><span class="sep">/</span><a href="hardware.html">Phần cứng</a><span class="sep">/</span><a href="servo.html">Máy servo</a><span class="sep">/</span>Servo 3</div>
+    <h1>Servo 3: I/O và nguồn</h1>
+    <p class="summary">Card DIO PCIE-1750U lo 16 ngõ vào và 16 ngõ ra rời qua bo ADAM-3937, relay KA1–KA16 và cầu đấu TX5. Nguồn 220 VAC, 24 VDC và mạch phanh servo.</p>
+    <div class="facts">
+      <span class="fact"><b>Status</b> draft</span>
+      <span class="fact"><b>Tags</b> PCIE-1750U, relay, 24 VDC, brake</span>
+      <span class="fact"><b>Updated</b> 2026-11-03</span>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+<aside class="side"></aside>
+<main>
+<h2 id="io">I/O rời</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Thành phần</th><th>Thông số</th><th>Chức năng</th></tr></thead>
+<tbody>
+<tr><td>Advantech PCIE-1750U-AE</td><td>Card DIO chuẩn PCIe: <b>16 ngõ vào + 16 ngõ ra số cách ly</b> (2500 VDC); ngõ ra chọn được kiểu PNP (source) hoặc NPN (sink) bằng phần mềm; cổng DB-37. Sản xuất 2024-10</td><td>Cung cấp các ngõ vào/ra số cho PC. Nối sang bo ADAM-3937 bằng cáp DB-37. Phần mềm gọi qua <b>DAQ SDK</b> (DAQNavi) của Advantech, có hỗ trợ C#.</td></tr>
+<tr><td>ADAM-3937</td><td>Bo đấu dây DB-37 → 37 cầu đấu vít + FG, gắn thanh DIN</td><td>Bo trung gian thụ động: tách từng chân của cáp DB-37 ra cầu đấu để đi dây. Dây <code>TX5-xx</code> (ngõ vào) đi sang hàng cầu đấu TX5; dây <code>KA1-A1</code>…<code>KA16-A1</code> (ngõ ra) đi tới cuộn hút relay, số lẻ ở hàng trên, số chẵn ở hàng dưới. Chân FG nối đất.</td></tr>
+<tr><td>Relay KA1–KA16</td><td>16 relay giao diện loại mỏng gắn thanh DIN, có đèn LED, cuộn hút 24 VDC, đánh số 1–16 trên đế</td><td>Mỗi ngõ ra của PCIE-1750U kích một relay; relay cách ly card với tải và đóng/cắt các tải dòng lớn hơn (van khí, đèn, còi…). <span class="muted">Tải cụ thể của từng relay chưa xác nhận.</span></td></tr>
+<tr><td>Hàng cầu đấu TX5</td><td>Cầu đấu bấm nhiều tầng</td><td>Gom dây tín hiệu vào (cảm biến, nút nhấn) trước khi đi về 16 ngõ vào của PCIE-1750U.</td></tr>
+</tbody>
+</table></div>
+<p>Máy có hai card Advantech: PCI-1203-06AE cho servo, PCIE-1750U-AE cho I/O rời (vì sao: <a href="#faq-hai-card">Câu hỏi thường gặp</a>).</p>
+
+<h2 id="power">Khối nguồn</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Thành phần</th><th>Thông số</th><th>Chức năng</th></tr></thead>
+<tbody>
+<tr><td>Nguồn AC 220 V + CB</td><td>CB chống dòng rò và các MCB, gắn thanh DIN</td><td>Bảo vệ quá tải, ngắn mạch, rò điện. Cấp 220 VAC cho 4 driver servo và nguồn 24 V.</td></tr>
+<tr><td>MEAN WELL EDR-120-24</td><td>Vào 100–240 VAC, 2.6 A · Ra 24 VDC, 5 A, 120 W · chỉnh được điện áp (+V ADJ) · đèn DC OK</td><td>Cấp 24 VDC cho cuộn hút relay, card I/O, cảm biến và phanh motor. Dây vào đánh số <code>TB11-x</code>, dây 0 V ra đánh số <code>N24</code>.</td></tr>
+<tr><td>Mạch phanh servo</td><td>Khu "SERVO BRAKE": 4 relay Omron loại cắm đế (3 cái dán nhãn K1, K2, K3; 1 cái chưa có nhãn). Dây đánh số theo trục như <code>Z1-BK</code>, <code>Y-BK</code>; bên cạnh là các hàng cầu đấu <code>TX1</code>–<code>TX4</code></td><td>Cấp 24 VDC cho cuộn phanh motor qua relay. Driver nhả phanh khi motor đã có mô-men (servo ON) và đóng phanh trước khi tắt servo, để trục không bị rơi. <span class="muted">Số dây -BK cho thấy có thể không chỉ trục Z có phanh. TX1–TX4 có lẽ là cầu đấu riêng cho từng trục. Cả hai điểm chưa xác nhận.</span></td></tr>
+</tbody>
+</table></div>
+
+<h2 id="open">Chưa xác nhận</h2>
+<ul>
+  <li>Trục nào có phanh: đối chiếu mã đầy đủ trên nhãn motor với catalog Inovance, và dò dây của 4 relay Omron (K1–K3 + 1 relay chưa có nhãn).</li>
+  <li>Bảng chân DB-37 của PCIE-1750U ↔ dây TX5 / KA trên ADAM-3937: cần tra manual PCIE-1750U.</li>
+  <li>Tải do từng relay KA1–KA16 điều khiển, và tín hiệu nào đi vào từng chân TX5.</li>
+</ul>
+
+<h2 id="sources">Nguồn tham khảo</h2>
+<ul>
+  <li><a href="https://buy.advantech.com/Boards-Cards/Data-Acquisition-Cards-PCI-Express-Card/model-PCIE-1750U-AE.htm">Advantech PCIE-1750U-AE</a></li>
+  <li><a href="https://www2.advantech.com/DAQNavi/Knowledge.aspx">Advantech DAQNavi</a></li>
+</ul>
+
+<h2 id="cau-hoi">Câu hỏi thường gặp</h2>
+
+<h3 id="faq-hai-card">Vì sao có hai card?</h3>
+<ul>
+  <li><b>PCI-1203-06AE</b> chỉ lo servo qua EtherCAT. I/O có sẵn trên card (8 vào, 4 ra) không đủ cho 16 relay và 16 tín hiệu vào của máy.</li>
+  <li><b>PCIE-1750U-AE</b> lo toàn bộ I/O rời. Cắm thẳng vào PC và đi dây qua DB-37 thì rẻ và đơn giản hơn so với thêm module I/O EtherCAT.</li>
+  <li>PCIE-1750U là card chuẩn <b>PCIe</b> nên cắm được trong PC. PCI-1203 là card chuẩn <b>PCI</b> cũ, mà bo mạch chủ ATX đời mới thường không còn khe PCI. Vì vậy PCI-1203 phải đặt ngoài, nối qua bo chuyển PCIe→PCI và cáp riser. <span class="muted">Chưa xem trực tiếp các khe trên bo mạch chủ.</span></li>
+</ul>
+
+<nav class="pager" aria-label="Pages"></nav>
+<footer>HUMAN FILM VISION NOTES · Phần cứng · Máy servo · Servo 3</footer>
+</main>
+</div>
+<script src="../assets/site.js"></script>
+<script src="../assets/noir.js"></script>
+</body>
+</html>

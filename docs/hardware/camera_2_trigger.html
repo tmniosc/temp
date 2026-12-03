@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Camera 2 · Trigger dòng và khung · HUMAN FILM VISION NOTES</title>
+<link rel="stylesheet" href="../assets/noir.css">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/katex/katex.min.css">
+</head>
+<body data-root="../" data-page="hardware/camera_2_trigger.html">
+<header class="top">
+  <div class="top-inner">
+    <div class="crumbs"><a href="../index.html">HUMAN FILM VISION NOTES</a><span class="sep">/</span><a href="hardware.html">Phần cứng</a><span class="sep">/</span><a href="camera.html">Camera</a><span class="sep">/</span>Camera 2</div>
+    <h1>Camera 2: Trigger dòng và khung</h1>
+    <p class="summary">Camera có hai trigger: line trigger quyết định lúc chụp từng dòng (encoder hoặc nhịp nội), frame trigger quyết định lúc mở một khung (sensor hoặc lệnh phần mềm).</p>
+    <div class="facts">
+      <span class="fact"><b>Status</b> draft</span>
+      <span class="fact"><b>Tags</b> LineStart, FrameBurstStart, encoder, software trigger</span>
+      <span class="fact"><b>Updated</b> 2026-11-04</span>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+<aside class="side"></aside>
+<main>
+<h2 id="hai-trigger">Hai trigger</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Trigger</th><th>Quyết định</th><th>Nguồn</th></tr></thead>
+<tbody>
+<tr><td class="nowrap"><strong>Line trigger</strong> (<code>LineStart</code>)</td><td>lúc chụp từng dòng</td><td><strong>Encoder</strong>: mỗi xung chụp một số dòng; hoặc tắt, camera chụp theo <strong>nhịp nội</strong> (<code>AcquisitionLineRate</code>)</td></tr>
+<tr><td class="nowrap"><strong>Frame trigger</strong> (<code>FrameBurstStart</code>)</td><td>lúc mở một khung</td><td><strong>Sensor</strong> trên một đường vào (Line0); hoặc <strong>Software</strong>: PC gửi lệnh <code>TriggerSoftware</code></td></tr>
+</tbody></table></div>
+
+<h2 id="ket-hop">Bốn cách kết hợp</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Dòng theo</th><th>Khung theo</th><th>Hoạt động</th></tr></thead>
+<tbody>
+<tr><td>Encoder</td><td>Sensor</td><td>Chạy sản xuất: film tới sensor thì mở khung, dòng chạy theo băng tải nên ảnh luôn đúng tỉ lệ</td></tr>
+<tr><td>Encoder</td><td>Software</td><td>Lệnh từ PC mở khung, dòng theo băng tải</td></tr>
+<tr><td>Nhịp nội</td><td>Sensor</td><td>Sensor mở khung; ảnh đúng tỉ lệ chỉ khi băng tải chạy đúng tốc độ</td></tr>
+<tr><td>Nhịp nội</td><td>Software</td><td>Không cần dây nào: lệnh từ PC mở khung, dòng theo nhịp nội. Dùng để thử khi chưa có encoder và sensor</td></tr>
+</tbody></table></div>
+
+<h2 id="encoder">Encoder: xung thành dòng</h2>
+<p>Bộ encoder của camera đếm hai pha A, B và nhân chia ra số dòng mỗi xung:</p>
+<div class="math">$$\text{dòng / xung} = \frac{\text{mm / xung}}{\text{Pixel Size}} = \frac{200 / 1000}{0{,}035} = 5{,}714$$</div>
+<p>Camera chỉ đặt được dạng <code>Multiplier / (PreDivider × PostDivider)</code>, Multiplier 1..32, mỗi bộ chia 1..128. Gần nhất là 23 / (1 × 4) = 5,75, ảnh dài hơn thật 0,62 %. Băng tải đứng thì không có xung, không có dòng nào.</p>
+
+<h2 id="so-dong">Số dòng của một khung</h2>
+<div class="math">$$\text{dòng / khung} = \frac{\text{Product Length}}{\text{Pixel Size}} \times (1 + \text{Height Margin})$$</div>
+<p>Ví dụ 350 mm / 0,035 mm × 1,05 = 10 500 dòng. Camera giới hạn khoảng 20 000 dòng một khung ở <code>BayerRG8</code>; thời gian một khung = số dòng / nhịp dòng.</p>
+
+<h2 id="edge-level">Frame trigger theo sensor: Edge và Level</h2>
+<ul>
+  <li><strong>Edge:</strong> cạnh của tín hiệu sensor mở khung, khung luôn đủ <code>Height</code> dòng.</li>
+  <li><strong>Level:</strong> khung mở suốt lúc tín hiệu ở mức "có sản phẩm" và đóng khi về lại; <code>Height</code> là độ dài tối đa (<code>PartialImageOutput</code> gửi phần đã chụp).</li>
+</ul>
+
+<h2 id="gioi-han">Giới hạn đã gặp trên camera này</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Hiện tượng</th><th>Nguyên nhân</th></tr></thead>
+<tbody>
+<tr><td><code>TriggerDelay</code> báo <code>0x80000106</code> node not accessible, cả khi đã dừng chụp</td><td>Kích hoạt theo mức (LevelLow / LevelHigh) không có trigger delay. Muốn delay thì dùng Edge</td></tr>
+<tr><td>Chọn nguồn <code>Software</code> báo <code>0x80000004</code> out of range</td><td>Đang để kích hoạt theo mức: camera không đưa Software vào danh sách. Đổi kích hoạt sang <code>RisingEdge</code> trước rồi mới chọn Software</td></tr>
+<tr><td>Trigger delay tối đa</td><td>10 ms. Dài hơn thì PC đếm giờ rồi gửi trigger phần mềm</td></tr>
+</tbody></table></div>
+
+<h2 id="cau-hoi">Câu hỏi thường gặp</h2>
+<h3 id="faq-edge-level">Vì sao có cả Edge và Level?</h3>
+<p>Edge cho mọi khung cùng chiều dài, hợp khi sản phẩm luôn dài bằng nhau và cần start delay. Level cắt khung đúng theo lúc sản phẩm che sensor, hợp khi chiều dài thay đổi; đổi lại không có delay.</p>
+
+<nav class="pager" aria-label="Pages"></nav>
+<footer>HUMAN FILM VISION NOTES · Phần cứng · Camera · Camera 2</footer>
+</main>
+</div>
+<script src="../assets/site.js"></script>
+<script src="../assets/noir.js"></script>
+<script src="../assets/katex/katex.min.js"></script>
+<script src="../assets/katex/contrib/auto-render.min.js"></script>
+<script src="../assets/math.js"></script>
+</body>
+</html>

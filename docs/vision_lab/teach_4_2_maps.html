@@ -1,0 +1,1763 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teach 4.2: Ba bản đồ · HUMAN FILM VISION NOTES</title>
+<link rel="stylesheet" href="../assets/noir.css">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-root="../" data-page="vision_lab/teach_4_2_maps.html">
+<header class="top">
+  <div class="top-inner">
+    <div class="crumbs"><a href="../index.html">HUMAN FILM VISION NOTES</a><span class="sep">/</span><a href="vision_lab.html">Vision Lab</a><span class="sep">/</span><a href="teach.html">Phần 1 · Teach</a><span class="sep">/</span><a href="teach_4_ink.html">Teach 4</a><span class="sep">/</span>Teach 4.2</div>
+    <h1>Teach 4.2: Ba bản đồ</h1>
+    <p class="summary">InkProb được cắt thành <strong>InkEver</strong> (được phép có mực), <strong>InkAlways</strong> (phải có mực, mài 1 px ở thick ink) và <strong>InkThin</strong> (thin ink: nét mảnh, giữ nguyên).</p>
+    <div class="facts">
+      <span class="fact done"><b>Status</b> done</span>
+      <span class="fact"><b>Tags</b> InkEver, InkAlways, InkThin, distance transform</span>
+      <span class="fact"><b>Updated</b> 2026-11-04</span>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+<aside class="side"></aside>
+<main>
+<h2 id="ba-ban-do" class="card-head">Ba bản đồ</h2>
+<p>Golden chỉ là một tấm film. Dạy thêm vài tấm tốt thì biết chỗ nào <strong>chắc chắn</strong> có mực, chỗ nào lúc có lúc không: mép nét, vì mỗi tấm in lệch một chút. Từ InkProb, chương trình cắt ra <strong>ba bản đồ</strong>: ba ảnh trắng / đen cùng cỡ golden, mỗi ảnh trả lời một câu hỏi cho từng pixel.</p>
+<figure class="diagram">
+<svg id="svg-three-maps" viewBox="0 0 760 378" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="One row of pixels across a thick and a thin stroke, two films one pixel apart: InkEver, InkAlways, InkThin and how each pixel is checked">
+  <style>#svg-three-maps .film{fill:#121212;stroke:#2a2a2a;stroke-width:1}#svg-three-maps .ink{fill:#f0f0f0;stroke:#3a3a3a;stroke-width:1}#svg-three-maps .ever{fill:#e8893a;stroke:#3a3a3a;stroke-width:1}#svg-three-maps .rim{fill:#e6c84a;stroke:#3a3a3a;stroke-width:1}#svg-three-maps .thick{fill:#9a9a9a;stroke:#3a3a3a;stroke-width:1}#svg-three-maps .thin{fill:#3fbf6f;stroke:#3a3a3a;stroke-width:1}#svg-three-maps .blue{fill:#4a90e2;stroke:#3a3a3a;stroke-width:1}#svg-three-maps .lb{fill:#fff;font:600 12.5px 'Google Sans',sans-serif}#svg-three-maps .s{fill:#858585;font:400 11px 'Google Sans',sans-serif}#svg-three-maps .c{fill:#cfcfcf;font:400 11px 'Google Sans',sans-serif;text-anchor:middle}#svg-three-maps .l{fill:#cfcfcf;font:400 11.5px 'Google Sans',sans-serif}</style>
+  <text class="c" x="343" y="18">nét dày</text>
+  <text class="c" x="574" y="18">nét mảnh</text>
+  <text class="lb" x="10" y="46">Tấm 1</text>
+  <rect class="film" x="200" y="30" width="22" height="24"/>
+  <rect class="film" x="222" y="30" width="22" height="24"/>
+  <rect class="film" x="244" y="30" width="22" height="24"/>
+  <rect class="ink" x="266" y="30" width="22" height="24"/>
+  <rect class="ink" x="288" y="30" width="22" height="24"/>
+  <rect class="ink" x="310" y="30" width="22" height="24"/>
+  <rect class="ink" x="332" y="30" width="22" height="24"/>
+  <rect class="ink" x="354" y="30" width="22" height="24"/>
+  <rect class="ink" x="376" y="30" width="22" height="24"/>
+  <rect class="film" x="398" y="30" width="22" height="24"/>
+  <rect class="film" x="420" y="30" width="22" height="24"/>
+  <rect class="film" x="442" y="30" width="22" height="24"/>
+  <rect class="film" x="464" y="30" width="22" height="24"/>
+  <rect class="film" x="486" y="30" width="22" height="24"/>
+  <rect class="film" x="508" y="30" width="22" height="24"/>
+  <rect class="ink" x="530" y="30" width="22" height="24"/>
+  <rect class="ink" x="552" y="30" width="22" height="24"/>
+  <rect class="ink" x="574" y="30" width="22" height="24"/>
+  <rect class="film" x="596" y="30" width="22" height="24"/>
+  <rect class="film" x="618" y="30" width="22" height="24"/>
+  <text class="lb" x="10" y="78">Tấm 2 (lệch 1 px)</text>
+  <rect class="film" x="200" y="62" width="22" height="24"/>
+  <rect class="film" x="222" y="62" width="22" height="24"/>
+  <rect class="film" x="244" y="62" width="22" height="24"/>
+  <rect class="film" x="266" y="62" width="22" height="24"/>
+  <rect class="ink" x="288" y="62" width="22" height="24"/>
+  <rect class="ink" x="310" y="62" width="22" height="24"/>
+  <rect class="ink" x="332" y="62" width="22" height="24"/>
+  <rect class="ink" x="354" y="62" width="22" height="24"/>
+  <rect class="ink" x="376" y="62" width="22" height="24"/>
+  <rect class="ink" x="398" y="62" width="22" height="24"/>
+  <rect class="film" x="420" y="62" width="22" height="24"/>
+  <rect class="film" x="442" y="62" width="22" height="24"/>
+  <rect class="film" x="464" y="62" width="22" height="24"/>
+  <rect class="film" x="486" y="62" width="22" height="24"/>
+  <rect class="film" x="508" y="62" width="22" height="24"/>
+  <rect class="film" x="530" y="62" width="22" height="24"/>
+  <rect class="ink" x="552" y="62" width="22" height="24"/>
+  <rect class="ink" x="574" y="62" width="22" height="24"/>
+  <rect class="ink" x="596" y="62" width="22" height="24"/>
+  <rect class="film" x="618" y="62" width="22" height="24"/>
+  <text class="lb" x="10" y="122">InkEver</text>
+  <text class="s" x="10" y="136">ít nhất một tấm có mực</text>
+  <rect class="film" x="200" y="106" width="22" height="24"/>
+  <rect class="film" x="222" y="106" width="22" height="24"/>
+  <rect class="film" x="244" y="106" width="22" height="24"/>
+  <rect class="blue" x="266" y="106" width="22" height="24"/>
+  <rect class="blue" x="288" y="106" width="22" height="24"/>
+  <rect class="blue" x="310" y="106" width="22" height="24"/>
+  <rect class="blue" x="332" y="106" width="22" height="24"/>
+  <rect class="blue" x="354" y="106" width="22" height="24"/>
+  <rect class="blue" x="376" y="106" width="22" height="24"/>
+  <rect class="blue" x="398" y="106" width="22" height="24"/>
+  <rect class="film" x="420" y="106" width="22" height="24"/>
+  <rect class="film" x="442" y="106" width="22" height="24"/>
+  <rect class="film" x="464" y="106" width="22" height="24"/>
+  <rect class="film" x="486" y="106" width="22" height="24"/>
+  <rect class="film" x="508" y="106" width="22" height="24"/>
+  <rect class="blue" x="530" y="106" width="22" height="24"/>
+  <rect class="blue" x="552" y="106" width="22" height="24"/>
+  <rect class="blue" x="574" y="106" width="22" height="24"/>
+  <rect class="blue" x="596" y="106" width="22" height="24"/>
+  <rect class="film" x="618" y="106" width="22" height="24"/>
+  <text class="lb" x="10" y="154">Certain ink</text>
+  <text class="s" x="10" y="168">mọi tấm có mực</text>
+  <rect class="film" x="200" y="138" width="22" height="24"/>
+  <rect class="film" x="222" y="138" width="22" height="24"/>
+  <rect class="film" x="244" y="138" width="22" height="24"/>
+  <rect class="film" x="266" y="138" width="22" height="24"/>
+  <rect class="ink" x="288" y="138" width="22" height="24"/>
+  <rect class="ink" x="310" y="138" width="22" height="24"/>
+  <rect class="ink" x="332" y="138" width="22" height="24"/>
+  <rect class="ink" x="354" y="138" width="22" height="24"/>
+  <rect class="ink" x="376" y="138" width="22" height="24"/>
+  <rect class="film" x="398" y="138" width="22" height="24"/>
+  <rect class="film" x="420" y="138" width="22" height="24"/>
+  <rect class="film" x="442" y="138" width="22" height="24"/>
+  <rect class="film" x="464" y="138" width="22" height="24"/>
+  <rect class="film" x="486" y="138" width="22" height="24"/>
+  <rect class="film" x="508" y="138" width="22" height="24"/>
+  <rect class="film" x="530" y="138" width="22" height="24"/>
+  <rect class="ink" x="552" y="138" width="22" height="24"/>
+  <rect class="ink" x="574" y="138" width="22" height="24"/>
+  <rect class="film" x="596" y="138" width="22" height="24"/>
+  <rect class="film" x="618" y="138" width="22" height="24"/>
+  <text class="lb" x="10" y="186">InkAlways</text>
+  <text class="s" x="10" y="200">certain ink, mép nét dày mài 1 px</text>
+  <rect class="film" x="200" y="170" width="22" height="24"/>
+  <rect class="film" x="222" y="170" width="22" height="24"/>
+  <rect class="film" x="244" y="170" width="22" height="24"/>
+  <rect class="film" x="266" y="170" width="22" height="24"/>
+  <rect class="film" x="288" y="170" width="22" height="24"/>
+  <rect class="blue" x="310" y="170" width="22" height="24"/>
+  <rect class="blue" x="332" y="170" width="22" height="24"/>
+  <rect class="blue" x="354" y="170" width="22" height="24"/>
+  <rect class="film" x="376" y="170" width="22" height="24"/>
+  <rect class="film" x="398" y="170" width="22" height="24"/>
+  <rect class="film" x="420" y="170" width="22" height="24"/>
+  <rect class="film" x="442" y="170" width="22" height="24"/>
+  <rect class="film" x="464" y="170" width="22" height="24"/>
+  <rect class="film" x="486" y="170" width="22" height="24"/>
+  <rect class="film" x="508" y="170" width="22" height="24"/>
+  <rect class="film" x="530" y="170" width="22" height="24"/>
+  <rect class="blue" x="552" y="170" width="22" height="24"/>
+  <rect class="blue" x="574" y="170" width="22" height="24"/>
+  <rect class="film" x="596" y="170" width="22" height="24"/>
+  <rect class="film" x="618" y="170" width="22" height="24"/>
+  <text class="lb" x="10" y="218">InkThin</text>
+  <text class="s" x="10" y="232">phần nét mảnh</text>
+  <rect class="film" x="200" y="202" width="22" height="24"/>
+  <rect class="film" x="222" y="202" width="22" height="24"/>
+  <rect class="film" x="244" y="202" width="22" height="24"/>
+  <rect class="film" x="266" y="202" width="22" height="24"/>
+  <rect class="film" x="288" y="202" width="22" height="24"/>
+  <rect class="film" x="310" y="202" width="22" height="24"/>
+  <rect class="film" x="332" y="202" width="22" height="24"/>
+  <rect class="film" x="354" y="202" width="22" height="24"/>
+  <rect class="film" x="376" y="202" width="22" height="24"/>
+  <rect class="film" x="398" y="202" width="22" height="24"/>
+  <rect class="film" x="420" y="202" width="22" height="24"/>
+  <rect class="film" x="442" y="202" width="22" height="24"/>
+  <rect class="film" x="464" y="202" width="22" height="24"/>
+  <rect class="film" x="486" y="202" width="22" height="24"/>
+  <rect class="film" x="508" y="202" width="22" height="24"/>
+  <rect class="film" x="530" y="202" width="22" height="24"/>
+  <rect class="blue" x="552" y="202" width="22" height="24"/>
+  <rect class="blue" x="574" y="202" width="22" height="24"/>
+  <rect class="film" x="596" y="202" width="22" height="24"/>
+  <rect class="film" x="618" y="202" width="22" height="24"/>
+  <text class="lb" x="10" y="270">Lúc kiểm tra</text>
+  <rect class="film" x="200" y="254" width="22" height="24"/>
+  <rect class="film" x="222" y="254" width="22" height="24"/>
+  <rect class="film" x="244" y="254" width="22" height="24"/>
+  <rect class="ever" x="266" y="254" width="22" height="24"/>
+  <rect class="rim" x="288" y="254" width="22" height="24"/>
+  <rect class="thick" x="310" y="254" width="22" height="24"/>
+  <rect class="ink" x="332" y="254" width="22" height="24"/>
+  <rect class="thick" x="354" y="254" width="22" height="24"/>
+  <rect class="rim" x="376" y="254" width="22" height="24"/>
+  <rect class="ever" x="398" y="254" width="22" height="24"/>
+  <rect class="film" x="420" y="254" width="22" height="24"/>
+  <rect class="film" x="442" y="254" width="22" height="24"/>
+  <rect class="film" x="464" y="254" width="22" height="24"/>
+  <rect class="film" x="486" y="254" width="22" height="24"/>
+  <rect class="film" x="508" y="254" width="22" height="24"/>
+  <rect class="ever" x="530" y="254" width="22" height="24"/>
+  <rect class="thin" x="552" y="254" width="22" height="24"/>
+  <rect class="thin" x="574" y="254" width="22" height="24"/>
+  <rect class="ever" x="596" y="254" width="22" height="24"/>
+  <rect class="film" x="618" y="254" width="22" height="24"/>
+  <rect class="ink" x="10" y="296" width="16" height="16"/>
+  <text class="l" x="34" y="308">lõi: phải có mực, thiếu là lỗi</text>
+  <rect class="thick" x="380" y="296" width="16" height="16"/>
+  <text class="l" x="404" y="308">nét dày quanh lõi: phải có mực</text>
+  <rect class="thin" x="10" y="322" width="16" height="16"/>
+  <text class="l" x="34" y="334">nét mảnh: phải có mực, kiểm chặt hơn</text>
+  <rect class="rim" x="380" y="322" width="16" height="16"/>
+  <text class="l" x="404" y="334">mép nét dày bị mài: có hay không mực đều được</text>
+  <rect class="ever" x="10" y="348" width="16" height="16"/>
+  <text class="l" x="34" y="360">mép lệch giữa các tấm: có hay không mực đều được</text>
+  <rect class="film" x="380" y="348" width="16" height="16"/>
+  <text class="l" x="404" y="360">không được có mực: thừa là lỗi</text>
+</svg>
+<figcaption>Một hàng pixel cắt qua một nét dày và một nét mảnh, dạy từ hai tấm in lệch nhau 1 px (trắng là mực; xanh dương là ba bản đồ). InkEver: ít nhất một tấm có mực. Certain ink: mọi tấm có mực. InkAlways: certain ink với mép nét dày <a href="#mai">mài bớt</a> 1 px, nét mảnh giữ nguyên. InkThin: phần nét mảnh (<a href="#tach-thin">Dày hay mỏng</a>). Hàng cuối: mỗi pixel được chấm thế nào, cùng màu với check map bên dưới.</figcaption>
+</figure>
+<div class="table-wrap"><table>
+<thead><tr><th>Bản đồ</th><th>Cắt từ InkProb (mặc định, chỉnh được)</th><th>Nghĩa</th><th>Dùng ở</th></tr></thead>
+<tbody>
+<tr><td><strong>InkEver</strong></td><td>≥ 6</td><td>mực <em>được phép</em> có</td><td>tìm mực thừa: ngoài vùng này mới là thừa (<a href="inspect_2_compare.html">Inspect 2</a>)</td></tr>
+<tr><td><strong>InkAlways</strong></td><td>255 − InkProb ≤ 10 (InkProb ≥ 245), mép nét dày mài 1 px (<a href="#mai">Mài bớt</a>)</td><td>mực <em>phải</em> có</td><td>tìm mực thiếu: trong vùng này mà không có mực mới là thiếu (<a href="inspect_2_compare.html">Inspect 2</a>)</td></tr>
+<tr><td><strong>InkThin</strong></td><td>các nét mảnh của certain ink, rộng tới 4 px (<a href="#tach-thin">Dày hay mỏng</a>)</td><td>thin ink: nét mảnh, giữ nguyên, không mài</td><td>tìm chỗ nét mảnh bị đứt: chấm chặt hơn nét dày, vùng nào cũng vậy (<a href="inspect_2_compare.html">Inspect 2</a>)</td></tr>
+</tbody></table></div>
+<p>Pixel có trong InkEver mà không có trong InkAlways (mép nét, bụi trên một tấm, vành bị mài) là chỗ <strong>có hay không mực đều được</strong>: không báo thiếu, cũng không báo thừa. </p>
+<p>Hai ngưỡng đo từ hai đầu của thang InkProb 0–255:</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Bản đồ</th><th>Đo từ</th><th>Mặc định</th><th>Nghĩa</th><th class="num">Đúng nghĩa tới</th></tr></thead>
+<tbody>
+<tr><td><strong>InkEver</strong></td><td>0 đi lên</td><td>InkProb ≥ 6</td><td><em>ít nhất một</em> tấm có mực</td><td class="num">46 tấm</td></tr>
+<tr><td><strong>InkAlways</strong></td><td>255 đi xuống: <em>lack</em> = 255 − InkProb, phần thiếu so với "mọi tấm"</td><td>lack ≤ 10, tức InkProb ≥ 245</td><td><em>mọi</em> tấm có mực (certain ink, <a href="teach_4_1_inkprob.html#muc">Teach 4.1</a>)</td><td class="num">24 tấm</td></tr>
+</tbody></table></div>
+<p><strong>Đúng nghĩa tới</strong> là số tấm nhiều nhất mà ngưỡng còn đúng với cột Nghĩa. Với n tấm, InkProb chỉ có n + 1 mức. Mỗi tấm có hay không có mực làm InkProb đổi một bước 255/n. Ít tấm thì bước này lớn hơn ngưỡng, nên ngưỡng tách đúng "một tấm" và "mọi tấm". Nhiều tấm thì bước nhỏ dần:</p>
+<ul>
+  <li>Từ <strong>25 tấm</strong>, một tấm thiếu mực chỉ hạ InkProb xuống 255 · 24/25 ≈ 245, vẫn còn là certain ink.</li>
+  <li>Từ <strong>47 tấm</strong>, mực chỉ có ở một tấm cho InkProb 255/47 ≈ 5, dưới 6, nên không còn là InkEver.</li>
+</ul>
+<p>Hai số 6 và 10 là giá trị mặc định, chỉnh được.</p>
+<p>Đổi ngưỡng không phải lúc nào cũng đổi bản đồ. Vì InkProb chỉ có n + 1 mức, bản đồ chỉ đổi khi ngưỡng vượt qua một mức. Ví dụ dạy 2 tấm thì InkProb chỉ có ba mức 0, 128 và 255:</p>
+<ul>
+  <li>InkEver ≥ 6 hay ≥ 100 cho cùng một bản đồ, vì cả hai đều nằm giữa 0 và 128.</li>
+  <li>InkAlways lack ≤ 155 (tức InkProb ≥ 100) thì mức 128 cũng được tính. Mực chỉ có ở một trong hai tấm cũng thành mực phải có.</li>
+</ul>
+<figure class="diagram"><a href="img/check_map.png"><img src="img/check_map.png" alt="check map"></a><figcaption><strong>Check map</strong>, LG tấm 1 + 2: mỗi pixel được chấm thế nào. Trắng = lõi, xám = nét dày quanh lõi (cả hai phải có mực), xanh lá = InkThin (phải có mực, kiểm chặt hơn), vàng = vành nét dày bị mài, cam = chỉ InkEver (vàng và cam: có hay không mực đều được). Thu còn 2400 px rộng; mỗi pixel của hình lấy màu ưu tiên nhất trong 4 × 4 pixel gốc (xanh lá, rồi vàng, xám, trắng, cam), nên vành 1 px và nét mảnh vẫn thấy được, và viền vàng trông dày hơn thật. Chữ nhỏ gần như toàn xanh lá: nét của chúng mảnh, không có lõi. Dải film trong ở đáy lệch giữa hai tấm nên ra cam.</figcaption></figure>
+
+<h2 id="tach-thin">Dày hay mỏng</h2>
+<p>Certain ink được chia hai theo độ dày nét: nét dày (<strong>thick ink</strong>) có lõi ở giữa, nét mảnh (<strong>thin ink</strong>) thì không.</p>
+<ol>
+  <li><strong>Đo độ sâu.</strong> Mỗi pixel mực nhận khoảng cách tới pixel film gần nhất (distance transform). Pixel ở mép nét được khoảng 1, càng vào giữa nét càng lớn.</li>
+  <li><strong>Tìm lõi (core).</strong> Lõi là các pixel có khoảng cách lớn hơn 2.0. Nét rộng từ 5 px trở lên mới có lõi; nét rộng 1 – 4 px thì không.</li>
+  <li><strong>Nét dày (thick ink)</strong> = lõi nới ra bằng ô ellipse 5 × 5: mỗi pixel lõi phủ thêm 2 px theo ngang và dọc, 1 px theo đường chéo; bốn góc của ô không được phủ. Đó là lõi cùng phần mực bao quanh nó.
+    <figure class="diagram">
+<svg id="svg-ellipse-5" viewBox="0 0 760 154" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The 5 x 5 ellipse that grows the core: 2 px across and down, 1 px on the diagonal, corners left out">
+  <style>#svg-ellipse-5 .film{fill:#121212;stroke:#3a3a3a;stroke-width:1}#svg-ellipse-5 .core{fill:#f0f0f0;stroke:#3a3a3a;stroke-width:1}#svg-ellipse-5 .thick{fill:#9a9a9a;stroke:#3a3a3a;stroke-width:1}#svg-ellipse-5 .s{fill:#cfcfcf;font:400 12px 'Google Sans',sans-serif}</style>
+  <rect class="film" x="20" y="12" width="26" height="26"/>
+  <rect class="film" x="46" y="12" width="26" height="26"/>
+  <rect class="thick" x="72" y="12" width="26" height="26"/>
+  <rect class="film" x="98" y="12" width="26" height="26"/>
+  <rect class="film" x="124" y="12" width="26" height="26"/>
+  <rect class="thick" x="20" y="38" width="26" height="26"/>
+  <rect class="thick" x="46" y="38" width="26" height="26"/>
+  <rect class="thick" x="72" y="38" width="26" height="26"/>
+  <rect class="thick" x="98" y="38" width="26" height="26"/>
+  <rect class="thick" x="124" y="38" width="26" height="26"/>
+  <rect class="thick" x="20" y="64" width="26" height="26"/>
+  <rect class="thick" x="46" y="64" width="26" height="26"/>
+  <rect class="core" x="72" y="64" width="26" height="26"/>
+  <rect class="thick" x="98" y="64" width="26" height="26"/>
+  <rect class="thick" x="124" y="64" width="26" height="26"/>
+  <rect class="thick" x="20" y="90" width="26" height="26"/>
+  <rect class="thick" x="46" y="90" width="26" height="26"/>
+  <rect class="thick" x="72" y="90" width="26" height="26"/>
+  <rect class="thick" x="98" y="90" width="26" height="26"/>
+  <rect class="thick" x="124" y="90" width="26" height="26"/>
+  <rect class="film" x="20" y="116" width="26" height="26"/>
+  <rect class="film" x="46" y="116" width="26" height="26"/>
+  <rect class="thick" x="72" y="116" width="26" height="26"/>
+  <rect class="film" x="98" y="116" width="26" height="26"/>
+  <rect class="film" x="124" y="116" width="26" height="26"/>
+  <rect class="core" x="190" y="21" width="16" height="16"/>
+  <text class="s" x="216" y="34">pixel lõi</text>
+  <rect class="thick" x="190" y="55" width="16" height="16"/>
+  <text class="s" x="216" y="68">được phủ: 2 px theo ngang và dọc, 1 px theo đường chéo</text>
+  <rect class="film" x="190" y="89" width="16" height="16"/>
+  <text class="s" x="216" y="102">không được phủ: bốn góc của ô</text>
+</svg>
+</figure></li>
+  <li><strong>Nét mảnh (thin ink)</strong> = phần certain ink còn lại: mực không có lõi nào trong vòng 2 px. Đó là <strong>InkThin</strong>.</li>
+</ol>
+<p>Ngưỡng 2.0 đến từ <code>THIN_CORE</code> = 1.5 px (mặc định, chỉnh được): lõi phải sâu hơn 1.5 px tính từ mép nét. Khoảng cách được đo tới <em>tâm</em> pixel film, tức xa thêm nửa pixel, nên ngưỡng là 1.5 + 0.5 = 2.0.</p>
+<figure class="diagram">
+<svg id="svg-thick-thin" viewBox="0 0 760 514" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A pad with a 2 px trace: distance to the film, then core, thick ink and thin ink">
+  <style>#svg-thick-thin .film{fill:#121212;stroke:#2a2a2a;stroke-width:1}#svg-thick-thin .ink{fill:#2c2c2c;stroke:#3a3a3a;stroke-width:1}#svg-thick-thin .inkc{fill:#4a4a4a;stroke:#f0f0f0;stroke-width:1.2}#svg-thick-thin .core{fill:#f0f0f0;stroke:#3a3a3a;stroke-width:1}#svg-thick-thin .thick{fill:#9a9a9a;stroke:#3a3a3a;stroke-width:1}#svg-thick-thin .thin{fill:#3fbf6f;stroke:#3a3a3a;stroke-width:1}#svg-thick-thin .blue{fill:#4a90e2;stroke:#3a3a3a;stroke-width:1}#svg-thick-thin .n{fill:#cfcfcf;font:400 8.5px 'Google Sans',sans-serif;text-anchor:middle}#svg-thick-thin .nc{fill:#ffffff;font:700 8.5px 'Google Sans',sans-serif;text-anchor:middle}#svg-thick-thin .lb{fill:#fff;font:600 12.5px 'Google Sans',sans-serif}#svg-thick-thin .s{fill:#858585;font:400 11px 'Google Sans',sans-serif}</style>
+  <text class="lb" x="10" y="20">1–2 · Khoảng cách tới film (viền trắng: core)</text>
+  <text class="lb" x="390" y="20">3–4 · Core, thick ink, thin ink</text>
+  <rect class="film" x="10" y="34" width="18" height="18"/>
+  <rect class="film" x="390" y="34" width="18" height="18"/>
+  <rect class="film" x="28" y="34" width="18" height="18"/>
+  <rect class="film" x="408" y="34" width="18" height="18"/>
+  <rect class="film" x="46" y="34" width="18" height="18"/>
+  <rect class="film" x="426" y="34" width="18" height="18"/>
+  <rect class="film" x="64" y="34" width="18" height="18"/>
+  <rect class="film" x="444" y="34" width="18" height="18"/>
+  <rect class="film" x="82" y="34" width="18" height="18"/>
+  <rect class="film" x="462" y="34" width="18" height="18"/>
+  <rect class="film" x="100" y="34" width="18" height="18"/>
+  <rect class="film" x="480" y="34" width="18" height="18"/>
+  <rect class="film" x="118" y="34" width="18" height="18"/>
+  <rect class="film" x="498" y="34" width="18" height="18"/>
+  <rect class="film" x="136" y="34" width="18" height="18"/>
+  <rect class="film" x="516" y="34" width="18" height="18"/>
+  <rect class="film" x="154" y="34" width="18" height="18"/>
+  <rect class="film" x="534" y="34" width="18" height="18"/>
+  <rect class="film" x="172" y="34" width="18" height="18"/>
+  <rect class="film" x="552" y="34" width="18" height="18"/>
+  <rect class="film" x="190" y="34" width="18" height="18"/>
+  <rect class="film" x="570" y="34" width="18" height="18"/>
+  <rect class="film" x="208" y="34" width="18" height="18"/>
+  <rect class="film" x="588" y="34" width="18" height="18"/>
+  <rect class="film" x="226" y="34" width="18" height="18"/>
+  <rect class="film" x="606" y="34" width="18" height="18"/>
+  <rect class="film" x="244" y="34" width="18" height="18"/>
+  <rect class="film" x="624" y="34" width="18" height="18"/>
+  <rect class="film" x="262" y="34" width="18" height="18"/>
+  <rect class="film" x="642" y="34" width="18" height="18"/>
+  <rect class="film" x="280" y="34" width="18" height="18"/>
+  <rect class="film" x="660" y="34" width="18" height="18"/>
+  <rect class="film" x="298" y="34" width="18" height="18"/>
+  <rect class="film" x="678" y="34" width="18" height="18"/>
+  <rect class="film" x="316" y="34" width="18" height="18"/>
+  <rect class="film" x="696" y="34" width="18" height="18"/>
+  <rect class="film" x="334" y="34" width="18" height="18"/>
+  <rect class="film" x="714" y="34" width="18" height="18"/>
+  <rect class="film" x="352" y="34" width="18" height="18"/>
+  <rect class="film" x="732" y="34" width="18" height="18"/>
+  <rect class="film" x="10" y="52" width="18" height="18"/>
+  <rect class="film" x="390" y="52" width="18" height="18"/>
+  <rect class="film" x="28" y="52" width="18" height="18"/>
+  <rect class="film" x="408" y="52" width="18" height="18"/>
+  <rect class="film" x="46" y="52" width="18" height="18"/>
+  <rect class="film" x="426" y="52" width="18" height="18"/>
+  <rect class="film" x="64" y="52" width="18" height="18"/>
+  <rect class="film" x="444" y="52" width="18" height="18"/>
+  <rect class="film" x="82" y="52" width="18" height="18"/>
+  <rect class="film" x="462" y="52" width="18" height="18"/>
+  <rect class="film" x="100" y="52" width="18" height="18"/>
+  <rect class="film" x="480" y="52" width="18" height="18"/>
+  <rect class="film" x="118" y="52" width="18" height="18"/>
+  <rect class="film" x="498" y="52" width="18" height="18"/>
+  <rect class="film" x="136" y="52" width="18" height="18"/>
+  <rect class="film" x="516" y="52" width="18" height="18"/>
+  <rect class="film" x="154" y="52" width="18" height="18"/>
+  <rect class="film" x="534" y="52" width="18" height="18"/>
+  <rect class="film" x="172" y="52" width="18" height="18"/>
+  <rect class="film" x="552" y="52" width="18" height="18"/>
+  <rect class="film" x="190" y="52" width="18" height="18"/>
+  <rect class="film" x="570" y="52" width="18" height="18"/>
+  <rect class="film" x="208" y="52" width="18" height="18"/>
+  <rect class="film" x="588" y="52" width="18" height="18"/>
+  <rect class="film" x="226" y="52" width="18" height="18"/>
+  <rect class="film" x="606" y="52" width="18" height="18"/>
+  <rect class="film" x="244" y="52" width="18" height="18"/>
+  <rect class="film" x="624" y="52" width="18" height="18"/>
+  <rect class="film" x="262" y="52" width="18" height="18"/>
+  <rect class="film" x="642" y="52" width="18" height="18"/>
+  <rect class="film" x="280" y="52" width="18" height="18"/>
+  <rect class="film" x="660" y="52" width="18" height="18"/>
+  <rect class="film" x="298" y="52" width="18" height="18"/>
+  <rect class="film" x="678" y="52" width="18" height="18"/>
+  <rect class="film" x="316" y="52" width="18" height="18"/>
+  <rect class="film" x="696" y="52" width="18" height="18"/>
+  <rect class="film" x="334" y="52" width="18" height="18"/>
+  <rect class="film" x="714" y="52" width="18" height="18"/>
+  <rect class="film" x="352" y="52" width="18" height="18"/>
+  <rect class="film" x="732" y="52" width="18" height="18"/>
+  <rect class="film" x="10" y="70" width="18" height="18"/>
+  <rect class="film" x="390" y="70" width="18" height="18"/>
+  <rect class="film" x="28" y="70" width="18" height="18"/>
+  <rect class="film" x="408" y="70" width="18" height="18"/>
+  <rect class="ink" x="46" y="70" width="18" height="18"/>
+  <text class="n" x="55" y="82.5">1.0</text>
+  <rect class="thin" x="426" y="70" width="18" height="18"/>
+  <rect class="ink" x="64" y="70" width="18" height="18"/>
+  <text class="n" x="73" y="82.5">1.0</text>
+  <rect class="thin" x="444" y="70" width="18" height="18"/>
+  <rect class="ink" x="82" y="70" width="18" height="18"/>
+  <text class="n" x="91" y="82.5">1.0</text>
+  <rect class="thick" x="462" y="70" width="18" height="18"/>
+  <rect class="ink" x="100" y="70" width="18" height="18"/>
+  <text class="n" x="109" y="82.5">1.0</text>
+  <rect class="thick" x="480" y="70" width="18" height="18"/>
+  <rect class="ink" x="118" y="70" width="18" height="18"/>
+  <text class="n" x="127" y="82.5">1.0</text>
+  <rect class="thick" x="498" y="70" width="18" height="18"/>
+  <rect class="ink" x="136" y="70" width="18" height="18"/>
+  <text class="n" x="145" y="82.5">1.0</text>
+  <rect class="thin" x="516" y="70" width="18" height="18"/>
+  <rect class="ink" x="154" y="70" width="18" height="18"/>
+  <text class="n" x="163" y="82.5">1.0</text>
+  <rect class="thin" x="534" y="70" width="18" height="18"/>
+  <rect class="film" x="172" y="70" width="18" height="18"/>
+  <rect class="film" x="552" y="70" width="18" height="18"/>
+  <rect class="film" x="190" y="70" width="18" height="18"/>
+  <rect class="film" x="570" y="70" width="18" height="18"/>
+  <rect class="film" x="208" y="70" width="18" height="18"/>
+  <rect class="film" x="588" y="70" width="18" height="18"/>
+  <rect class="film" x="226" y="70" width="18" height="18"/>
+  <rect class="film" x="606" y="70" width="18" height="18"/>
+  <rect class="film" x="244" y="70" width="18" height="18"/>
+  <rect class="film" x="624" y="70" width="18" height="18"/>
+  <rect class="film" x="262" y="70" width="18" height="18"/>
+  <rect class="film" x="642" y="70" width="18" height="18"/>
+  <rect class="film" x="280" y="70" width="18" height="18"/>
+  <rect class="film" x="660" y="70" width="18" height="18"/>
+  <rect class="film" x="298" y="70" width="18" height="18"/>
+  <rect class="film" x="678" y="70" width="18" height="18"/>
+  <rect class="film" x="316" y="70" width="18" height="18"/>
+  <rect class="film" x="696" y="70" width="18" height="18"/>
+  <rect class="film" x="334" y="70" width="18" height="18"/>
+  <rect class="film" x="714" y="70" width="18" height="18"/>
+  <rect class="film" x="352" y="70" width="18" height="18"/>
+  <rect class="film" x="732" y="70" width="18" height="18"/>
+  <rect class="film" x="10" y="88" width="18" height="18"/>
+  <rect class="film" x="390" y="88" width="18" height="18"/>
+  <rect class="film" x="28" y="88" width="18" height="18"/>
+  <rect class="film" x="408" y="88" width="18" height="18"/>
+  <rect class="ink" x="46" y="88" width="18" height="18"/>
+  <text class="n" x="55" y="100.5">1.0</text>
+  <rect class="thick" x="426" y="88" width="18" height="18"/>
+  <rect class="ink" x="64" y="88" width="18" height="18"/>
+  <text class="n" x="73" y="100.5">1.9</text>
+  <rect class="thick" x="444" y="88" width="18" height="18"/>
+  <rect class="ink" x="82" y="88" width="18" height="18"/>
+  <text class="n" x="91" y="100.5">1.9</text>
+  <rect class="thick" x="462" y="88" width="18" height="18"/>
+  <rect class="ink" x="100" y="88" width="18" height="18"/>
+  <text class="n" x="109" y="100.5">1.9</text>
+  <rect class="thick" x="480" y="88" width="18" height="18"/>
+  <rect class="ink" x="118" y="88" width="18" height="18"/>
+  <text class="n" x="127" y="100.5">1.9</text>
+  <rect class="thick" x="498" y="88" width="18" height="18"/>
+  <rect class="ink" x="136" y="88" width="18" height="18"/>
+  <text class="n" x="145" y="100.5">1.9</text>
+  <rect class="thick" x="516" y="88" width="18" height="18"/>
+  <rect class="ink" x="154" y="88" width="18" height="18"/>
+  <text class="n" x="163" y="100.5">1.0</text>
+  <rect class="thick" x="534" y="88" width="18" height="18"/>
+  <rect class="film" x="172" y="88" width="18" height="18"/>
+  <rect class="film" x="552" y="88" width="18" height="18"/>
+  <rect class="film" x="190" y="88" width="18" height="18"/>
+  <rect class="film" x="570" y="88" width="18" height="18"/>
+  <rect class="film" x="208" y="88" width="18" height="18"/>
+  <rect class="film" x="588" y="88" width="18" height="18"/>
+  <rect class="film" x="226" y="88" width="18" height="18"/>
+  <rect class="film" x="606" y="88" width="18" height="18"/>
+  <rect class="film" x="244" y="88" width="18" height="18"/>
+  <rect class="film" x="624" y="88" width="18" height="18"/>
+  <rect class="film" x="262" y="88" width="18" height="18"/>
+  <rect class="film" x="642" y="88" width="18" height="18"/>
+  <rect class="film" x="280" y="88" width="18" height="18"/>
+  <rect class="film" x="660" y="88" width="18" height="18"/>
+  <rect class="film" x="298" y="88" width="18" height="18"/>
+  <rect class="film" x="678" y="88" width="18" height="18"/>
+  <rect class="film" x="316" y="88" width="18" height="18"/>
+  <rect class="film" x="696" y="88" width="18" height="18"/>
+  <rect class="film" x="334" y="88" width="18" height="18"/>
+  <rect class="film" x="714" y="88" width="18" height="18"/>
+  <rect class="film" x="352" y="88" width="18" height="18"/>
+  <rect class="film" x="732" y="88" width="18" height="18"/>
+  <rect class="film" x="10" y="106" width="18" height="18"/>
+  <rect class="film" x="390" y="106" width="18" height="18"/>
+  <rect class="film" x="28" y="106" width="18" height="18"/>
+  <rect class="film" x="408" y="106" width="18" height="18"/>
+  <rect class="ink" x="46" y="106" width="18" height="18"/>
+  <text class="n" x="55" y="118.5">1.0</text>
+  <rect class="thick" x="426" y="106" width="18" height="18"/>
+  <rect class="ink" x="64" y="106" width="18" height="18"/>
+  <text class="n" x="73" y="118.5">1.9</text>
+  <rect class="thick" x="444" y="106" width="18" height="18"/>
+  <rect class="inkc" x="82" y="106" width="18" height="18"/>
+  <text class="nc" x="91" y="118.5">2.9</text>
+  <rect class="core" x="462" y="106" width="18" height="18"/>
+  <rect class="inkc" x="100" y="106" width="18" height="18"/>
+  <text class="nc" x="109" y="118.5">2.9</text>
+  <rect class="core" x="480" y="106" width="18" height="18"/>
+  <rect class="inkc" x="118" y="106" width="18" height="18"/>
+  <text class="nc" x="127" y="118.5">2.9</text>
+  <rect class="core" x="498" y="106" width="18" height="18"/>
+  <rect class="ink" x="136" y="106" width="18" height="18"/>
+  <text class="n" x="145" y="118.5">1.9</text>
+  <rect class="thick" x="516" y="106" width="18" height="18"/>
+  <rect class="ink" x="154" y="106" width="18" height="18"/>
+  <text class="n" x="163" y="118.5">1.0</text>
+  <rect class="thick" x="534" y="106" width="18" height="18"/>
+  <rect class="film" x="172" y="106" width="18" height="18"/>
+  <rect class="film" x="552" y="106" width="18" height="18"/>
+  <rect class="film" x="190" y="106" width="18" height="18"/>
+  <rect class="film" x="570" y="106" width="18" height="18"/>
+  <rect class="film" x="208" y="106" width="18" height="18"/>
+  <rect class="film" x="588" y="106" width="18" height="18"/>
+  <rect class="film" x="226" y="106" width="18" height="18"/>
+  <rect class="film" x="606" y="106" width="18" height="18"/>
+  <rect class="film" x="244" y="106" width="18" height="18"/>
+  <rect class="film" x="624" y="106" width="18" height="18"/>
+  <rect class="film" x="262" y="106" width="18" height="18"/>
+  <rect class="film" x="642" y="106" width="18" height="18"/>
+  <rect class="film" x="280" y="106" width="18" height="18"/>
+  <rect class="film" x="660" y="106" width="18" height="18"/>
+  <rect class="film" x="298" y="106" width="18" height="18"/>
+  <rect class="film" x="678" y="106" width="18" height="18"/>
+  <rect class="film" x="316" y="106" width="18" height="18"/>
+  <rect class="film" x="696" y="106" width="18" height="18"/>
+  <rect class="film" x="334" y="106" width="18" height="18"/>
+  <rect class="film" x="714" y="106" width="18" height="18"/>
+  <rect class="film" x="352" y="106" width="18" height="18"/>
+  <rect class="film" x="732" y="106" width="18" height="18"/>
+  <rect class="film" x="10" y="124" width="18" height="18"/>
+  <rect class="film" x="390" y="124" width="18" height="18"/>
+  <rect class="film" x="28" y="124" width="18" height="18"/>
+  <rect class="film" x="408" y="124" width="18" height="18"/>
+  <rect class="ink" x="46" y="124" width="18" height="18"/>
+  <text class="n" x="55" y="136.5">1.0</text>
+  <rect class="thick" x="426" y="124" width="18" height="18"/>
+  <rect class="ink" x="64" y="124" width="18" height="18"/>
+  <text class="n" x="73" y="136.5">1.9</text>
+  <rect class="thick" x="444" y="124" width="18" height="18"/>
+  <rect class="inkc" x="82" y="124" width="18" height="18"/>
+  <text class="nc" x="91" y="136.5">2.9</text>
+  <rect class="core" x="462" y="124" width="18" height="18"/>
+  <rect class="inkc" x="100" y="124" width="18" height="18"/>
+  <text class="nc" x="109" y="136.5">3.8</text>
+  <rect class="core" x="480" y="124" width="18" height="18"/>
+  <rect class="inkc" x="118" y="124" width="18" height="18"/>
+  <text class="nc" x="127" y="136.5">3.3</text>
+  <rect class="core" x="498" y="124" width="18" height="18"/>
+  <rect class="inkc" x="136" y="124" width="18" height="18"/>
+  <text class="nc" x="145" y="136.5">2.3</text>
+  <rect class="core" x="516" y="124" width="18" height="18"/>
+  <rect class="ink" x="154" y="124" width="18" height="18"/>
+  <text class="n" x="163" y="136.5">1.4</text>
+  <rect class="thick" x="534" y="124" width="18" height="18"/>
+  <rect class="ink" x="172" y="124" width="18" height="18"/>
+  <text class="n" x="181" y="136.5">1.0</text>
+  <rect class="thick" x="552" y="124" width="18" height="18"/>
+  <rect class="ink" x="190" y="124" width="18" height="18"/>
+  <text class="n" x="199" y="136.5">1.0</text>
+  <rect class="thin" x="570" y="124" width="18" height="18"/>
+  <rect class="ink" x="208" y="124" width="18" height="18"/>
+  <text class="n" x="217" y="136.5">1.0</text>
+  <rect class="thin" x="588" y="124" width="18" height="18"/>
+  <rect class="ink" x="226" y="124" width="18" height="18"/>
+  <text class="n" x="235" y="136.5">1.0</text>
+  <rect class="thin" x="606" y="124" width="18" height="18"/>
+  <rect class="ink" x="244" y="124" width="18" height="18"/>
+  <text class="n" x="253" y="136.5">1.0</text>
+  <rect class="thin" x="624" y="124" width="18" height="18"/>
+  <rect class="ink" x="262" y="124" width="18" height="18"/>
+  <text class="n" x="271" y="136.5">1.0</text>
+  <rect class="thin" x="642" y="124" width="18" height="18"/>
+  <rect class="ink" x="280" y="124" width="18" height="18"/>
+  <text class="n" x="289" y="136.5">1.0</text>
+  <rect class="thin" x="660" y="124" width="18" height="18"/>
+  <rect class="ink" x="298" y="124" width="18" height="18"/>
+  <text class="n" x="307" y="136.5">1.0</text>
+  <rect class="thin" x="678" y="124" width="18" height="18"/>
+  <rect class="ink" x="316" y="124" width="18" height="18"/>
+  <text class="n" x="325" y="136.5">1.0</text>
+  <rect class="thin" x="696" y="124" width="18" height="18"/>
+  <rect class="film" x="334" y="124" width="18" height="18"/>
+  <rect class="film" x="714" y="124" width="18" height="18"/>
+  <rect class="film" x="352" y="124" width="18" height="18"/>
+  <rect class="film" x="732" y="124" width="18" height="18"/>
+  <rect class="film" x="10" y="142" width="18" height="18"/>
+  <rect class="film" x="390" y="142" width="18" height="18"/>
+  <rect class="film" x="28" y="142" width="18" height="18"/>
+  <rect class="film" x="408" y="142" width="18" height="18"/>
+  <rect class="ink" x="46" y="142" width="18" height="18"/>
+  <text class="n" x="55" y="154.5">1.0</text>
+  <rect class="thick" x="426" y="142" width="18" height="18"/>
+  <rect class="ink" x="64" y="142" width="18" height="18"/>
+  <text class="n" x="73" y="154.5">1.9</text>
+  <rect class="thick" x="444" y="142" width="18" height="18"/>
+  <rect class="inkc" x="82" y="142" width="18" height="18"/>
+  <text class="nc" x="91" y="154.5">2.9</text>
+  <rect class="core" x="462" y="142" width="18" height="18"/>
+  <rect class="inkc" x="100" y="142" width="18" height="18"/>
+  <text class="nc" x="109" y="154.5">2.9</text>
+  <rect class="core" x="480" y="142" width="18" height="18"/>
+  <rect class="inkc" x="118" y="142" width="18" height="18"/>
+  <text class="nc" x="127" y="154.5">2.9</text>
+  <rect class="core" x="498" y="142" width="18" height="18"/>
+  <rect class="inkc" x="136" y="142" width="18" height="18"/>
+  <text class="nc" x="145" y="154.5">2.3</text>
+  <rect class="core" x="516" y="142" width="18" height="18"/>
+  <rect class="ink" x="154" y="142" width="18" height="18"/>
+  <text class="n" x="163" y="154.5">1.4</text>
+  <rect class="thick" x="534" y="142" width="18" height="18"/>
+  <rect class="ink" x="172" y="142" width="18" height="18"/>
+  <text class="n" x="181" y="154.5">1.0</text>
+  <rect class="thick" x="552" y="142" width="18" height="18"/>
+  <rect class="ink" x="190" y="142" width="18" height="18"/>
+  <text class="n" x="199" y="154.5">1.0</text>
+  <rect class="thin" x="570" y="142" width="18" height="18"/>
+  <rect class="ink" x="208" y="142" width="18" height="18"/>
+  <text class="n" x="217" y="154.5">1.0</text>
+  <rect class="thin" x="588" y="142" width="18" height="18"/>
+  <rect class="ink" x="226" y="142" width="18" height="18"/>
+  <text class="n" x="235" y="154.5">1.0</text>
+  <rect class="thin" x="606" y="142" width="18" height="18"/>
+  <rect class="ink" x="244" y="142" width="18" height="18"/>
+  <text class="n" x="253" y="154.5">1.0</text>
+  <rect class="thin" x="624" y="142" width="18" height="18"/>
+  <rect class="ink" x="262" y="142" width="18" height="18"/>
+  <text class="n" x="271" y="154.5">1.0</text>
+  <rect class="thin" x="642" y="142" width="18" height="18"/>
+  <rect class="ink" x="280" y="142" width="18" height="18"/>
+  <text class="n" x="289" y="154.5">1.0</text>
+  <rect class="thin" x="660" y="142" width="18" height="18"/>
+  <rect class="ink" x="298" y="142" width="18" height="18"/>
+  <text class="n" x="307" y="154.5">1.0</text>
+  <rect class="thin" x="678" y="142" width="18" height="18"/>
+  <rect class="ink" x="316" y="142" width="18" height="18"/>
+  <text class="n" x="325" y="154.5">1.0</text>
+  <rect class="thin" x="696" y="142" width="18" height="18"/>
+  <rect class="film" x="334" y="142" width="18" height="18"/>
+  <rect class="film" x="714" y="142" width="18" height="18"/>
+  <rect class="film" x="352" y="142" width="18" height="18"/>
+  <rect class="film" x="732" y="142" width="18" height="18"/>
+  <rect class="film" x="10" y="160" width="18" height="18"/>
+  <rect class="film" x="390" y="160" width="18" height="18"/>
+  <rect class="film" x="28" y="160" width="18" height="18"/>
+  <rect class="film" x="408" y="160" width="18" height="18"/>
+  <rect class="ink" x="46" y="160" width="18" height="18"/>
+  <text class="n" x="55" y="172.5">1.0</text>
+  <rect class="thick" x="426" y="160" width="18" height="18"/>
+  <rect class="ink" x="64" y="160" width="18" height="18"/>
+  <text class="n" x="73" y="172.5">1.9</text>
+  <rect class="thick" x="444" y="160" width="18" height="18"/>
+  <rect class="ink" x="82" y="160" width="18" height="18"/>
+  <text class="n" x="91" y="172.5">1.9</text>
+  <rect class="thick" x="462" y="160" width="18" height="18"/>
+  <rect class="ink" x="100" y="160" width="18" height="18"/>
+  <text class="n" x="109" y="172.5">1.9</text>
+  <rect class="thick" x="480" y="160" width="18" height="18"/>
+  <rect class="ink" x="118" y="160" width="18" height="18"/>
+  <text class="n" x="127" y="172.5">1.9</text>
+  <rect class="thick" x="498" y="160" width="18" height="18"/>
+  <rect class="ink" x="136" y="160" width="18" height="18"/>
+  <text class="n" x="145" y="172.5">1.9</text>
+  <rect class="thick" x="516" y="160" width="18" height="18"/>
+  <rect class="ink" x="154" y="160" width="18" height="18"/>
+  <text class="n" x="163" y="172.5">1.0</text>
+  <rect class="thick" x="534" y="160" width="18" height="18"/>
+  <rect class="film" x="172" y="160" width="18" height="18"/>
+  <rect class="film" x="552" y="160" width="18" height="18"/>
+  <rect class="film" x="190" y="160" width="18" height="18"/>
+  <rect class="film" x="570" y="160" width="18" height="18"/>
+  <rect class="film" x="208" y="160" width="18" height="18"/>
+  <rect class="film" x="588" y="160" width="18" height="18"/>
+  <rect class="film" x="226" y="160" width="18" height="18"/>
+  <rect class="film" x="606" y="160" width="18" height="18"/>
+  <rect class="film" x="244" y="160" width="18" height="18"/>
+  <rect class="film" x="624" y="160" width="18" height="18"/>
+  <rect class="film" x="262" y="160" width="18" height="18"/>
+  <rect class="film" x="642" y="160" width="18" height="18"/>
+  <rect class="film" x="280" y="160" width="18" height="18"/>
+  <rect class="film" x="660" y="160" width="18" height="18"/>
+  <rect class="film" x="298" y="160" width="18" height="18"/>
+  <rect class="film" x="678" y="160" width="18" height="18"/>
+  <rect class="film" x="316" y="160" width="18" height="18"/>
+  <rect class="film" x="696" y="160" width="18" height="18"/>
+  <rect class="film" x="334" y="160" width="18" height="18"/>
+  <rect class="film" x="714" y="160" width="18" height="18"/>
+  <rect class="film" x="352" y="160" width="18" height="18"/>
+  <rect class="film" x="732" y="160" width="18" height="18"/>
+  <rect class="film" x="10" y="178" width="18" height="18"/>
+  <rect class="film" x="390" y="178" width="18" height="18"/>
+  <rect class="film" x="28" y="178" width="18" height="18"/>
+  <rect class="film" x="408" y="178" width="18" height="18"/>
+  <rect class="ink" x="46" y="178" width="18" height="18"/>
+  <text class="n" x="55" y="190.5">1.0</text>
+  <rect class="thin" x="426" y="178" width="18" height="18"/>
+  <rect class="ink" x="64" y="178" width="18" height="18"/>
+  <text class="n" x="73" y="190.5">1.0</text>
+  <rect class="thin" x="444" y="178" width="18" height="18"/>
+  <rect class="ink" x="82" y="178" width="18" height="18"/>
+  <text class="n" x="91" y="190.5">1.0</text>
+  <rect class="thick" x="462" y="178" width="18" height="18"/>
+  <rect class="ink" x="100" y="178" width="18" height="18"/>
+  <text class="n" x="109" y="190.5">1.0</text>
+  <rect class="thick" x="480" y="178" width="18" height="18"/>
+  <rect class="ink" x="118" y="178" width="18" height="18"/>
+  <text class="n" x="127" y="190.5">1.0</text>
+  <rect class="thick" x="498" y="178" width="18" height="18"/>
+  <rect class="ink" x="136" y="178" width="18" height="18"/>
+  <text class="n" x="145" y="190.5">1.0</text>
+  <rect class="thick" x="516" y="178" width="18" height="18"/>
+  <rect class="ink" x="154" y="178" width="18" height="18"/>
+  <text class="n" x="163" y="190.5">1.0</text>
+  <rect class="thin" x="534" y="178" width="18" height="18"/>
+  <rect class="film" x="172" y="178" width="18" height="18"/>
+  <rect class="film" x="552" y="178" width="18" height="18"/>
+  <rect class="film" x="190" y="178" width="18" height="18"/>
+  <rect class="film" x="570" y="178" width="18" height="18"/>
+  <rect class="film" x="208" y="178" width="18" height="18"/>
+  <rect class="film" x="588" y="178" width="18" height="18"/>
+  <rect class="film" x="226" y="178" width="18" height="18"/>
+  <rect class="film" x="606" y="178" width="18" height="18"/>
+  <rect class="film" x="244" y="178" width="18" height="18"/>
+  <rect class="film" x="624" y="178" width="18" height="18"/>
+  <rect class="film" x="262" y="178" width="18" height="18"/>
+  <rect class="film" x="642" y="178" width="18" height="18"/>
+  <rect class="film" x="280" y="178" width="18" height="18"/>
+  <rect class="film" x="660" y="178" width="18" height="18"/>
+  <rect class="film" x="298" y="178" width="18" height="18"/>
+  <rect class="film" x="678" y="178" width="18" height="18"/>
+  <rect class="film" x="316" y="178" width="18" height="18"/>
+  <rect class="film" x="696" y="178" width="18" height="18"/>
+  <rect class="film" x="334" y="178" width="18" height="18"/>
+  <rect class="film" x="714" y="178" width="18" height="18"/>
+  <rect class="film" x="352" y="178" width="18" height="18"/>
+  <rect class="film" x="732" y="178" width="18" height="18"/>
+  <rect class="film" x="10" y="196" width="18" height="18"/>
+  <rect class="film" x="390" y="196" width="18" height="18"/>
+  <rect class="film" x="28" y="196" width="18" height="18"/>
+  <rect class="film" x="408" y="196" width="18" height="18"/>
+  <rect class="film" x="46" y="196" width="18" height="18"/>
+  <rect class="film" x="426" y="196" width="18" height="18"/>
+  <rect class="film" x="64" y="196" width="18" height="18"/>
+  <rect class="film" x="444" y="196" width="18" height="18"/>
+  <rect class="film" x="82" y="196" width="18" height="18"/>
+  <rect class="film" x="462" y="196" width="18" height="18"/>
+  <rect class="film" x="100" y="196" width="18" height="18"/>
+  <rect class="film" x="480" y="196" width="18" height="18"/>
+  <rect class="film" x="118" y="196" width="18" height="18"/>
+  <rect class="film" x="498" y="196" width="18" height="18"/>
+  <rect class="film" x="136" y="196" width="18" height="18"/>
+  <rect class="film" x="516" y="196" width="18" height="18"/>
+  <rect class="film" x="154" y="196" width="18" height="18"/>
+  <rect class="film" x="534" y="196" width="18" height="18"/>
+  <rect class="film" x="172" y="196" width="18" height="18"/>
+  <rect class="film" x="552" y="196" width="18" height="18"/>
+  <rect class="film" x="190" y="196" width="18" height="18"/>
+  <rect class="film" x="570" y="196" width="18" height="18"/>
+  <rect class="film" x="208" y="196" width="18" height="18"/>
+  <rect class="film" x="588" y="196" width="18" height="18"/>
+  <rect class="film" x="226" y="196" width="18" height="18"/>
+  <rect class="film" x="606" y="196" width="18" height="18"/>
+  <rect class="film" x="244" y="196" width="18" height="18"/>
+  <rect class="film" x="624" y="196" width="18" height="18"/>
+  <rect class="film" x="262" y="196" width="18" height="18"/>
+  <rect class="film" x="642" y="196" width="18" height="18"/>
+  <rect class="film" x="280" y="196" width="18" height="18"/>
+  <rect class="film" x="660" y="196" width="18" height="18"/>
+  <rect class="film" x="298" y="196" width="18" height="18"/>
+  <rect class="film" x="678" y="196" width="18" height="18"/>
+  <rect class="film" x="316" y="196" width="18" height="18"/>
+  <rect class="film" x="696" y="196" width="18" height="18"/>
+  <rect class="film" x="334" y="196" width="18" height="18"/>
+  <rect class="film" x="714" y="196" width="18" height="18"/>
+  <rect class="film" x="352" y="196" width="18" height="18"/>
+  <rect class="film" x="732" y="196" width="18" height="18"/>
+  <rect class="film" x="10" y="214" width="18" height="18"/>
+  <rect class="film" x="390" y="214" width="18" height="18"/>
+  <rect class="film" x="28" y="214" width="18" height="18"/>
+  <rect class="film" x="408" y="214" width="18" height="18"/>
+  <rect class="film" x="46" y="214" width="18" height="18"/>
+  <rect class="film" x="426" y="214" width="18" height="18"/>
+  <rect class="film" x="64" y="214" width="18" height="18"/>
+  <rect class="film" x="444" y="214" width="18" height="18"/>
+  <rect class="film" x="82" y="214" width="18" height="18"/>
+  <rect class="film" x="462" y="214" width="18" height="18"/>
+  <rect class="film" x="100" y="214" width="18" height="18"/>
+  <rect class="film" x="480" y="214" width="18" height="18"/>
+  <rect class="film" x="118" y="214" width="18" height="18"/>
+  <rect class="film" x="498" y="214" width="18" height="18"/>
+  <rect class="film" x="136" y="214" width="18" height="18"/>
+  <rect class="film" x="516" y="214" width="18" height="18"/>
+  <rect class="film" x="154" y="214" width="18" height="18"/>
+  <rect class="film" x="534" y="214" width="18" height="18"/>
+  <rect class="film" x="172" y="214" width="18" height="18"/>
+  <rect class="film" x="552" y="214" width="18" height="18"/>
+  <rect class="film" x="190" y="214" width="18" height="18"/>
+  <rect class="film" x="570" y="214" width="18" height="18"/>
+  <rect class="film" x="208" y="214" width="18" height="18"/>
+  <rect class="film" x="588" y="214" width="18" height="18"/>
+  <rect class="film" x="226" y="214" width="18" height="18"/>
+  <rect class="film" x="606" y="214" width="18" height="18"/>
+  <rect class="film" x="244" y="214" width="18" height="18"/>
+  <rect class="film" x="624" y="214" width="18" height="18"/>
+  <rect class="film" x="262" y="214" width="18" height="18"/>
+  <rect class="film" x="642" y="214" width="18" height="18"/>
+  <rect class="film" x="280" y="214" width="18" height="18"/>
+  <rect class="film" x="660" y="214" width="18" height="18"/>
+  <rect class="film" x="298" y="214" width="18" height="18"/>
+  <rect class="film" x="678" y="214" width="18" height="18"/>
+  <rect class="film" x="316" y="214" width="18" height="18"/>
+  <rect class="film" x="696" y="214" width="18" height="18"/>
+  <rect class="film" x="334" y="214" width="18" height="18"/>
+  <rect class="film" x="714" y="214" width="18" height="18"/>
+  <rect class="film" x="352" y="214" width="18" height="18"/>
+  <rect class="film" x="732" y="214" width="18" height="18"/>
+  <rect class="core" x="10" y="247" width="14" height="14"/>
+  <text class="s" x="30" y="258">core: khoảng cách > 2.0</text>
+  <rect class="thick" x="198.6" y="247" width="14" height="14"/>
+  <text class="s" x="218.6" y="258">thick ink: trong 2 px quanh core</text>
+  <rect class="thin" x="443.0" y="247" width="14" height="14"/>
+  <text class="s" x="463.0" y="258">thin ink = InkThin</text>
+  <rect class="film" x="600.6" y="247" width="14" height="14"/>
+  <text class="s" x="620.6" y="258">film</text>
+  <text class="lb" x="10" y="288">InkThin, ảnh cuối</text>
+  <rect class="film" x="10" y="302" width="18" height="18"/>
+  <rect class="film" x="28" y="302" width="18" height="18"/>
+  <rect class="film" x="46" y="302" width="18" height="18"/>
+  <rect class="film" x="64" y="302" width="18" height="18"/>
+  <rect class="film" x="82" y="302" width="18" height="18"/>
+  <rect class="film" x="100" y="302" width="18" height="18"/>
+  <rect class="film" x="118" y="302" width="18" height="18"/>
+  <rect class="film" x="136" y="302" width="18" height="18"/>
+  <rect class="film" x="154" y="302" width="18" height="18"/>
+  <rect class="film" x="172" y="302" width="18" height="18"/>
+  <rect class="film" x="190" y="302" width="18" height="18"/>
+  <rect class="film" x="208" y="302" width="18" height="18"/>
+  <rect class="film" x="226" y="302" width="18" height="18"/>
+  <rect class="film" x="244" y="302" width="18" height="18"/>
+  <rect class="film" x="262" y="302" width="18" height="18"/>
+  <rect class="film" x="280" y="302" width="18" height="18"/>
+  <rect class="film" x="298" y="302" width="18" height="18"/>
+  <rect class="film" x="316" y="302" width="18" height="18"/>
+  <rect class="film" x="334" y="302" width="18" height="18"/>
+  <rect class="film" x="352" y="302" width="18" height="18"/>
+  <rect class="film" x="10" y="320" width="18" height="18"/>
+  <rect class="film" x="28" y="320" width="18" height="18"/>
+  <rect class="film" x="46" y="320" width="18" height="18"/>
+  <rect class="film" x="64" y="320" width="18" height="18"/>
+  <rect class="film" x="82" y="320" width="18" height="18"/>
+  <rect class="film" x="100" y="320" width="18" height="18"/>
+  <rect class="film" x="118" y="320" width="18" height="18"/>
+  <rect class="film" x="136" y="320" width="18" height="18"/>
+  <rect class="film" x="154" y="320" width="18" height="18"/>
+  <rect class="film" x="172" y="320" width="18" height="18"/>
+  <rect class="film" x="190" y="320" width="18" height="18"/>
+  <rect class="film" x="208" y="320" width="18" height="18"/>
+  <rect class="film" x="226" y="320" width="18" height="18"/>
+  <rect class="film" x="244" y="320" width="18" height="18"/>
+  <rect class="film" x="262" y="320" width="18" height="18"/>
+  <rect class="film" x="280" y="320" width="18" height="18"/>
+  <rect class="film" x="298" y="320" width="18" height="18"/>
+  <rect class="film" x="316" y="320" width="18" height="18"/>
+  <rect class="film" x="334" y="320" width="18" height="18"/>
+  <rect class="film" x="352" y="320" width="18" height="18"/>
+  <rect class="film" x="10" y="338" width="18" height="18"/>
+  <rect class="film" x="28" y="338" width="18" height="18"/>
+  <rect class="blue" x="46" y="338" width="18" height="18"/>
+  <rect class="blue" x="64" y="338" width="18" height="18"/>
+  <rect class="film" x="82" y="338" width="18" height="18"/>
+  <rect class="film" x="100" y="338" width="18" height="18"/>
+  <rect class="film" x="118" y="338" width="18" height="18"/>
+  <rect class="blue" x="136" y="338" width="18" height="18"/>
+  <rect class="blue" x="154" y="338" width="18" height="18"/>
+  <rect class="film" x="172" y="338" width="18" height="18"/>
+  <rect class="film" x="190" y="338" width="18" height="18"/>
+  <rect class="film" x="208" y="338" width="18" height="18"/>
+  <rect class="film" x="226" y="338" width="18" height="18"/>
+  <rect class="film" x="244" y="338" width="18" height="18"/>
+  <rect class="film" x="262" y="338" width="18" height="18"/>
+  <rect class="film" x="280" y="338" width="18" height="18"/>
+  <rect class="film" x="298" y="338" width="18" height="18"/>
+  <rect class="film" x="316" y="338" width="18" height="18"/>
+  <rect class="film" x="334" y="338" width="18" height="18"/>
+  <rect class="film" x="352" y="338" width="18" height="18"/>
+  <rect class="film" x="10" y="356" width="18" height="18"/>
+  <rect class="film" x="28" y="356" width="18" height="18"/>
+  <rect class="film" x="46" y="356" width="18" height="18"/>
+  <rect class="film" x="64" y="356" width="18" height="18"/>
+  <rect class="film" x="82" y="356" width="18" height="18"/>
+  <rect class="film" x="100" y="356" width="18" height="18"/>
+  <rect class="film" x="118" y="356" width="18" height="18"/>
+  <rect class="film" x="136" y="356" width="18" height="18"/>
+  <rect class="film" x="154" y="356" width="18" height="18"/>
+  <rect class="film" x="172" y="356" width="18" height="18"/>
+  <rect class="film" x="190" y="356" width="18" height="18"/>
+  <rect class="film" x="208" y="356" width="18" height="18"/>
+  <rect class="film" x="226" y="356" width="18" height="18"/>
+  <rect class="film" x="244" y="356" width="18" height="18"/>
+  <rect class="film" x="262" y="356" width="18" height="18"/>
+  <rect class="film" x="280" y="356" width="18" height="18"/>
+  <rect class="film" x="298" y="356" width="18" height="18"/>
+  <rect class="film" x="316" y="356" width="18" height="18"/>
+  <rect class="film" x="334" y="356" width="18" height="18"/>
+  <rect class="film" x="352" y="356" width="18" height="18"/>
+  <rect class="film" x="10" y="374" width="18" height="18"/>
+  <rect class="film" x="28" y="374" width="18" height="18"/>
+  <rect class="film" x="46" y="374" width="18" height="18"/>
+  <rect class="film" x="64" y="374" width="18" height="18"/>
+  <rect class="film" x="82" y="374" width="18" height="18"/>
+  <rect class="film" x="100" y="374" width="18" height="18"/>
+  <rect class="film" x="118" y="374" width="18" height="18"/>
+  <rect class="film" x="136" y="374" width="18" height="18"/>
+  <rect class="film" x="154" y="374" width="18" height="18"/>
+  <rect class="film" x="172" y="374" width="18" height="18"/>
+  <rect class="film" x="190" y="374" width="18" height="18"/>
+  <rect class="film" x="208" y="374" width="18" height="18"/>
+  <rect class="film" x="226" y="374" width="18" height="18"/>
+  <rect class="film" x="244" y="374" width="18" height="18"/>
+  <rect class="film" x="262" y="374" width="18" height="18"/>
+  <rect class="film" x="280" y="374" width="18" height="18"/>
+  <rect class="film" x="298" y="374" width="18" height="18"/>
+  <rect class="film" x="316" y="374" width="18" height="18"/>
+  <rect class="film" x="334" y="374" width="18" height="18"/>
+  <rect class="film" x="352" y="374" width="18" height="18"/>
+  <rect class="film" x="10" y="392" width="18" height="18"/>
+  <rect class="film" x="28" y="392" width="18" height="18"/>
+  <rect class="film" x="46" y="392" width="18" height="18"/>
+  <rect class="film" x="64" y="392" width="18" height="18"/>
+  <rect class="film" x="82" y="392" width="18" height="18"/>
+  <rect class="film" x="100" y="392" width="18" height="18"/>
+  <rect class="film" x="118" y="392" width="18" height="18"/>
+  <rect class="film" x="136" y="392" width="18" height="18"/>
+  <rect class="film" x="154" y="392" width="18" height="18"/>
+  <rect class="film" x="172" y="392" width="18" height="18"/>
+  <rect class="blue" x="190" y="392" width="18" height="18"/>
+  <rect class="blue" x="208" y="392" width="18" height="18"/>
+  <rect class="blue" x="226" y="392" width="18" height="18"/>
+  <rect class="blue" x="244" y="392" width="18" height="18"/>
+  <rect class="blue" x="262" y="392" width="18" height="18"/>
+  <rect class="blue" x="280" y="392" width="18" height="18"/>
+  <rect class="blue" x="298" y="392" width="18" height="18"/>
+  <rect class="blue" x="316" y="392" width="18" height="18"/>
+  <rect class="film" x="334" y="392" width="18" height="18"/>
+  <rect class="film" x="352" y="392" width="18" height="18"/>
+  <rect class="film" x="10" y="410" width="18" height="18"/>
+  <rect class="film" x="28" y="410" width="18" height="18"/>
+  <rect class="film" x="46" y="410" width="18" height="18"/>
+  <rect class="film" x="64" y="410" width="18" height="18"/>
+  <rect class="film" x="82" y="410" width="18" height="18"/>
+  <rect class="film" x="100" y="410" width="18" height="18"/>
+  <rect class="film" x="118" y="410" width="18" height="18"/>
+  <rect class="film" x="136" y="410" width="18" height="18"/>
+  <rect class="film" x="154" y="410" width="18" height="18"/>
+  <rect class="film" x="172" y="410" width="18" height="18"/>
+  <rect class="blue" x="190" y="410" width="18" height="18"/>
+  <rect class="blue" x="208" y="410" width="18" height="18"/>
+  <rect class="blue" x="226" y="410" width="18" height="18"/>
+  <rect class="blue" x="244" y="410" width="18" height="18"/>
+  <rect class="blue" x="262" y="410" width="18" height="18"/>
+  <rect class="blue" x="280" y="410" width="18" height="18"/>
+  <rect class="blue" x="298" y="410" width="18" height="18"/>
+  <rect class="blue" x="316" y="410" width="18" height="18"/>
+  <rect class="film" x="334" y="410" width="18" height="18"/>
+  <rect class="film" x="352" y="410" width="18" height="18"/>
+  <rect class="film" x="10" y="428" width="18" height="18"/>
+  <rect class="film" x="28" y="428" width="18" height="18"/>
+  <rect class="film" x="46" y="428" width="18" height="18"/>
+  <rect class="film" x="64" y="428" width="18" height="18"/>
+  <rect class="film" x="82" y="428" width="18" height="18"/>
+  <rect class="film" x="100" y="428" width="18" height="18"/>
+  <rect class="film" x="118" y="428" width="18" height="18"/>
+  <rect class="film" x="136" y="428" width="18" height="18"/>
+  <rect class="film" x="154" y="428" width="18" height="18"/>
+  <rect class="film" x="172" y="428" width="18" height="18"/>
+  <rect class="film" x="190" y="428" width="18" height="18"/>
+  <rect class="film" x="208" y="428" width="18" height="18"/>
+  <rect class="film" x="226" y="428" width="18" height="18"/>
+  <rect class="film" x="244" y="428" width="18" height="18"/>
+  <rect class="film" x="262" y="428" width="18" height="18"/>
+  <rect class="film" x="280" y="428" width="18" height="18"/>
+  <rect class="film" x="298" y="428" width="18" height="18"/>
+  <rect class="film" x="316" y="428" width="18" height="18"/>
+  <rect class="film" x="334" y="428" width="18" height="18"/>
+  <rect class="film" x="352" y="428" width="18" height="18"/>
+  <rect class="film" x="10" y="446" width="18" height="18"/>
+  <rect class="film" x="28" y="446" width="18" height="18"/>
+  <rect class="blue" x="46" y="446" width="18" height="18"/>
+  <rect class="blue" x="64" y="446" width="18" height="18"/>
+  <rect class="film" x="82" y="446" width="18" height="18"/>
+  <rect class="film" x="100" y="446" width="18" height="18"/>
+  <rect class="film" x="118" y="446" width="18" height="18"/>
+  <rect class="film" x="136" y="446" width="18" height="18"/>
+  <rect class="blue" x="154" y="446" width="18" height="18"/>
+  <rect class="film" x="172" y="446" width="18" height="18"/>
+  <rect class="film" x="190" y="446" width="18" height="18"/>
+  <rect class="film" x="208" y="446" width="18" height="18"/>
+  <rect class="film" x="226" y="446" width="18" height="18"/>
+  <rect class="film" x="244" y="446" width="18" height="18"/>
+  <rect class="film" x="262" y="446" width="18" height="18"/>
+  <rect class="film" x="280" y="446" width="18" height="18"/>
+  <rect class="film" x="298" y="446" width="18" height="18"/>
+  <rect class="film" x="316" y="446" width="18" height="18"/>
+  <rect class="film" x="334" y="446" width="18" height="18"/>
+  <rect class="film" x="352" y="446" width="18" height="18"/>
+  <rect class="film" x="10" y="464" width="18" height="18"/>
+  <rect class="film" x="28" y="464" width="18" height="18"/>
+  <rect class="film" x="46" y="464" width="18" height="18"/>
+  <rect class="film" x="64" y="464" width="18" height="18"/>
+  <rect class="film" x="82" y="464" width="18" height="18"/>
+  <rect class="film" x="100" y="464" width="18" height="18"/>
+  <rect class="film" x="118" y="464" width="18" height="18"/>
+  <rect class="film" x="136" y="464" width="18" height="18"/>
+  <rect class="film" x="154" y="464" width="18" height="18"/>
+  <rect class="film" x="172" y="464" width="18" height="18"/>
+  <rect class="film" x="190" y="464" width="18" height="18"/>
+  <rect class="film" x="208" y="464" width="18" height="18"/>
+  <rect class="film" x="226" y="464" width="18" height="18"/>
+  <rect class="film" x="244" y="464" width="18" height="18"/>
+  <rect class="film" x="262" y="464" width="18" height="18"/>
+  <rect class="film" x="280" y="464" width="18" height="18"/>
+  <rect class="film" x="298" y="464" width="18" height="18"/>
+  <rect class="film" x="316" y="464" width="18" height="18"/>
+  <rect class="film" x="334" y="464" width="18" height="18"/>
+  <rect class="film" x="352" y="464" width="18" height="18"/>
+  <rect class="film" x="10" y="482" width="18" height="18"/>
+  <rect class="film" x="28" y="482" width="18" height="18"/>
+  <rect class="film" x="46" y="482" width="18" height="18"/>
+  <rect class="film" x="64" y="482" width="18" height="18"/>
+  <rect class="film" x="82" y="482" width="18" height="18"/>
+  <rect class="film" x="100" y="482" width="18" height="18"/>
+  <rect class="film" x="118" y="482" width="18" height="18"/>
+  <rect class="film" x="136" y="482" width="18" height="18"/>
+  <rect class="film" x="154" y="482" width="18" height="18"/>
+  <rect class="film" x="172" y="482" width="18" height="18"/>
+  <rect class="film" x="190" y="482" width="18" height="18"/>
+  <rect class="film" x="208" y="482" width="18" height="18"/>
+  <rect class="film" x="226" y="482" width="18" height="18"/>
+  <rect class="film" x="244" y="482" width="18" height="18"/>
+  <rect class="film" x="262" y="482" width="18" height="18"/>
+  <rect class="film" x="280" y="482" width="18" height="18"/>
+  <rect class="film" x="298" y="482" width="18" height="18"/>
+  <rect class="film" x="316" y="482" width="18" height="18"/>
+  <rect class="film" x="334" y="482" width="18" height="18"/>
+  <rect class="film" x="352" y="482" width="18" height="18"/>
+</svg>
+<figcaption>Một pad 7 × 7 px có đường mạch rộng 2 px chạy ra, qua đúng các bước trên (<code>THIN_CORE</code> 1.5). Trái: khoảng cách của mỗi pixel mực tới film gần nhất; ô viền trắng là core. Phải: core trắng, phần còn lại của thick ink xám, thin ink xanh lá. Cột mạch sát pad nằm trong 2 px quanh core nên thành thick ink; phần mạch xa hơn không có core nào gần, là thin ink. Góc pad cũng ra thin ink: ellipse 5 × 5 quanh core không với tới góc. Dưới: InkThin như chương trình dùng, chỉ có nét mảnh (xanh dương) và không (tối).</figcaption>
+</figure>
+<p>LG tấm 1 + 2: certain 313 540 px, core 176 911, thick ink (trong certain) 286 244, thin ink 27 296.</p>
+
+<h2 id="mai">Mài bớt</h2>
+<p>Trước khi thành InkAlways, certain ink bị <strong>mài bớt 1 px</strong> ở mép. Đó là phép erode với kernel chữ thập 3 × 3. Pixel mực nào có một pixel film nằm ngay trên, dưới, trái hoặc phải thì bị bỏ. Mỗi nét dày mất đúng một vòng pixel ngoài cùng (vành vàng trong hình dưới). Phần bên trong giữ nguyên.</p>
+<figure class="diagram">
+<svg id="svg-erode" viewBox="0 0 760 213" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Erosion with a 3 x 3 cross on a pad with a 2 px trace">
+  <style>#svg-erode .film{fill:#121212;stroke:#2a2a2a;stroke-width:1}#svg-erode .keep{fill:#f0f0f0;stroke:#3a3a3a;stroke-width:1}#svg-erode .thick{fill:#9a9a9a;stroke:#3a3a3a;stroke-width:1}#svg-erode .dot{fill:#121212}#svg-erode .rim{fill:#e6c84a;stroke:#3a3a3a;stroke-width:1}#svg-erode .thin{fill:#3fbf6f;stroke:#3a3a3a;stroke-width:1}#svg-erode .blue{fill:#4a90e2;stroke:#3a3a3a;stroke-width:1}#svg-erode .lb{fill:#fff;font:600 12.5px 'Google Sans',sans-serif}#svg-erode .s{fill:#cfcfcf;font:400 11px 'Google Sans',sans-serif}</style>
+  <text class="lb" x="10" y="20">Kernel</text>
+  <text class="lb" x="118" y="20">Certain ink sau khi mài</text>
+  <rect class="film" x="10" y="34" width="24" height="24"/>
+  <rect class="keep" x="34" y="34" width="24" height="24"/>
+  <rect class="film" x="58" y="34" width="24" height="24"/>
+  <rect class="keep" x="10" y="58" width="24" height="24"/>
+  <rect class="keep" x="34" y="58" width="24" height="24"/>
+  <rect class="keep" x="58" y="58" width="24" height="24"/>
+  <rect class="film" x="10" y="82" width="24" height="24"/>
+  <rect class="keep" x="34" y="82" width="24" height="24"/>
+  <rect class="film" x="58" y="82" width="24" height="24"/>
+  <circle class="dot" cx="46.0" cy="70.0" r="4"/>
+  <text class="s" x="10" y="124">3 × 3 chữ thập</text>
+  <text class="s" x="10" y="139">5 ô trắng đều</text>
+  <text class="s" x="10" y="154">phải là mực</text>
+  <rect class="film" x="118" y="34" width="15" height="15"/>
+  <rect class="film" x="133" y="34" width="15" height="15"/>
+  <rect class="film" x="148" y="34" width="15" height="15"/>
+  <rect class="film" x="163" y="34" width="15" height="15"/>
+  <rect class="film" x="178" y="34" width="15" height="15"/>
+  <rect class="film" x="193" y="34" width="15" height="15"/>
+  <rect class="film" x="208" y="34" width="15" height="15"/>
+  <rect class="film" x="223" y="34" width="15" height="15"/>
+  <rect class="film" x="238" y="34" width="15" height="15"/>
+  <rect class="film" x="253" y="34" width="15" height="15"/>
+  <rect class="film" x="268" y="34" width="15" height="15"/>
+  <rect class="film" x="283" y="34" width="15" height="15"/>
+  <rect class="film" x="298" y="34" width="15" height="15"/>
+  <rect class="film" x="313" y="34" width="15" height="15"/>
+  <rect class="film" x="328" y="34" width="15" height="15"/>
+  <rect class="film" x="343" y="34" width="15" height="15"/>
+  <rect class="film" x="358" y="34" width="15" height="15"/>
+  <rect class="film" x="373" y="34" width="15" height="15"/>
+  <rect class="film" x="388" y="34" width="15" height="15"/>
+  <rect class="film" x="403" y="34" width="15" height="15"/>
+  <rect class="film" x="118" y="49" width="15" height="15"/>
+  <rect class="film" x="133" y="49" width="15" height="15"/>
+  <rect class="film" x="148" y="49" width="15" height="15"/>
+  <rect class="film" x="163" y="49" width="15" height="15"/>
+  <rect class="film" x="178" y="49" width="15" height="15"/>
+  <rect class="film" x="193" y="49" width="15" height="15"/>
+  <rect class="film" x="208" y="49" width="15" height="15"/>
+  <rect class="film" x="223" y="49" width="15" height="15"/>
+  <rect class="film" x="238" y="49" width="15" height="15"/>
+  <rect class="film" x="253" y="49" width="15" height="15"/>
+  <rect class="film" x="268" y="49" width="15" height="15"/>
+  <rect class="film" x="283" y="49" width="15" height="15"/>
+  <rect class="film" x="298" y="49" width="15" height="15"/>
+  <rect class="film" x="313" y="49" width="15" height="15"/>
+  <rect class="film" x="328" y="49" width="15" height="15"/>
+  <rect class="film" x="343" y="49" width="15" height="15"/>
+  <rect class="film" x="358" y="49" width="15" height="15"/>
+  <rect class="film" x="373" y="49" width="15" height="15"/>
+  <rect class="film" x="388" y="49" width="15" height="15"/>
+  <rect class="film" x="403" y="49" width="15" height="15"/>
+  <rect class="film" x="118" y="64" width="15" height="15"/>
+  <rect class="film" x="133" y="64" width="15" height="15"/>
+  <rect class="rim" x="148" y="64" width="15" height="15"/>
+  <rect class="rim" x="163" y="64" width="15" height="15"/>
+  <rect class="rim" x="178" y="64" width="15" height="15"/>
+  <rect class="rim" x="193" y="64" width="15" height="15"/>
+  <rect class="rim" x="208" y="64" width="15" height="15"/>
+  <rect class="rim" x="223" y="64" width="15" height="15"/>
+  <rect class="rim" x="238" y="64" width="15" height="15"/>
+  <rect class="film" x="253" y="64" width="15" height="15"/>
+  <rect class="film" x="268" y="64" width="15" height="15"/>
+  <rect class="film" x="283" y="64" width="15" height="15"/>
+  <rect class="film" x="298" y="64" width="15" height="15"/>
+  <rect class="film" x="313" y="64" width="15" height="15"/>
+  <rect class="film" x="328" y="64" width="15" height="15"/>
+  <rect class="film" x="343" y="64" width="15" height="15"/>
+  <rect class="film" x="358" y="64" width="15" height="15"/>
+  <rect class="film" x="373" y="64" width="15" height="15"/>
+  <rect class="film" x="388" y="64" width="15" height="15"/>
+  <rect class="film" x="403" y="64" width="15" height="15"/>
+  <rect class="film" x="118" y="79" width="15" height="15"/>
+  <rect class="film" x="133" y="79" width="15" height="15"/>
+  <rect class="rim" x="148" y="79" width="15" height="15"/>
+  <rect class="keep" x="163" y="79" width="15" height="15"/>
+  <rect class="keep" x="178" y="79" width="15" height="15"/>
+  <rect class="keep" x="193" y="79" width="15" height="15"/>
+  <rect class="keep" x="208" y="79" width="15" height="15"/>
+  <rect class="keep" x="223" y="79" width="15" height="15"/>
+  <rect class="rim" x="238" y="79" width="15" height="15"/>
+  <rect class="film" x="253" y="79" width="15" height="15"/>
+  <rect class="film" x="268" y="79" width="15" height="15"/>
+  <rect class="film" x="283" y="79" width="15" height="15"/>
+  <rect class="film" x="298" y="79" width="15" height="15"/>
+  <rect class="film" x="313" y="79" width="15" height="15"/>
+  <rect class="film" x="328" y="79" width="15" height="15"/>
+  <rect class="film" x="343" y="79" width="15" height="15"/>
+  <rect class="film" x="358" y="79" width="15" height="15"/>
+  <rect class="film" x="373" y="79" width="15" height="15"/>
+  <rect class="film" x="388" y="79" width="15" height="15"/>
+  <rect class="film" x="403" y="79" width="15" height="15"/>
+  <rect class="film" x="118" y="94" width="15" height="15"/>
+  <rect class="film" x="133" y="94" width="15" height="15"/>
+  <rect class="rim" x="148" y="94" width="15" height="15"/>
+  <rect class="keep" x="163" y="94" width="15" height="15"/>
+  <rect class="keep" x="178" y="94" width="15" height="15"/>
+  <rect class="keep" x="193" y="94" width="15" height="15"/>
+  <rect class="keep" x="208" y="94" width="15" height="15"/>
+  <rect class="keep" x="223" y="94" width="15" height="15"/>
+  <rect class="rim" x="238" y="94" width="15" height="15"/>
+  <rect class="film" x="253" y="94" width="15" height="15"/>
+  <rect class="film" x="268" y="94" width="15" height="15"/>
+  <rect class="film" x="283" y="94" width="15" height="15"/>
+  <rect class="film" x="298" y="94" width="15" height="15"/>
+  <rect class="film" x="313" y="94" width="15" height="15"/>
+  <rect class="film" x="328" y="94" width="15" height="15"/>
+  <rect class="film" x="343" y="94" width="15" height="15"/>
+  <rect class="film" x="358" y="94" width="15" height="15"/>
+  <rect class="film" x="373" y="94" width="15" height="15"/>
+  <rect class="film" x="388" y="94" width="15" height="15"/>
+  <rect class="film" x="403" y="94" width="15" height="15"/>
+  <rect class="film" x="118" y="109" width="15" height="15"/>
+  <rect class="film" x="133" y="109" width="15" height="15"/>
+  <rect class="rim" x="148" y="109" width="15" height="15"/>
+  <rect class="keep" x="163" y="109" width="15" height="15"/>
+  <rect class="keep" x="178" y="109" width="15" height="15"/>
+  <rect class="keep" x="193" y="109" width="15" height="15"/>
+  <rect class="keep" x="208" y="109" width="15" height="15"/>
+  <rect class="keep" x="223" y="109" width="15" height="15"/>
+  <rect class="keep" x="238" y="109" width="15" height="15"/>
+  <rect class="rim" x="253" y="109" width="15" height="15"/>
+  <rect class="rim" x="268" y="109" width="15" height="15"/>
+  <rect class="rim" x="283" y="109" width="15" height="15"/>
+  <rect class="rim" x="298" y="109" width="15" height="15"/>
+  <rect class="rim" x="313" y="109" width="15" height="15"/>
+  <rect class="rim" x="328" y="109" width="15" height="15"/>
+  <rect class="rim" x="343" y="109" width="15" height="15"/>
+  <rect class="rim" x="358" y="109" width="15" height="15"/>
+  <rect class="rim" x="373" y="109" width="15" height="15"/>
+  <rect class="film" x="388" y="109" width="15" height="15"/>
+  <rect class="film" x="403" y="109" width="15" height="15"/>
+  <rect class="film" x="118" y="124" width="15" height="15"/>
+  <rect class="film" x="133" y="124" width="15" height="15"/>
+  <rect class="rim" x="148" y="124" width="15" height="15"/>
+  <rect class="keep" x="163" y="124" width="15" height="15"/>
+  <rect class="keep" x="178" y="124" width="15" height="15"/>
+  <rect class="keep" x="193" y="124" width="15" height="15"/>
+  <rect class="keep" x="208" y="124" width="15" height="15"/>
+  <rect class="keep" x="223" y="124" width="15" height="15"/>
+  <rect class="keep" x="238" y="124" width="15" height="15"/>
+  <rect class="rim" x="253" y="124" width="15" height="15"/>
+  <rect class="rim" x="268" y="124" width="15" height="15"/>
+  <rect class="rim" x="283" y="124" width="15" height="15"/>
+  <rect class="rim" x="298" y="124" width="15" height="15"/>
+  <rect class="rim" x="313" y="124" width="15" height="15"/>
+  <rect class="rim" x="328" y="124" width="15" height="15"/>
+  <rect class="rim" x="343" y="124" width="15" height="15"/>
+  <rect class="rim" x="358" y="124" width="15" height="15"/>
+  <rect class="rim" x="373" y="124" width="15" height="15"/>
+  <rect class="film" x="388" y="124" width="15" height="15"/>
+  <rect class="film" x="403" y="124" width="15" height="15"/>
+  <rect class="film" x="118" y="139" width="15" height="15"/>
+  <rect class="film" x="133" y="139" width="15" height="15"/>
+  <rect class="rim" x="148" y="139" width="15" height="15"/>
+  <rect class="keep" x="163" y="139" width="15" height="15"/>
+  <rect class="keep" x="178" y="139" width="15" height="15"/>
+  <rect class="keep" x="193" y="139" width="15" height="15"/>
+  <rect class="keep" x="208" y="139" width="15" height="15"/>
+  <rect class="keep" x="223" y="139" width="15" height="15"/>
+  <rect class="rim" x="238" y="139" width="15" height="15"/>
+  <rect class="film" x="253" y="139" width="15" height="15"/>
+  <rect class="film" x="268" y="139" width="15" height="15"/>
+  <rect class="film" x="283" y="139" width="15" height="15"/>
+  <rect class="film" x="298" y="139" width="15" height="15"/>
+  <rect class="film" x="313" y="139" width="15" height="15"/>
+  <rect class="film" x="328" y="139" width="15" height="15"/>
+  <rect class="film" x="343" y="139" width="15" height="15"/>
+  <rect class="film" x="358" y="139" width="15" height="15"/>
+  <rect class="film" x="373" y="139" width="15" height="15"/>
+  <rect class="film" x="388" y="139" width="15" height="15"/>
+  <rect class="film" x="403" y="139" width="15" height="15"/>
+  <rect class="film" x="118" y="154" width="15" height="15"/>
+  <rect class="film" x="133" y="154" width="15" height="15"/>
+  <rect class="rim" x="148" y="154" width="15" height="15"/>
+  <rect class="rim" x="163" y="154" width="15" height="15"/>
+  <rect class="rim" x="178" y="154" width="15" height="15"/>
+  <rect class="rim" x="193" y="154" width="15" height="15"/>
+  <rect class="rim" x="208" y="154" width="15" height="15"/>
+  <rect class="rim" x="223" y="154" width="15" height="15"/>
+  <rect class="rim" x="238" y="154" width="15" height="15"/>
+  <rect class="film" x="253" y="154" width="15" height="15"/>
+  <rect class="film" x="268" y="154" width="15" height="15"/>
+  <rect class="film" x="283" y="154" width="15" height="15"/>
+  <rect class="film" x="298" y="154" width="15" height="15"/>
+  <rect class="film" x="313" y="154" width="15" height="15"/>
+  <rect class="film" x="328" y="154" width="15" height="15"/>
+  <rect class="film" x="343" y="154" width="15" height="15"/>
+  <rect class="film" x="358" y="154" width="15" height="15"/>
+  <rect class="film" x="373" y="154" width="15" height="15"/>
+  <rect class="film" x="388" y="154" width="15" height="15"/>
+  <rect class="film" x="403" y="154" width="15" height="15"/>
+  <rect class="film" x="118" y="169" width="15" height="15"/>
+  <rect class="film" x="133" y="169" width="15" height="15"/>
+  <rect class="film" x="148" y="169" width="15" height="15"/>
+  <rect class="film" x="163" y="169" width="15" height="15"/>
+  <rect class="film" x="178" y="169" width="15" height="15"/>
+  <rect class="film" x="193" y="169" width="15" height="15"/>
+  <rect class="film" x="208" y="169" width="15" height="15"/>
+  <rect class="film" x="223" y="169" width="15" height="15"/>
+  <rect class="film" x="238" y="169" width="15" height="15"/>
+  <rect class="film" x="253" y="169" width="15" height="15"/>
+  <rect class="film" x="268" y="169" width="15" height="15"/>
+  <rect class="film" x="283" y="169" width="15" height="15"/>
+  <rect class="film" x="298" y="169" width="15" height="15"/>
+  <rect class="film" x="313" y="169" width="15" height="15"/>
+  <rect class="film" x="328" y="169" width="15" height="15"/>
+  <rect class="film" x="343" y="169" width="15" height="15"/>
+  <rect class="film" x="358" y="169" width="15" height="15"/>
+  <rect class="film" x="373" y="169" width="15" height="15"/>
+  <rect class="film" x="388" y="169" width="15" height="15"/>
+  <rect class="film" x="403" y="169" width="15" height="15"/>
+  <rect class="film" x="118" y="184" width="15" height="15"/>
+  <rect class="film" x="133" y="184" width="15" height="15"/>
+  <rect class="film" x="148" y="184" width="15" height="15"/>
+  <rect class="film" x="163" y="184" width="15" height="15"/>
+  <rect class="film" x="178" y="184" width="15" height="15"/>
+  <rect class="film" x="193" y="184" width="15" height="15"/>
+  <rect class="film" x="208" y="184" width="15" height="15"/>
+  <rect class="film" x="223" y="184" width="15" height="15"/>
+  <rect class="film" x="238" y="184" width="15" height="15"/>
+  <rect class="film" x="253" y="184" width="15" height="15"/>
+  <rect class="film" x="268" y="184" width="15" height="15"/>
+  <rect class="film" x="283" y="184" width="15" height="15"/>
+  <rect class="film" x="298" y="184" width="15" height="15"/>
+  <rect class="film" x="313" y="184" width="15" height="15"/>
+  <rect class="film" x="328" y="184" width="15" height="15"/>
+  <rect class="film" x="343" y="184" width="15" height="15"/>
+  <rect class="film" x="358" y="184" width="15" height="15"/>
+  <rect class="film" x="373" y="184" width="15" height="15"/>
+  <rect class="film" x="388" y="184" width="15" height="15"/>
+  <rect class="film" x="403" y="184" width="15" height="15"/>
+  <rect class="keep" x="448" y="37" width="14" height="14"/>
+  <text class="s" x="468" y="48">giữ lại</text>
+  <rect class="rim" x="448" y="65" width="14" height="14"/>
+  <text class="s" x="468" y="76">bị mài: có pixel film ở trên, dưới, trái hoặc phải</text>
+</svg>
+<figcaption>Pad 7 × 7 px với đường mạch 2 px, như ở <a href="#tach-thin">Dày hay mỏng</a>. Một pixel mực chỉ được giữ khi cả năm ô trắng của kernel (nó và bốn ô trên, dưới, trái, phải) đều là mực. Pad mất một vòng pixel ngoài cùng (vàng); đường mạch mất hết, vì pixel nào của nó cũng chạm film.</figcaption>
+</figure>
+<p><strong>Vì sao phải mài.</strong> Pixel ngoài cùng của một nét không ổn định. Film lệch nửa pixel là pixel đó lúc đủ tối để thành mực, lúc không. Nếu bắt nó phải có mực, một tấm in tốt cũng bị báo thiếu mực dọc theo mép mọi nét. Mài 1 px bỏ đúng vòng pixel không chắc chắn đó. Chỗ thiếu mực thật (nét đứt, lỗ thủng) nằm sâu hơn vòng đó, nên vẫn bị thấy.</p>
+
+<h2 id="khoi-phuc">Khôi phục nét mảnh</h2>
+<p><strong>Vì sao phải khôi phục.</strong> Nét rộng 2 px thì pixel nào cũng chạm film ở một bên. Mài 1 px là nét mất hết, InkAlways ở đó trống. Khi đó nét có đứt cũng không có gì để thấy thiếu, và chỗ đứt trên nét mảnh sẽ lọt. Nên nét mảnh (thin ink, <a href="#tach-thin">Dày hay mỏng</a>) được trả lại InkAlways nguyên vẹn. Lúc kiểm tra, nó được chấm chặt hơn nét dày (InkThin, <a href="inspect_2_compare.html">Inspect 2</a>).</p>
+<p>Vậy InkAlways = certain ink đã mài ∪ thin ink. Phép mài chạy trên cả certain ink; thin ink bị mài mất thì được trả lại bằng phép ∪, nên kết quả là nét dày được mài, nét mảnh giữ nguyên.</p>
+<figure class="diagram">
+<svg id="svg-restore" viewBox="0 0 760 319" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="InkAlways: the eroded ink with the thin ink given back, by where each pixel comes from and as a plain mask">
+  <style>#svg-restore .film{fill:#121212;stroke:#2a2a2a;stroke-width:1}#svg-restore .keep{fill:#f0f0f0;stroke:#3a3a3a;stroke-width:1}#svg-restore .thick{fill:#9a9a9a;stroke:#3a3a3a;stroke-width:1}#svg-restore .dot{fill:#121212}#svg-restore .rim{fill:#e6c84a;stroke:#3a3a3a;stroke-width:1}#svg-restore .thin{fill:#3fbf6f;stroke:#3a3a3a;stroke-width:1}#svg-restore .blue{fill:#4a90e2;stroke:#3a3a3a;stroke-width:1}#svg-restore .lb{fill:#fff;font:600 12.5px 'Google Sans',sans-serif}#svg-restore .s{fill:#cfcfcf;font:400 11px 'Google Sans',sans-serif}</style>
+  <text class="lb" x="10" y="20">InkAlways = (certain ink đã mài) ∪ thin ink</text>
+  <text class="lb" x="390" y="20">InkAlways, ảnh cuối</text>
+  <rect class="film" x="10" y="34" width="15" height="15"/>
+  <rect class="film" x="25" y="34" width="15" height="15"/>
+  <rect class="film" x="40" y="34" width="15" height="15"/>
+  <rect class="film" x="55" y="34" width="15" height="15"/>
+  <rect class="film" x="70" y="34" width="15" height="15"/>
+  <rect class="film" x="85" y="34" width="15" height="15"/>
+  <rect class="film" x="100" y="34" width="15" height="15"/>
+  <rect class="film" x="115" y="34" width="15" height="15"/>
+  <rect class="film" x="130" y="34" width="15" height="15"/>
+  <rect class="film" x="145" y="34" width="15" height="15"/>
+  <rect class="film" x="160" y="34" width="15" height="15"/>
+  <rect class="film" x="175" y="34" width="15" height="15"/>
+  <rect class="film" x="190" y="34" width="15" height="15"/>
+  <rect class="film" x="205" y="34" width="15" height="15"/>
+  <rect class="film" x="220" y="34" width="15" height="15"/>
+  <rect class="film" x="235" y="34" width="15" height="15"/>
+  <rect class="film" x="250" y="34" width="15" height="15"/>
+  <rect class="film" x="265" y="34" width="15" height="15"/>
+  <rect class="film" x="280" y="34" width="15" height="15"/>
+  <rect class="film" x="295" y="34" width="15" height="15"/>
+  <rect class="film" x="10" y="49" width="15" height="15"/>
+  <rect class="film" x="25" y="49" width="15" height="15"/>
+  <rect class="film" x="40" y="49" width="15" height="15"/>
+  <rect class="film" x="55" y="49" width="15" height="15"/>
+  <rect class="film" x="70" y="49" width="15" height="15"/>
+  <rect class="film" x="85" y="49" width="15" height="15"/>
+  <rect class="film" x="100" y="49" width="15" height="15"/>
+  <rect class="film" x="115" y="49" width="15" height="15"/>
+  <rect class="film" x="130" y="49" width="15" height="15"/>
+  <rect class="film" x="145" y="49" width="15" height="15"/>
+  <rect class="film" x="160" y="49" width="15" height="15"/>
+  <rect class="film" x="175" y="49" width="15" height="15"/>
+  <rect class="film" x="190" y="49" width="15" height="15"/>
+  <rect class="film" x="205" y="49" width="15" height="15"/>
+  <rect class="film" x="220" y="49" width="15" height="15"/>
+  <rect class="film" x="235" y="49" width="15" height="15"/>
+  <rect class="film" x="250" y="49" width="15" height="15"/>
+  <rect class="film" x="265" y="49" width="15" height="15"/>
+  <rect class="film" x="280" y="49" width="15" height="15"/>
+  <rect class="film" x="295" y="49" width="15" height="15"/>
+  <rect class="film" x="10" y="64" width="15" height="15"/>
+  <rect class="film" x="25" y="64" width="15" height="15"/>
+  <rect class="thin" x="40" y="64" width="15" height="15"/>
+  <rect class="thin" x="55" y="64" width="15" height="15"/>
+  <rect class="rim" x="70" y="64" width="15" height="15"/>
+  <rect class="rim" x="85" y="64" width="15" height="15"/>
+  <rect class="rim" x="100" y="64" width="15" height="15"/>
+  <rect class="thin" x="115" y="64" width="15" height="15"/>
+  <rect class="thin" x="130" y="64" width="15" height="15"/>
+  <rect class="film" x="145" y="64" width="15" height="15"/>
+  <rect class="film" x="160" y="64" width="15" height="15"/>
+  <rect class="film" x="175" y="64" width="15" height="15"/>
+  <rect class="film" x="190" y="64" width="15" height="15"/>
+  <rect class="film" x="205" y="64" width="15" height="15"/>
+  <rect class="film" x="220" y="64" width="15" height="15"/>
+  <rect class="film" x="235" y="64" width="15" height="15"/>
+  <rect class="film" x="250" y="64" width="15" height="15"/>
+  <rect class="film" x="265" y="64" width="15" height="15"/>
+  <rect class="film" x="280" y="64" width="15" height="15"/>
+  <rect class="film" x="295" y="64" width="15" height="15"/>
+  <rect class="film" x="10" y="79" width="15" height="15"/>
+  <rect class="film" x="25" y="79" width="15" height="15"/>
+  <rect class="rim" x="40" y="79" width="15" height="15"/>
+  <rect class="thick" x="55" y="79" width="15" height="15"/>
+  <rect class="thick" x="70" y="79" width="15" height="15"/>
+  <rect class="thick" x="85" y="79" width="15" height="15"/>
+  <rect class="thick" x="100" y="79" width="15" height="15"/>
+  <rect class="thick" x="115" y="79" width="15" height="15"/>
+  <rect class="rim" x="130" y="79" width="15" height="15"/>
+  <rect class="film" x="145" y="79" width="15" height="15"/>
+  <rect class="film" x="160" y="79" width="15" height="15"/>
+  <rect class="film" x="175" y="79" width="15" height="15"/>
+  <rect class="film" x="190" y="79" width="15" height="15"/>
+  <rect class="film" x="205" y="79" width="15" height="15"/>
+  <rect class="film" x="220" y="79" width="15" height="15"/>
+  <rect class="film" x="235" y="79" width="15" height="15"/>
+  <rect class="film" x="250" y="79" width="15" height="15"/>
+  <rect class="film" x="265" y="79" width="15" height="15"/>
+  <rect class="film" x="280" y="79" width="15" height="15"/>
+  <rect class="film" x="295" y="79" width="15" height="15"/>
+  <rect class="film" x="10" y="94" width="15" height="15"/>
+  <rect class="film" x="25" y="94" width="15" height="15"/>
+  <rect class="rim" x="40" y="94" width="15" height="15"/>
+  <rect class="thick" x="55" y="94" width="15" height="15"/>
+  <rect class="keep" x="70" y="94" width="15" height="15"/>
+  <rect class="keep" x="85" y="94" width="15" height="15"/>
+  <rect class="keep" x="100" y="94" width="15" height="15"/>
+  <rect class="thick" x="115" y="94" width="15" height="15"/>
+  <rect class="rim" x="130" y="94" width="15" height="15"/>
+  <rect class="film" x="145" y="94" width="15" height="15"/>
+  <rect class="film" x="160" y="94" width="15" height="15"/>
+  <rect class="film" x="175" y="94" width="15" height="15"/>
+  <rect class="film" x="190" y="94" width="15" height="15"/>
+  <rect class="film" x="205" y="94" width="15" height="15"/>
+  <rect class="film" x="220" y="94" width="15" height="15"/>
+  <rect class="film" x="235" y="94" width="15" height="15"/>
+  <rect class="film" x="250" y="94" width="15" height="15"/>
+  <rect class="film" x="265" y="94" width="15" height="15"/>
+  <rect class="film" x="280" y="94" width="15" height="15"/>
+  <rect class="film" x="295" y="94" width="15" height="15"/>
+  <rect class="film" x="10" y="109" width="15" height="15"/>
+  <rect class="film" x="25" y="109" width="15" height="15"/>
+  <rect class="rim" x="40" y="109" width="15" height="15"/>
+  <rect class="thick" x="55" y="109" width="15" height="15"/>
+  <rect class="keep" x="70" y="109" width="15" height="15"/>
+  <rect class="keep" x="85" y="109" width="15" height="15"/>
+  <rect class="keep" x="100" y="109" width="15" height="15"/>
+  <rect class="keep" x="115" y="109" width="15" height="15"/>
+  <rect class="thick" x="130" y="109" width="15" height="15"/>
+  <rect class="rim" x="145" y="109" width="15" height="15"/>
+  <rect class="thin" x="160" y="109" width="15" height="15"/>
+  <rect class="thin" x="175" y="109" width="15" height="15"/>
+  <rect class="thin" x="190" y="109" width="15" height="15"/>
+  <rect class="thin" x="205" y="109" width="15" height="15"/>
+  <rect class="thin" x="220" y="109" width="15" height="15"/>
+  <rect class="thin" x="235" y="109" width="15" height="15"/>
+  <rect class="thin" x="250" y="109" width="15" height="15"/>
+  <rect class="thin" x="265" y="109" width="15" height="15"/>
+  <rect class="film" x="280" y="109" width="15" height="15"/>
+  <rect class="film" x="295" y="109" width="15" height="15"/>
+  <rect class="film" x="10" y="124" width="15" height="15"/>
+  <rect class="film" x="25" y="124" width="15" height="15"/>
+  <rect class="rim" x="40" y="124" width="15" height="15"/>
+  <rect class="thick" x="55" y="124" width="15" height="15"/>
+  <rect class="keep" x="70" y="124" width="15" height="15"/>
+  <rect class="keep" x="85" y="124" width="15" height="15"/>
+  <rect class="keep" x="100" y="124" width="15" height="15"/>
+  <rect class="keep" x="115" y="124" width="15" height="15"/>
+  <rect class="thick" x="130" y="124" width="15" height="15"/>
+  <rect class="rim" x="145" y="124" width="15" height="15"/>
+  <rect class="thin" x="160" y="124" width="15" height="15"/>
+  <rect class="thin" x="175" y="124" width="15" height="15"/>
+  <rect class="thin" x="190" y="124" width="15" height="15"/>
+  <rect class="thin" x="205" y="124" width="15" height="15"/>
+  <rect class="thin" x="220" y="124" width="15" height="15"/>
+  <rect class="thin" x="235" y="124" width="15" height="15"/>
+  <rect class="thin" x="250" y="124" width="15" height="15"/>
+  <rect class="thin" x="265" y="124" width="15" height="15"/>
+  <rect class="film" x="280" y="124" width="15" height="15"/>
+  <rect class="film" x="295" y="124" width="15" height="15"/>
+  <rect class="film" x="10" y="139" width="15" height="15"/>
+  <rect class="film" x="25" y="139" width="15" height="15"/>
+  <rect class="rim" x="40" y="139" width="15" height="15"/>
+  <rect class="thick" x="55" y="139" width="15" height="15"/>
+  <rect class="thick" x="70" y="139" width="15" height="15"/>
+  <rect class="thick" x="85" y="139" width="15" height="15"/>
+  <rect class="thick" x="100" y="139" width="15" height="15"/>
+  <rect class="thick" x="115" y="139" width="15" height="15"/>
+  <rect class="rim" x="130" y="139" width="15" height="15"/>
+  <rect class="film" x="145" y="139" width="15" height="15"/>
+  <rect class="film" x="160" y="139" width="15" height="15"/>
+  <rect class="film" x="175" y="139" width="15" height="15"/>
+  <rect class="film" x="190" y="139" width="15" height="15"/>
+  <rect class="film" x="205" y="139" width="15" height="15"/>
+  <rect class="film" x="220" y="139" width="15" height="15"/>
+  <rect class="film" x="235" y="139" width="15" height="15"/>
+  <rect class="film" x="250" y="139" width="15" height="15"/>
+  <rect class="film" x="265" y="139" width="15" height="15"/>
+  <rect class="film" x="280" y="139" width="15" height="15"/>
+  <rect class="film" x="295" y="139" width="15" height="15"/>
+  <rect class="film" x="10" y="154" width="15" height="15"/>
+  <rect class="film" x="25" y="154" width="15" height="15"/>
+  <rect class="thin" x="40" y="154" width="15" height="15"/>
+  <rect class="thin" x="55" y="154" width="15" height="15"/>
+  <rect class="rim" x="70" y="154" width="15" height="15"/>
+  <rect class="rim" x="85" y="154" width="15" height="15"/>
+  <rect class="rim" x="100" y="154" width="15" height="15"/>
+  <rect class="rim" x="115" y="154" width="15" height="15"/>
+  <rect class="thin" x="130" y="154" width="15" height="15"/>
+  <rect class="film" x="145" y="154" width="15" height="15"/>
+  <rect class="film" x="160" y="154" width="15" height="15"/>
+  <rect class="film" x="175" y="154" width="15" height="15"/>
+  <rect class="film" x="190" y="154" width="15" height="15"/>
+  <rect class="film" x="205" y="154" width="15" height="15"/>
+  <rect class="film" x="220" y="154" width="15" height="15"/>
+  <rect class="film" x="235" y="154" width="15" height="15"/>
+  <rect class="film" x="250" y="154" width="15" height="15"/>
+  <rect class="film" x="265" y="154" width="15" height="15"/>
+  <rect class="film" x="280" y="154" width="15" height="15"/>
+  <rect class="film" x="295" y="154" width="15" height="15"/>
+  <rect class="film" x="10" y="169" width="15" height="15"/>
+  <rect class="film" x="25" y="169" width="15" height="15"/>
+  <rect class="film" x="40" y="169" width="15" height="15"/>
+  <rect class="film" x="55" y="169" width="15" height="15"/>
+  <rect class="film" x="70" y="169" width="15" height="15"/>
+  <rect class="film" x="85" y="169" width="15" height="15"/>
+  <rect class="film" x="100" y="169" width="15" height="15"/>
+  <rect class="film" x="115" y="169" width="15" height="15"/>
+  <rect class="film" x="130" y="169" width="15" height="15"/>
+  <rect class="film" x="145" y="169" width="15" height="15"/>
+  <rect class="film" x="160" y="169" width="15" height="15"/>
+  <rect class="film" x="175" y="169" width="15" height="15"/>
+  <rect class="film" x="190" y="169" width="15" height="15"/>
+  <rect class="film" x="205" y="169" width="15" height="15"/>
+  <rect class="film" x="220" y="169" width="15" height="15"/>
+  <rect class="film" x="235" y="169" width="15" height="15"/>
+  <rect class="film" x="250" y="169" width="15" height="15"/>
+  <rect class="film" x="265" y="169" width="15" height="15"/>
+  <rect class="film" x="280" y="169" width="15" height="15"/>
+  <rect class="film" x="295" y="169" width="15" height="15"/>
+  <rect class="film" x="10" y="184" width="15" height="15"/>
+  <rect class="film" x="25" y="184" width="15" height="15"/>
+  <rect class="film" x="40" y="184" width="15" height="15"/>
+  <rect class="film" x="55" y="184" width="15" height="15"/>
+  <rect class="film" x="70" y="184" width="15" height="15"/>
+  <rect class="film" x="85" y="184" width="15" height="15"/>
+  <rect class="film" x="100" y="184" width="15" height="15"/>
+  <rect class="film" x="115" y="184" width="15" height="15"/>
+  <rect class="film" x="130" y="184" width="15" height="15"/>
+  <rect class="film" x="145" y="184" width="15" height="15"/>
+  <rect class="film" x="160" y="184" width="15" height="15"/>
+  <rect class="film" x="175" y="184" width="15" height="15"/>
+  <rect class="film" x="190" y="184" width="15" height="15"/>
+  <rect class="film" x="205" y="184" width="15" height="15"/>
+  <rect class="film" x="220" y="184" width="15" height="15"/>
+  <rect class="film" x="235" y="184" width="15" height="15"/>
+  <rect class="film" x="250" y="184" width="15" height="15"/>
+  <rect class="film" x="265" y="184" width="15" height="15"/>
+  <rect class="film" x="280" y="184" width="15" height="15"/>
+  <rect class="film" x="295" y="184" width="15" height="15"/>
+  <rect class="film" x="390" y="34" width="15" height="15"/>
+  <rect class="film" x="405" y="34" width="15" height="15"/>
+  <rect class="film" x="420" y="34" width="15" height="15"/>
+  <rect class="film" x="435" y="34" width="15" height="15"/>
+  <rect class="film" x="450" y="34" width="15" height="15"/>
+  <rect class="film" x="465" y="34" width="15" height="15"/>
+  <rect class="film" x="480" y="34" width="15" height="15"/>
+  <rect class="film" x="495" y="34" width="15" height="15"/>
+  <rect class="film" x="510" y="34" width="15" height="15"/>
+  <rect class="film" x="525" y="34" width="15" height="15"/>
+  <rect class="film" x="540" y="34" width="15" height="15"/>
+  <rect class="film" x="555" y="34" width="15" height="15"/>
+  <rect class="film" x="570" y="34" width="15" height="15"/>
+  <rect class="film" x="585" y="34" width="15" height="15"/>
+  <rect class="film" x="600" y="34" width="15" height="15"/>
+  <rect class="film" x="615" y="34" width="15" height="15"/>
+  <rect class="film" x="630" y="34" width="15" height="15"/>
+  <rect class="film" x="645" y="34" width="15" height="15"/>
+  <rect class="film" x="660" y="34" width="15" height="15"/>
+  <rect class="film" x="675" y="34" width="15" height="15"/>
+  <rect class="film" x="390" y="49" width="15" height="15"/>
+  <rect class="film" x="405" y="49" width="15" height="15"/>
+  <rect class="film" x="420" y="49" width="15" height="15"/>
+  <rect class="film" x="435" y="49" width="15" height="15"/>
+  <rect class="film" x="450" y="49" width="15" height="15"/>
+  <rect class="film" x="465" y="49" width="15" height="15"/>
+  <rect class="film" x="480" y="49" width="15" height="15"/>
+  <rect class="film" x="495" y="49" width="15" height="15"/>
+  <rect class="film" x="510" y="49" width="15" height="15"/>
+  <rect class="film" x="525" y="49" width="15" height="15"/>
+  <rect class="film" x="540" y="49" width="15" height="15"/>
+  <rect class="film" x="555" y="49" width="15" height="15"/>
+  <rect class="film" x="570" y="49" width="15" height="15"/>
+  <rect class="film" x="585" y="49" width="15" height="15"/>
+  <rect class="film" x="600" y="49" width="15" height="15"/>
+  <rect class="film" x="615" y="49" width="15" height="15"/>
+  <rect class="film" x="630" y="49" width="15" height="15"/>
+  <rect class="film" x="645" y="49" width="15" height="15"/>
+  <rect class="film" x="660" y="49" width="15" height="15"/>
+  <rect class="film" x="675" y="49" width="15" height="15"/>
+  <rect class="film" x="390" y="64" width="15" height="15"/>
+  <rect class="film" x="405" y="64" width="15" height="15"/>
+  <rect class="blue" x="420" y="64" width="15" height="15"/>
+  <rect class="blue" x="435" y="64" width="15" height="15"/>
+  <rect class="film" x="450" y="64" width="15" height="15"/>
+  <rect class="film" x="465" y="64" width="15" height="15"/>
+  <rect class="film" x="480" y="64" width="15" height="15"/>
+  <rect class="blue" x="495" y="64" width="15" height="15"/>
+  <rect class="blue" x="510" y="64" width="15" height="15"/>
+  <rect class="film" x="525" y="64" width="15" height="15"/>
+  <rect class="film" x="540" y="64" width="15" height="15"/>
+  <rect class="film" x="555" y="64" width="15" height="15"/>
+  <rect class="film" x="570" y="64" width="15" height="15"/>
+  <rect class="film" x="585" y="64" width="15" height="15"/>
+  <rect class="film" x="600" y="64" width="15" height="15"/>
+  <rect class="film" x="615" y="64" width="15" height="15"/>
+  <rect class="film" x="630" y="64" width="15" height="15"/>
+  <rect class="film" x="645" y="64" width="15" height="15"/>
+  <rect class="film" x="660" y="64" width="15" height="15"/>
+  <rect class="film" x="675" y="64" width="15" height="15"/>
+  <rect class="film" x="390" y="79" width="15" height="15"/>
+  <rect class="film" x="405" y="79" width="15" height="15"/>
+  <rect class="film" x="420" y="79" width="15" height="15"/>
+  <rect class="blue" x="435" y="79" width="15" height="15"/>
+  <rect class="blue" x="450" y="79" width="15" height="15"/>
+  <rect class="blue" x="465" y="79" width="15" height="15"/>
+  <rect class="blue" x="480" y="79" width="15" height="15"/>
+  <rect class="blue" x="495" y="79" width="15" height="15"/>
+  <rect class="film" x="510" y="79" width="15" height="15"/>
+  <rect class="film" x="525" y="79" width="15" height="15"/>
+  <rect class="film" x="540" y="79" width="15" height="15"/>
+  <rect class="film" x="555" y="79" width="15" height="15"/>
+  <rect class="film" x="570" y="79" width="15" height="15"/>
+  <rect class="film" x="585" y="79" width="15" height="15"/>
+  <rect class="film" x="600" y="79" width="15" height="15"/>
+  <rect class="film" x="615" y="79" width="15" height="15"/>
+  <rect class="film" x="630" y="79" width="15" height="15"/>
+  <rect class="film" x="645" y="79" width="15" height="15"/>
+  <rect class="film" x="660" y="79" width="15" height="15"/>
+  <rect class="film" x="675" y="79" width="15" height="15"/>
+  <rect class="film" x="390" y="94" width="15" height="15"/>
+  <rect class="film" x="405" y="94" width="15" height="15"/>
+  <rect class="film" x="420" y="94" width="15" height="15"/>
+  <rect class="blue" x="435" y="94" width="15" height="15"/>
+  <rect class="blue" x="450" y="94" width="15" height="15"/>
+  <rect class="blue" x="465" y="94" width="15" height="15"/>
+  <rect class="blue" x="480" y="94" width="15" height="15"/>
+  <rect class="blue" x="495" y="94" width="15" height="15"/>
+  <rect class="film" x="510" y="94" width="15" height="15"/>
+  <rect class="film" x="525" y="94" width="15" height="15"/>
+  <rect class="film" x="540" y="94" width="15" height="15"/>
+  <rect class="film" x="555" y="94" width="15" height="15"/>
+  <rect class="film" x="570" y="94" width="15" height="15"/>
+  <rect class="film" x="585" y="94" width="15" height="15"/>
+  <rect class="film" x="600" y="94" width="15" height="15"/>
+  <rect class="film" x="615" y="94" width="15" height="15"/>
+  <rect class="film" x="630" y="94" width="15" height="15"/>
+  <rect class="film" x="645" y="94" width="15" height="15"/>
+  <rect class="film" x="660" y="94" width="15" height="15"/>
+  <rect class="film" x="675" y="94" width="15" height="15"/>
+  <rect class="film" x="390" y="109" width="15" height="15"/>
+  <rect class="film" x="405" y="109" width="15" height="15"/>
+  <rect class="film" x="420" y="109" width="15" height="15"/>
+  <rect class="blue" x="435" y="109" width="15" height="15"/>
+  <rect class="blue" x="450" y="109" width="15" height="15"/>
+  <rect class="blue" x="465" y="109" width="15" height="15"/>
+  <rect class="blue" x="480" y="109" width="15" height="15"/>
+  <rect class="blue" x="495" y="109" width="15" height="15"/>
+  <rect class="blue" x="510" y="109" width="15" height="15"/>
+  <rect class="film" x="525" y="109" width="15" height="15"/>
+  <rect class="blue" x="540" y="109" width="15" height="15"/>
+  <rect class="blue" x="555" y="109" width="15" height="15"/>
+  <rect class="blue" x="570" y="109" width="15" height="15"/>
+  <rect class="blue" x="585" y="109" width="15" height="15"/>
+  <rect class="blue" x="600" y="109" width="15" height="15"/>
+  <rect class="blue" x="615" y="109" width="15" height="15"/>
+  <rect class="blue" x="630" y="109" width="15" height="15"/>
+  <rect class="blue" x="645" y="109" width="15" height="15"/>
+  <rect class="film" x="660" y="109" width="15" height="15"/>
+  <rect class="film" x="675" y="109" width="15" height="15"/>
+  <rect class="film" x="390" y="124" width="15" height="15"/>
+  <rect class="film" x="405" y="124" width="15" height="15"/>
+  <rect class="film" x="420" y="124" width="15" height="15"/>
+  <rect class="blue" x="435" y="124" width="15" height="15"/>
+  <rect class="blue" x="450" y="124" width="15" height="15"/>
+  <rect class="blue" x="465" y="124" width="15" height="15"/>
+  <rect class="blue" x="480" y="124" width="15" height="15"/>
+  <rect class="blue" x="495" y="124" width="15" height="15"/>
+  <rect class="blue" x="510" y="124" width="15" height="15"/>
+  <rect class="film" x="525" y="124" width="15" height="15"/>
+  <rect class="blue" x="540" y="124" width="15" height="15"/>
+  <rect class="blue" x="555" y="124" width="15" height="15"/>
+  <rect class="blue" x="570" y="124" width="15" height="15"/>
+  <rect class="blue" x="585" y="124" width="15" height="15"/>
+  <rect class="blue" x="600" y="124" width="15" height="15"/>
+  <rect class="blue" x="615" y="124" width="15" height="15"/>
+  <rect class="blue" x="630" y="124" width="15" height="15"/>
+  <rect class="blue" x="645" y="124" width="15" height="15"/>
+  <rect class="film" x="660" y="124" width="15" height="15"/>
+  <rect class="film" x="675" y="124" width="15" height="15"/>
+  <rect class="film" x="390" y="139" width="15" height="15"/>
+  <rect class="film" x="405" y="139" width="15" height="15"/>
+  <rect class="film" x="420" y="139" width="15" height="15"/>
+  <rect class="blue" x="435" y="139" width="15" height="15"/>
+  <rect class="blue" x="450" y="139" width="15" height="15"/>
+  <rect class="blue" x="465" y="139" width="15" height="15"/>
+  <rect class="blue" x="480" y="139" width="15" height="15"/>
+  <rect class="blue" x="495" y="139" width="15" height="15"/>
+  <rect class="film" x="510" y="139" width="15" height="15"/>
+  <rect class="film" x="525" y="139" width="15" height="15"/>
+  <rect class="film" x="540" y="139" width="15" height="15"/>
+  <rect class="film" x="555" y="139" width="15" height="15"/>
+  <rect class="film" x="570" y="139" width="15" height="15"/>
+  <rect class="film" x="585" y="139" width="15" height="15"/>
+  <rect class="film" x="600" y="139" width="15" height="15"/>
+  <rect class="film" x="615" y="139" width="15" height="15"/>
+  <rect class="film" x="630" y="139" width="15" height="15"/>
+  <rect class="film" x="645" y="139" width="15" height="15"/>
+  <rect class="film" x="660" y="139" width="15" height="15"/>
+  <rect class="film" x="675" y="139" width="15" height="15"/>
+  <rect class="film" x="390" y="154" width="15" height="15"/>
+  <rect class="film" x="405" y="154" width="15" height="15"/>
+  <rect class="blue" x="420" y="154" width="15" height="15"/>
+  <rect class="blue" x="435" y="154" width="15" height="15"/>
+  <rect class="film" x="450" y="154" width="15" height="15"/>
+  <rect class="film" x="465" y="154" width="15" height="15"/>
+  <rect class="film" x="480" y="154" width="15" height="15"/>
+  <rect class="film" x="495" y="154" width="15" height="15"/>
+  <rect class="blue" x="510" y="154" width="15" height="15"/>
+  <rect class="film" x="525" y="154" width="15" height="15"/>
+  <rect class="film" x="540" y="154" width="15" height="15"/>
+  <rect class="film" x="555" y="154" width="15" height="15"/>
+  <rect class="film" x="570" y="154" width="15" height="15"/>
+  <rect class="film" x="585" y="154" width="15" height="15"/>
+  <rect class="film" x="600" y="154" width="15" height="15"/>
+  <rect class="film" x="615" y="154" width="15" height="15"/>
+  <rect class="film" x="630" y="154" width="15" height="15"/>
+  <rect class="film" x="645" y="154" width="15" height="15"/>
+  <rect class="film" x="660" y="154" width="15" height="15"/>
+  <rect class="film" x="675" y="154" width="15" height="15"/>
+  <rect class="film" x="390" y="169" width="15" height="15"/>
+  <rect class="film" x="405" y="169" width="15" height="15"/>
+  <rect class="film" x="420" y="169" width="15" height="15"/>
+  <rect class="film" x="435" y="169" width="15" height="15"/>
+  <rect class="film" x="450" y="169" width="15" height="15"/>
+  <rect class="film" x="465" y="169" width="15" height="15"/>
+  <rect class="film" x="480" y="169" width="15" height="15"/>
+  <rect class="film" x="495" y="169" width="15" height="15"/>
+  <rect class="film" x="510" y="169" width="15" height="15"/>
+  <rect class="film" x="525" y="169" width="15" height="15"/>
+  <rect class="film" x="540" y="169" width="15" height="15"/>
+  <rect class="film" x="555" y="169" width="15" height="15"/>
+  <rect class="film" x="570" y="169" width="15" height="15"/>
+  <rect class="film" x="585" y="169" width="15" height="15"/>
+  <rect class="film" x="600" y="169" width="15" height="15"/>
+  <rect class="film" x="615" y="169" width="15" height="15"/>
+  <rect class="film" x="630" y="169" width="15" height="15"/>
+  <rect class="film" x="645" y="169" width="15" height="15"/>
+  <rect class="film" x="660" y="169" width="15" height="15"/>
+  <rect class="film" x="675" y="169" width="15" height="15"/>
+  <rect class="film" x="390" y="184" width="15" height="15"/>
+  <rect class="film" x="405" y="184" width="15" height="15"/>
+  <rect class="film" x="420" y="184" width="15" height="15"/>
+  <rect class="film" x="435" y="184" width="15" height="15"/>
+  <rect class="film" x="450" y="184" width="15" height="15"/>
+  <rect class="film" x="465" y="184" width="15" height="15"/>
+  <rect class="film" x="480" y="184" width="15" height="15"/>
+  <rect class="film" x="495" y="184" width="15" height="15"/>
+  <rect class="film" x="510" y="184" width="15" height="15"/>
+  <rect class="film" x="525" y="184" width="15" height="15"/>
+  <rect class="film" x="540" y="184" width="15" height="15"/>
+  <rect class="film" x="555" y="184" width="15" height="15"/>
+  <rect class="film" x="570" y="184" width="15" height="15"/>
+  <rect class="film" x="585" y="184" width="15" height="15"/>
+  <rect class="film" x="600" y="184" width="15" height="15"/>
+  <rect class="film" x="615" y="184" width="15" height="15"/>
+  <rect class="film" x="630" y="184" width="15" height="15"/>
+  <rect class="film" x="645" y="184" width="15" height="15"/>
+  <rect class="film" x="660" y="184" width="15" height="15"/>
+  <rect class="film" x="675" y="184" width="15" height="15"/>
+  <rect class="keep" x="10" y="216" width="14" height="14"/>
+  <text class="s" x="30" y="227">lõi (core)</text>
+  <rect class="thick" x="10" y="240" width="14" height="14"/>
+  <text class="s" x="30" y="251">nét dày quanh lõi, còn sau khi mài</text>
+  <rect class="thin" x="10" y="264" width="14" height="14"/>
+  <text class="s" x="30" y="275">thin ink: được trả lại nguyên vẹn</text>
+  <rect class="rim" x="10" y="288" width="14" height="14"/>
+  <text class="s" x="30" y="299">vành nét dày bị mài: không trả lại</text>
+</svg>
+<figcaption>Cùng pad và đường mạch sau khi khôi phục. Trái: InkAlways tô theo nguồn: lõi trắng, nét dày quanh lõi xám, thin ink được trả lại xanh lá (phần mảnh của đường mạch và các góc pad); vành vàng của nét dày không được trả lại, InkAlways ở đó là 0. Phải: cùng InkAlways như chương trình dùng, chỉ có mực phải có (xanh dương) và không (tối).</figcaption>
+</figure>
+<div class="code"><div class="code-bar">python · golden.py · thin_parts()</div><pre><code>distance = cv2.distanceTransform(certain, cv2.DIST_L2, 3)
+core = np.where(distance &gt; THIN_CORE + 0.5, 255, 0).astype(np.uint8)
+thick = cv2.dilate(core, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5)))
+thin = cv2.subtract(certain, thick)                      # certain ink with no core nearby
+eroded = cv2.erode(certain, cv2.getStructuringElement(cv2.MORPH_CROSS, (3, 3)))
+ink_always = cv2.bitwise_or(eroded, thin)</code></pre></div>
+<figure class="diagram"><a href="img/thin_parts_zoom.png"><img src="img/thin_parts_zoom.png" alt="core, thick ink, eroded rim and thin ink"></a><figcaption>Check map của nhãn "Normal" trên LG tấm 1 + 2, phóng 4 lần. Trắng là lõi (core) của nét dày, xám là phần còn lại của nét dày; cả hai nằm trong InkAlways. Vàng là vành ngoài 1 px bị mài đi, không nằm trong InkAlways. Xanh lá là nét mảnh (InkThin): không có lõi nên không bị mài, giữ nguyên. Cam là mực chỉ có ở một tấm: mép lệch giữa hai tấm và vài hạt bụi: có hay không mực đều được. Chữ "Normal" nét dày nên có trắng, xám, viền vàng rồi viền cam; xanh lá chỉ có ở vài nét mảnh của dòng chữ Thái bên dưới.</figcaption></figure>
+<figure class="diagram"><div class="figrow"><div><a href="img/ink_always_zoom.png"><img src="img/ink_always_zoom.png" alt="InkAlways of the Normal label as a plain mask"></a><div class="lbl">InkAlways</div></div><div><a href="img/ink_ever_zoom.png"><img src="img/ink_ever_zoom.png" alt="InkEver of the Normal label as a plain mask"></a><div class="lbl">InkEver</div></div><div><a href="img/ink_thin_zoom.png"><img src="img/ink_thin_zoom.png" alt="InkThin of the Normal label as a plain mask"></a><div class="lbl">InkThin</div></div></div><figcaption>Ba bản đồ của nhãn "Normal", ảnh cuối, cùng chỗ: xanh dương là có trong bản đồ. InkAlways: mực phải có; vành vàng ở hình trên không còn. InkEver: mực được phép có; dày hơn, gồm cả mép lệch giữa hai tấm và vài hạt bụi. InkThin: chỉ vài nét mảnh của dòng chữ Thái.</figcaption></figure>
+<p>Trên LG tấm 1 + 2, sau khi khôi phục, phần certain ink thật sự bị bỏ là 54 356 px trong 313 540 px, khoảng 17 %; InkAlways còn 259 184 px.</p>
+
+<h2 id="inkthin">Vì sao tách theo nét, không theo pixel</h2>
+<p>Mép của nét nào cũng mỏng: ở nét dày 10 px, pixel ngoài cùng vẫn chỉ cách film 1 px. Nếu xét <strong>từng pixel</strong> ("gần mép là mảnh"), thì mép của <em>mọi</em> nét đều thành thin ink. Bước khôi phục khi đó trả lại đúng phần vừa mài: không pixel nào còn bị mài, và mép không ổn định lại thành chỗ phải có mực.</p>
+<p>Xét theo <strong>cả nét</strong> thì một nét chỉ là mảnh khi nó <strong>không có lõi</strong>. Nét dày có lõi nên mép của nó vẫn bị mài; chỉ nét mảnh thật mới được giữ nguyên.</p>
+<p>Trên LG tấm 1 + 2: xét từng pixel thì 95 422 px là thin và không pixel nào bị mài; xét theo nét thì 27 296 px là thin và 54 356 px bị mài.</p>
+
+<h2 id="chay">Chạy bài này</h2>
+<p>Trong tab Teach, sau <a href="vision_lab.html#cach-chay">Bước 3 của Cách chạy</a> (đã dạy LG tấm 1 + 2): <strong>Merged ink</strong>, stage <strong>1 · Maps</strong>, view <strong>Check map</strong>, <strong>InkAlways</strong>, <strong>InkEver</strong>, <strong>InkThin</strong> (ba bản đồ, xanh dương), <strong>Thick / thin</strong> (dày hay mỏng) và <strong>Erosion</strong> (mài bớt). Bên phải ghi certain, InkAlways, InkEver, InkThin, core và vành bị mài (<code>rim</code>), đúng các số "theo nét" ở mục trên. Số "theo pixel": đặt <code>LEGACY_THIN = True</code> trong <code>Lab/src/backend/lab/golden.py</code>, bấm <strong>Restart backend</strong> rồi <strong>Teach</strong>.</p>
+<div class="code"><div class="code-bar">bash</div><pre><code>.venv/Scripts/python tools/ctl.py do film all
+.venv/Scripts/python tools/ctl.py stage 1 --wait
+.venv/Scripts/python tools/ctl.py click view.certainty --wait
+.venv/Scripts/python tools/ctl.py click view.thin --wait</code></pre></div>
+<h2 id="code">Code</h2>
+<div class="table-wrap"><table><thead><tr><th>Đọc</th><th>Để thấy</th></tr></thead><tbody><tr><td class="nowrap"><a href="../../Lab/src/backend/lab/golden.py"><code>golden.py</code></a> · <code>thin_parts(), _rebuild_masks()</code></td><td>Core, thick, thin, InkAlways, InkEver; <code>ALWAYS_LEVEL</code>, <code>NEVER_LEVEL</code>, <code>THIN_CORE</code>, <code>LEGACY_THIN</code></td></tr><tr><td class="nowrap"><a href="../../Lab/src/backend/lab/draw.py"><code>draw.py</code></a> · <code>certainty()</code></td><td>Check map</td></tr><tr><td class="nowrap"><a href="../../Lab/src/backend/lab/session.py"><code>session.py</code></a> · <code>thin_picture()</code></td><td>Hình thick / thin ink</td></tr><tr><td class="nowrap"><a href="../../Lab/src/backend/lab/inspector.py"><code>inspector.py</code></a> · <code>_inspect_region()</code></td><td>Ba bản đồ được dùng thế nào lúc Inspect</td></tr></tbody></table></div>
+<h2 id="tu-kiem-tra">Tự kiểm tra</h2>
+<details class="quiz"><summary>Đặt LEGACY_THIN = True trong golden.py (xét thin theo từng pixel) rồi chạy lại bài. Check map khác gì?</summary><p>Vành vàng quanh chữ biến mất, thay bằng xanh lá: mép mọi nét bị tính là thin ink, InkAlways không còn bị mài. Trên LG 1 + 2: InkThin 95 422 px thay vì 27 296.</p></details>
+<details class="quiz"><summary>Một nét 4 px rộng có bị mài không?</summary><p>Không. Tâm một nét rộng 4 px cách film tối đa 1.91 (distance transform 3 × 3), chưa vượt 2.0, nên nét không có core: là nét mảnh, giữ nguyên. Từ 5 px (tối đa 2.87) nét mới có core và bị mài vành. Trên tấm LG, chữ Anh của các nhãn đủ dày nên có core trắng và vành vàng; vài nét mảnh của chữ Thái thì giữ nguyên.</p></details>
+<details class="quiz"><summary>Với 2 tấm và hai ngưỡng mặc định, một pixel có InkProb 128. Nó thuộc bản đồ nào?</summary><p>InkEver (≥ 6), không phải InkAlways (lack 255 − 128 = 127, quá 10): mực được phép có ở đó, nhưng không bắt buộc. Thiếu mực ở pixel đó không bị báo.</p></details>
+<details class="quiz"><summary>Vì sao InkEver dùng cho mực thừa còn InkAlways dùng cho mực thiếu, mà không dùng một bản đồ cho cả hai?</summary><p>Một pixel các tấm không thống nhất (mép nét, bụi một tấm) thì có mực hay không đều phải được chấp nhận. Mực thừa so với chỗ <em>được phép</em> (rộng nhất), mực thiếu so với chỗ <em>phải có</em> (hẹp nhất): pixel không chắc rơi vào giữa, không bị báo lỗi theo chiều nào.</p></details>
+
+<nav class="pager" aria-label="Pages"></nav>
+<footer>HUMAN FILM VISION NOTES · Vision Lab · Phần 1 · Teach · Teach 4 · Teach 4.2</footer>
+</main>
+</div>
+<script src="../assets/site.js"></script>
+<script src="../assets/noir.js"></script>
+</body>
+</html>

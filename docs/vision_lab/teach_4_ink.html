@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teach 4: Gộp mực · HUMAN FILM VISION NOTES</title>
+<link rel="stylesheet" href="../assets/noir.css">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-root="../" data-page="vision_lab/teach_4_ink.html">
+<header class="top">
+  <div class="top-inner">
+    <div class="crumbs"><a href="../index.html">HUMAN FILM VISION NOTES</a><span class="sep">/</span><a href="vision_lab.html">Vision Lab</a><span class="sep">/</span><a href="teach.html">Phần 1 · Teach</a><span class="sep">/</span>Teach 4</div>
+    <h1>Teach 4: Gộp mực</h1>
+    <p class="summary">Mỗi tấm tốt dạy thêm được căn rồi <strong>cộng ink mask</strong> vào; tỉ lệ số tấm có mực ở mỗi pixel (InkProb) tách ra ba bản đồ. Hai bài con: InkProb, và ba bản đồ.</p>
+    <div class="facts">
+      <span class="fact done"><b>Status</b> done</span>
+      <span class="fact"><b>Tags</b> InkProb, InkAlways, InkEver, InkThin</span>
+      <span class="fact"><b>Updated</b> 2026-11-04</span>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+<aside class="side"></aside>
+<main>
+<h2 id="vi-sao" class="card-head">Vì sao dạy nhiều tấm</h2>
+<p>Golden là tấm đầu, giữ nguyên (<a href="teach_1_golden.html">Teach 1</a>). Một tấm thì không biết pixel nào là bản in thật, pixel nào là bụi hay mép nét lệch nửa pixel: mọi pixel mực của tấm đầu đều thành "phải có mực". Mỗi tấm tốt dạy thêm được căn về golden (<a href="teach_3_align.html">Teach 3</a>) rồi góp <strong>ink mask</strong> của nó; từ đó model biết pixel nào <em>mọi</em> tấm đều có mực, pixel nào chỉ <em>vài</em> tấm có.</p>
+
+<h2 id="cac-buoc">Các bước</h2>
+<figure class="diagram">
+<svg id="svg-lab-teach" viewBox="0 0 760 222" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Teaching more films: from ink masks to three maps">
+  <style>#svg-lab-teach .box{fill:#121212;stroke:#3a3a3a;stroke-width:1}#svg-lab-teach .hi{fill:#f0f0f0;stroke:#f0f0f0}#svg-lab-teach .dash{fill:none;stroke:#585858;stroke-width:1.2;stroke-dasharray:4 3}#svg-lab-teach .t{fill:#fff;font:600 12.5px 'Google Sans',sans-serif}#svg-lab-teach .tk{fill:#000;font:700 12.5px 'Google Sans',sans-serif}#svg-lab-teach .s{fill:#858585;font:400 11px 'Google Sans',sans-serif}#svg-lab-teach .sk{fill:#3a3a3a;font:400 11px 'Google Sans',sans-serif}#svg-lab-teach .lane{fill:#a6a6a6;font:700 11px 'Google Sans',sans-serif;letter-spacing:.14em}#svg-lab-teach .ln{stroke:#a6a6a6;stroke-width:1.2;fill:none}</style>
+  <defs><marker id="svg-lab-teach-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a6a6a6"/></marker></defs>
+  <rect class="box" x="20" y="20" width="120" height="44"/><text class="t" x="80.0" y="46.5" text-anchor="middle">Films 2, 3</text>
+  <path class="ln" d="M140 42 L158 42" marker-end="url(#svg-lab-teach-arrow)"/>
+  <rect class="box" x="160" y="20" width="150" height="44"/><text class="t" x="235.0" y="39" text-anchor="middle">align()</text><text class="s" x="235.0" y="55" text-anchor="middle">anchors + affine</text>
+  <path class="ln" d="M310 42 L328 42" marker-end="url(#svg-lab-teach-arrow)"/>
+  <rect class="box" x="330" y="20" width="150" height="44"/><text class="t" x="405.0" y="39" text-anchor="middle">warp_to_golden()</text><text class="s" x="405.0" y="55" text-anchor="middle">golden pixels</text>
+  <path class="ln" d="M480 42 L498 42" marker-end="url(#svg-lab-teach-arrow)"/>
+  <rect class="box" x="500" y="20" width="240" height="44"/><text class="t" x="620.0" y="39" text-anchor="middle">mask()</text><text class="s" x="620.0" y="55" text-anchor="middle">the golden's own threshold and polarity</text>
+  <path class="ln" d="M620 64 L620 84" marker-end="url(#svg-lab-teach-arrow)"/>
+  <rect class="box" x="500" y="86" width="240" height="44"/><text class="t" x="620.0" y="105" text-anchor="middle">sum += mask</text><text class="s" x="620.0" y="121" text-anchor="middle">running sum over the taught films</text>
+  <path class="ln" d="M500 108 L432 108" marker-end="url(#svg-lab-teach-arrow)"/>
+  <rect class="box hi" x="250" y="86" width="180" height="44"/><text class="tk" x="340.0" y="105" text-anchor="middle">InkProb</text><text class="sk" x="340.0" y="121" text-anchor="middle">sum × 255 / films</text>
+  <path class="ln" d="M340 130 L340 150 L130 150 L130 168" marker-end="url(#svg-lab-teach-arrow)"/>
+  <path class="ln" d="M340 130 L340 150 L380 150 L380 168" marker-end="url(#svg-lab-teach-arrow)"/>
+  <path class="ln" d="M340 150 L630 150 L630 168" marker-end="url(#svg-lab-teach-arrow)"/>
+  <rect class="box" x="20" y="170" width="220" height="44"/><text class="t" x="130.0" y="189" text-anchor="middle">InkEver</text><text class="s" x="130.0" y="205" text-anchor="middle">InkProb ≥ 6: ink allowed</text>
+  <rect class="box" x="270" y="170" width="220" height="44"/><text class="t" x="380.0" y="189" text-anchor="middle">InkAlways</text><text class="s" x="380.0" y="205" text-anchor="middle">lack ≤ 10, eroded 1 px: ink required</text>
+  <rect class="box" x="520" y="170" width="220" height="44"/><text class="t" x="630.0" y="189" text-anchor="middle">InkThin</text><text class="s" x="630.0" y="205" text-anchor="middle">no core nearby: kept whole</text>
+</svg>
+<figcaption>Tấm 2, 3 được căn và vẽ về tọa độ golden, rồi chỉ <strong>ink mask</strong> của chúng được cộng vào. InkProb = tỉ lệ số tấm có mực tại mỗi pixel; ba bản đồ được cắt ra từ đó.</figcaption>
+</figure>
+
+<h2 id="cac-bai">Các bài con</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Bài</th><th>Trả lời câu hỏi</th></tr></thead>
+<tbody>
+<tr><td class="nowrap"><a href="teach_4_1_inkprob.html">Teach 4.1 · InkProb</a></td><td>Vì sao cộng ink mask mà không trung bình ảnh xám; InkProb có những mức nào; mỗi tấm thêm vào làm đổi gì; dạy nhầm một tấm in mờ thì sao</td></tr>
+<tr><td class="nowrap"><a href="teach_4_2_maps.html">Teach 4.2 · Ba bản đồ</a></td><td>InkEver, InkAlways, InkThin cắt từ InkProb thế nào và dùng ở bước Inspect nào; nét dày và nét mảnh tách ra sao, mài bớt mép nét dày, khôi phục nét mảnh, vì sao tách theo nét</td></tr>
+</tbody></table></div>
+
+<div class="callout danger"><div class="label">Chỉ dạy tấm in tốt</div><p>InkAlways đòi mực có ở <strong>mọi</strong> tấm đã dạy. Dạy cả một tấm in nhạt thì phần "phải có mực" mất gần hết: trên tấm LG, certain ink 313 540 → 94 526 px khi thêm tấm 3 (<a href="teach_4_1_inkprob.html#tam-in-mo">Teach 4.1</a>).</p></div>
+
+<nav class="pager" aria-label="Pages"></nav>
+<footer>HUMAN FILM VISION NOTES · Vision Lab · Phần 1 · Teach · Teach 4</footer>
+</main>
+</div>
+<script src="../assets/site.js"></script>
+<script src="../assets/noir.js"></script>
+</body>
+</html>

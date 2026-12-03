@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HUMAN FILM VISION NOTES</title>
+<link rel="stylesheet" href="assets/noir.css">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body data-root="" data-page="index.html">
+<header class="top">
+  <div class="top-inner">
+    <div class="crumbs">HUMAN FILM VISION NOTES</div>
+    <h1>HUMAN FILM VISION NOTES</h1>
+    <p class="summary">Ghi chú về chương trình <strong>Film Vision</strong>: phần cứng và SDK camera, camera line-scan, máy servo di chuyển camera, phương pháp kiểm tra, và hai chương trình lab (LabTeach, LabInspect) chạy từng bước trên ảnh LG thật.</p>
+    <div class="facts">
+      <span class="fact done"><b>Status</b> done</span>
+      <span class="fact"><b>Tags</b> line-scan, Hikrobot MVS, OpenCV, AOI</span>
+      <span class="fact"><b>Updated</b> 2026-11-04</span>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+<aside class="side"></aside>
+<main>
+<h2 id="tom-tat" class="card-head">Tóm tắt nhanh</h2>
+<p>Film in chạy trên băng tải qua một <strong>camera line-scan</strong> Hikrobot. Mỗi xung encoder chụp một dòng, các dòng ghép lại thành ảnh. Ảnh được <strong>so với ảnh mẫu (golden)</strong> đã dạy trước. Chỗ nào khác mẫu quá mức cho phép thì báo lỗi: đứt mạch, chập mạch, thiếu mực, mực thừa, in sai, in mờ. Phép so là xử lý ảnh cổ điển bằng OpenCV; một model học sâu chỉ là một lựa chọn để so các vùng với nhau lúc dạy (<a href="vision_lab/teach_2_2_3_dino.html">Teach 2.2.3</a>).</p>
+
+
+<h2 id="bat-dau">Bắt đầu</h2>
+<div class="pair">
+  <div class="card"><h4><a href="hardware/hardware.html">Phần cứng</a></h4>
+    <p><em>Camera line-scan, SDK và máy servo.</em> Film chạy qua camera thế nào, máy servo di chuyển camera ra sao, và cần cài gì trên PC.</p></div>
+  <div class="card"><h4><a href="vision_lab/vision_lab.html">Vision Lab</a></h4>
+    <p><em>Kiểm tra cái gì, bằng cách nào, và chạy thuật toán bằng Python trên ảnh LG.</em> Các loại lỗi, quy trình, sơ đồ kiểm tra, cách chạy, và <a href="vision_lab/vision_lab.html#cac-bai">lộ trình học</a>: Phần 1 Teach, rồi Phần 2 Inspect.</p></div>
+</div>
+<h2 id="cac-trang">Các trang</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Trang</th><th>Một câu</th></tr></thead>
+<tbody>
+<tr><td class="nowrap"><strong><a href="hardware/hardware.html">Phần cứng</a></strong></td><td>Camera, encoder, sensor quang, băng tải, PC</td></tr>
+<tr><td class="nowrap"><strong><a href="hardware/camera.html">Camera</a></strong></td><td>Camera line-scan Hikrobot: SDK, mạng GigE, chụp line-scan, trigger, tỉ lệ ảnh và ánh sáng, ngõ vào I/O</td></tr>
+<tr><td class="nowrap"><strong><a href="hardware/servo.html">Máy servo</a></strong></td><td>Máy 4 trục di chuyển camera: card EtherCAT PCI-1203, driver SV630N, motor MS1, I/O, nguồn, phần mềm, chương trình ServoPci1203</td></tr>
+<tr><td class="nowrap"><strong><a href="vision_lab/vision_lab.html">Vision Lab</a></strong></td><td>Các loại lỗi, quy trình, sơ đồ kiểm tra; bản Python vẽ ra từng bước: cài đặt, chạy, đọc báo cáo</td></tr>
+<tr><td class="nowrap"><strong><a href="vision_lab/vision_lab.html#cac-bai">Lộ trình lab</a></strong></td><td>Teach (4 bài) → Inspect (4 bài)</td></tr>
+<tr><td class="nowrap"><strong><a href="vision_lab/teach.html">Phần 1 · Teach</a></strong></td><td>Golden, dạy nhiều tấm, chia vùng, gộp mực</td></tr>
+<tr><td class="nowrap"><strong><a href="vision_lab/teach_3_align.html">Teach 3 · Căn chỉnh</a></strong></td><td>Anchor, ZNCC, coarse pass, fine pass, fit affine; dùng chung cho dạy và kiểm tra</td></tr>
+<tr><td class="nowrap"><strong><a href="vision_lab/inspect.html">Phần 2 · Inspect</a></strong></td><td>So sánh có tolerance, Open / Short / Missing / Void / Spot, PASS / FAIL</td></tr></tbody>
+</table></div>
+
+<nav class="pager" aria-label="Pages"></nav>
+<footer>HUMAN FILM VISION NOTES</footer>
+</main>
+</div>
+<script src="assets/site.js"></script>
+<script src="assets/noir.js"></script>
+</body>
+</html>

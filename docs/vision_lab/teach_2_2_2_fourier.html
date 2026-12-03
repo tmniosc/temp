@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teach 2.2.2: Fourier descriptor · HUMAN FILM VISION NOTES</title>
+<link rel="stylesheet" href="../assets/noir.css">
+<link rel="stylesheet" href="../assets/katex/katex.min.css">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-root="../" data-page="vision_lab/teach_2_2_2_fourier.html">
+<header class="top">
+  <div class="top-inner">
+    <div class="crumbs"><a href="../index.html">HUMAN FILM VISION NOTES</a><span class="sep">/</span><a href="vision_lab.html">Vision Lab</a><span class="sep">/</span><a href="teach.html">Phần 1 · Teach</a><span class="sep">/</span><a href="teach_2_regions.html">Teach 2</a><span class="sep">/</span><a href="teach_2_2_compare.html">Teach 2.2</a><span class="sep">/</span>Teach 2.2.2</div>
+    <h1>Teach 2.2.2: Fourier descriptor</h1>
+    <p class="summary">Mỗi vật là <strong>phổ Fourier của viền ngoài</strong>, đã bỏ cỡ, góc xoay và điểm bắt đầu. Dùng <strong>riêng</strong>, thay cho 12 feature: không có trọng số nào phải chỉnh. Không thấy lỗ, và một chữ nhiều mảnh chỉ được đọc qua mảnh lớn nhất.</p>
+    <div class="facts">
+      <span class="fact done"><b>Status</b> done</span>
+      <span class="fact"><b>Tags</b> Fourier descriptor, contour, FFT</span>
+      <span class="fact"><b>Updated</b> 2026-11-04</span>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+<aside class="side"></aside>
+<main>
+<h2 id="cach-tinh" class="card-head">Cách tính</h2>
+<ol>
+  <li><strong>Viền ngoài</strong> của mảnh lớn nhất trong vật (<code>cv2.findContours</code>, <code>RETR_EXTERNAL</code>), đọc thành số phức \(z = x + iy\).</li>
+  <li><strong>Lấy mẫu lại P điểm cách đều theo chiều dài viền</strong> (mặc định P = 128). Chuỗi pixel có bước 1 và √2; không lấy mẫu lại thì góc chéo bị đếm thưa hơn cạnh thẳng.</li>
+  <li><strong>Cùng một chiều đi</strong> cho mọi vật: theo signed area, đảo chuỗi nếu đi ngược chiều kim đồng hồ.</li>
+  <li><strong>FFT</strong>, chia P:</li>
+</ol>
+<div class="math">$$c_k \;=\; \frac{1}{P}\sum_{n=0}^{P-1} z_n\, e^{-2\pi i\, k n / P}$$</div>
+<p>Vector của vật là <strong>độ lớn chia |c<sub>1</sub>|</strong> của H bậc mỗi phía (mặc định H = 8, tức 16 số):</p>
+<div class="math">$$\left(\frac{|c_{2}|}{|c_1|}, \dots, \frac{|c_{H+1}|}{|c_1|},\; \frac{|c_{-1}|}{|c_1|}, \dots, \frac{|c_{-H}|}{|c_1|}\right)$$</div>
+<p>Khoảng cách giữa hai vật là Euclidean distance giữa hai vector đó, để nguyên (không z-score), rồi agglomerative clustering như <a href="teach_2_2_1_features.html#cat-cay">Teach 2.2.1</a>.</p>
+
+<h2 id="pho-hinh-vuong">Phổ của một hình vuông</h2>
+<p>Dời chỗ, phóng to, xoay, đổi điểm bắt đầu viền, soi gương: vector không đổi (vì sao: <a href="#faq-fd-bat-bien">Câu hỏi thường gặp</a>). Một đa giác đều n cạnh dồn năng lượng ở các bậc \(k = 1 \pm n, 1 \pm 2n, \dots\). Một hình vuông đo được: \(|c_{-3}| = 0.109\), \(|c_{5}| = 0.041\), \(|c_{-7}| = 0.019\), \(|c_{9}| = 0.013\) (chia |c<sub>1</sub>|), các bậc khác dưới 0.002.</p>
+
+<h2 id="dung-rieng">Dùng riêng</h2>
+<p>Fourier descriptor được dùng <strong>riêng</strong>, thay cho 12 feature chứ không thêm vào vector của chúng, và không có trọng số nào phải chỉnh: cỡ và góc xoay đã bị bỏ ngay trong cách tính (vì sao không ghép: <a href="teach_2_2_compare.html#faq-khong-ghep">Câu hỏi thường gặp</a>).</p>
+
+<h2 id="ket-qua">Kết quả trên LG tấm 1</h2>
+<p>Cùng 37 vật, cắt 10 nhóm: 16 trace về chung một nhóm, nhưng <strong>chữ rời ra</strong>: 5 vật chữ đứng một mình, trong khi 12 feature gom cả 7 vật chữ vào một nhóm. Một từ không có một viền chung; mảnh lớn nhất của nó gần như ngẫu nhiên (một chữ cái, một dấu Thái).</p>
+
+<h2 id="tren-manh">Trên mảnh, để so vùng</h2>
+<p>Dùng thay DINOv2 trong cách so hai vùng qua các mảnh (<a href="teach_2_2_compare.html#cach-lam">Teach 2.2</a>): mỗi mảnh là descriptor H = 8 của viền ngoài (viền lấy lại 128 điểm), hai mảnh giống nhau bằng</p>
+<div class="math">$$s(p, q) \;=\; \exp\!\left(-\frac{\lVert f_p - f_q \rVert^2}{2\sigma^2}\right), \qquad \sigma = 0.4$$</div>
+<p>để đứng chỗ của cosine; phần còn lại (ngưỡng cỡ 2 ×, trọng số ink, chiều thấp hơn, average linkage) giữ nguyên. Không cần xoay ảnh nhiều góc rồi lấy trung bình: descriptor đã không đổi khi xoay. Vùng như Teach 2.2 (Graph α, mọi mảnh):</p>
+<div class="table-wrap"><table>
+<thead><tr><th></th><th class="num">DINOv2-small</th><th class="num">Fourier</th></tr></thead>
+<tbody>
+<tr><td>Thời gian, ảnh cắt LG (139 mảnh)</td><td class="num">7.5 s</td><td class="num">0.03 s</td></tr>
+<tr><td>Ảnh cắt LG: 7 nhãn với nhau</td><td class="num">0.53 – 0.96</td><td class="num">0.45 – 0.92</td></tr>
+<tr><td>Ảnh cắt LG: LG với nút nguồn</td><td class="num">0.59</td><td class="num">0.70</td></tr>
+<tr><td>Ảnh cắt LG: LG / nút nguồn với nhãn, cao nhất</td><td class="num">0.42</td><td class="num">0.46</td></tr>
+<tr><td>Ảnh cắt LG: nhóm ở 0.5</td><td>7 nhãn; LG + nút nguồn; 2 hạt bụi</td><td>6 nhãn ("Program" có khung đứng riêng, vào nhóm ở 0.4); LG + nút nguồn; 2 hạt bụi riêng</td></tr>
+</tbody></table></div>
+<p>Nhanh hơn vài trăm lần, kết quả gần DINOv2. Cái nó mất là phần trong của mảnh: "Program" nằm trong khung chữ nhật có viền khác hẳn các chữ, nên chỉ vào nhóm nhãn khi hạ ngưỡng xuống 0.4.</p>
+
+<h2 id="khi-nao">Khi nào hợp, khi nào không</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Hợp</th><th>Không hợp</th></tr></thead>
+<tbody>
+<tr><td>vật một mảnh, phân biệt bằng viền: icon, pad, ký hiệu, hình học; tìm <strong>bản sao</strong> (các vật giống hệt)</td><td>vật nhiều mảnh (chữ, mạch song song); vật khác nhau ở <strong>lỗ</strong> (vòng và đĩa, lưới và khối đặc); vật rất nhỏ (viền vài chục pixel, bậc cao chỉ còn nhiễu)</td></tr>
+</tbody></table></div>
+<h2 id="tu-kiem-tra">Tự kiểm tra</h2>
+<details class="quiz"><summary>Vì sao chia cho |c<sub>1</sub>| mà không chia cho |c<sub>0</sub>|?</summary><p>\(c_0\) là trọng tâm, nó đổi khi dời vật chứ không theo cỡ; vật đặt ở gốc tọa độ thì nó bằng 0. \(c_1\) là vòng tròn bao chính của viền, tăng đúng theo cỡ, và với viền đã đi cùng một chiều thì nó là hệ số lớn nhất.</p></details>
+<details class="quiz"><summary>Vòng tròn và đĩa đặc cùng cỡ: khoảng cách Fourier giữa chúng là bao nhiêu?</summary><p>Gần 0. Cả hai có cùng viền ngoài là một vòng tròn; lỗ ở trong không nằm trên viền ngoài. Muốn tách phải có thêm thông tin lỗ (feature holes ở Teach 2.2.1), hay một descriptor nhìn cả vật (DINOv2, Teach 2.2.3).</p></details>
+<details class="quiz"><summary>Vì sao một chữ như "TEMP" không hợp với Fourier descriptor?</summary><p>Nó có 4 mảnh rời, mỗi mảnh một viền. Descriptor chỉ lấy viền của mảnh lớn nhất, ở đây có thể là chữ M, có thể là chữ T tùy cỡ font. Hai chữ cùng loại có mảnh lớn nhất khác nhau, nên rơi vào hai nhóm: trên LG, 5 vật chữ đứng một mình.</p></details>
+
+<h2 id="cau-hoi">Câu hỏi thường gặp</h2>
+<h3 id="faq-fd-bat-bien">Vì sao Fourier descriptor không đổi theo cỡ, góc xoay, điểm bắt đầu?</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Đổi</th><th>Phổ đổi thế nào</th><th>Bỏ đi bằng</th></tr></thead>
+<tbody>
+<tr><td>dời chỗ</td><td>chỉ \(c_0\) đổi (trọng tâm)</td><td>không dùng \(c_0\)</td></tr>
+<tr><td>phóng to s lần</td><td>mọi \(c_k\) nhân s</td><td>chia cho \(|c_1|\)</td></tr>
+<tr><td>xoay góc θ</td><td>mọi \(c_k\) nhân \(e^{i\theta}\)</td><td>lấy độ lớn</td></tr>
+<tr><td>bắt đầu viền ở điểm khác</td><td>\(c_k\) nhân \(e^{i k \varphi}\)</td><td>lấy độ lớn</td></tr>
+<tr><td>soi gương</td><td>\(|c_k|\) và \(|c_{-k}|\) đổi chỗ, sau khi đảo chiều đi: giữ nguyên</td><td>bước 3</td></tr>
+</tbody></table></div>
+<p>\(c_1\) là vòng tròn mà mọi đường cong kín đều bắt đầu từ đó; các bậc khác là phần lệch khỏi vòng tròn. Chia cho \(|c_1|\) chứ không \(|c_0|\) vì \(c_0\) là trọng tâm, đổi theo chỗ đặt vật chứ không theo cỡ.</p>
+
+<nav class="pager" aria-label="Pages"></nav>
+<footer>HUMAN FILM VISION NOTES · Vision Lab · Phần 1 · Teach · Teach 2 · Teach 2.2 · Teach 2.2.2</footer>
+</main>
+</div>
+<script src="../assets/site.js"></script>
+<script src="../assets/noir.js"></script>
+<script src="../assets/katex/katex.min.js"></script>
+<script src="../assets/katex/contrib/auto-render.min.js"></script>
+<script src="../assets/math.js"></script>
+</body>
+</html>

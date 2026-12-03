@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Camera 5 · Kết nối mạng GigE · HUMAN FILM VISION NOTES</title>
+<link rel="stylesheet" href="../assets/noir.css">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-root="../" data-page="hardware/camera_5_network.html">
+<header class="top">
+  <div class="top-inner">
+    <div class="crumbs"><a href="../index.html">HUMAN FILM VISION NOTES</a><span class="sep">/</span><a href="hardware.html">Phần cứng</a><span class="sep">/</span><a href="camera.html">Camera</a><span class="sep">/</span>Camera 5</div>
+    <h1>Camera 5: Kết nối mạng GigE</h1>
+    <p class="summary">Camera nói chuyện với PC qua Ethernet (GigE Vision). Camera và card mạng của PC phải cùng subnet; tìm thấy camera chưa có nghĩa là mở được.</p>
+    <div class="facts">
+      <span class="fact"><b>Status</b> draft</span>
+      <span class="fact"><b>Tags</b> GigE Vision, IP, subnet, packet size</span>
+      <span class="fact"><b>Updated</b> 2026-11-04</span>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+<aside class="side"></aside>
+<main>
+<h2 id="camera-may">Camera trên máy</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Hạng mục</th><th>Giá trị</th></tr></thead>
+<tbody>
+<tr><td class="nowrap">Model</td><td>Hikrobot MV-CL084-B1NC, SN DB2535577, firmware V4.1.4</td></tr>
+<tr><td class="nowrap">IP camera</td><td><code>192.168.10.100</code>, mask <code>255.255.255.0</code> (IP tĩnh, đặt trong camera)</td></tr>
+<tr><td class="nowrap">Card mạng PC</td><td>IP tĩnh <code>192.168.10.10</code>, mask <code>255.255.255.0</code>, <strong>không</strong> gateway, không DNS</td></tr>
+<tr><td class="nowrap">Heartbeat</td><td>5000 ms: camera tự nhả kết nối nếu PC im lặng quá lâu</td></tr>
+</tbody></table></div>
+
+<h2 id="tim-va-mo">Tìm thấy và mở được là hai việc</h2>
+<ol>
+  <li><strong>Tìm (discovery):</strong> PC phát broadcast trên từng card mạng; camera trả lời dù đang ở subnet khác. Vì vậy danh sách vẫn hiện camera.</li>
+  <li><strong>Mở (open):</strong> PC phải gửi lệnh tới đúng IP của camera. IP đó không nằm trong subnet của card mạng thì Windows không gửi ra card đó được, nên mở thất bại.</li>
+</ol>
+<p>Ví dụ đã gặp: card mạng không có IP tĩnh nên Windows tự gán <code>169.254.86.231</code>; camera ở <code>192.168.10.100</code>. Camera được tìm thấy nhưng mở báo <code>0x80000215</code>. Đặt card mạng <code>192.168.10.10/24</code> thì kết nối ngay.</p>
+<div class="callout warn"><div class="label">Trùng subnet với Wi-Fi</div><p>Nếu Wi-Fi của PC cũng ở dải trùng với camera (ví dụ cùng <code>192.168.1.x</code>), Windows có thể gửi gói tin cho camera ra Wi-Fi. Camera nên ở một dải riêng mà chỉ card mạng nối camera dùng.</p></div>
+
+<h2 id="ma-loi">Mã lỗi hay gặp</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Mã / hiện tượng</th><th>Nghĩa là</th><th>Xử lý</th></tr></thead>
+<tbody>
+<tr><td class="nowrap">Không tìm thấy camera nào</td><td>Không có camera trả lời trên mọi card mạng</td><td>Nguồn camera, cáp, đèn link của card mạng, firewall</td></tr>
+<tr><td class="nowrap"><code>0x80000215</code></td><td>Tìm thấy nhưng không mở được: thường là khác subnet</td><td>Đặt IP card mạng cùng dải với camera</td></tr>
+<tr><td class="nowrap"><code>0x80000203</code></td><td>Access denied: camera đang bị một chương trình khác giữ</td><td>Tắt chương trình kia (MVS Client, bản chạy thử...). Chương trình bị tắt đột ngột thì camera tự nhả sau heartbeat (5 s)</td></tr>
+</tbody></table></div>
+<p>Mỗi lúc <strong>chỉ một chương trình</strong> giữ được quyền điều khiển camera.</p>
+
+<h2 id="goi-tin">Kích thước gói tin</h2>
+<p>Ảnh được chia thành gói UDP. Gói mặc định <strong>1500 byte</strong>; bật <strong>Jumbo Packet = 9014</strong> ở card mạng thì gói lớn khoảng 9000 byte, ít gói hơn, ít rớt hơn khi băng tải chạy nhanh. Khi mở camera, chương trình hỏi camera kích thước gói tốt nhất mà đường mạng cho phép và đặt theo đó.</p>
+
+<h2 id="cau-hoi">Câu hỏi thường gặp</h2>
+<h3 id="faq-gateway">Vì sao card mạng nối camera không đặt gateway?</h3>
+<p>Gateway là đường ra mạng ngoài. Card nối camera chỉ nói chuyện với camera trong cùng dải; đặt gateway ở đây có thể làm Windows đẩy cả lưu lượng Internet qua card này. Internet vẫn đi qua Wi-Fi hoặc card khác.</p>
+
+<nav class="pager" aria-label="Pages"></nav>
+<footer>HUMAN FILM VISION NOTES · Phần cứng · Camera · Camera 5</footer>
+</main>
+</div>
+<script src="../assets/site.js"></script>
+<script src="../assets/noir.js"></script>
+</body>
+</html>

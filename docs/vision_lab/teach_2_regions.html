@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teach 2: Chia vùng · HUMAN FILM VISION NOTES</title>
+<link rel="stylesheet" href="../assets/noir.css">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-root="../" data-page="vision_lab/teach_2_regions.html">
+<header class="top">
+  <div class="top-inner">
+    <div class="crumbs"><a href="../index.html">HUMAN FILM VISION NOTES</a><span class="sep">/</span><a href="vision_lab.html">Vision Lab</a><span class="sep">/</span><a href="teach.html">Phần 1 · Teach</a><span class="sep">/</span>Teach 2</div>
+    <h1>Teach 2: Chia vùng</h1>
+    <p class="summary"><strong>Gom mảnh thành vùng</strong> theo khoảng hở, <strong>so hai vùng</strong> qua hình dạng các mảnh của chúng, rồi <strong>chia nhóm</strong> các vùng giống nhau (G1, G2...). Người dạy đặt tên mỗi nhóm một lần.</p>
+    <div class="facts">
+      <span class="fact done"><b>Status</b> done</span>
+      <span class="fact"><b>Tags</b> regions, clustering</span>
+      <span class="fact"><b>Updated</b> 2026-11-04</span>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+<aside class="side"></aside>
+<main>
+<div class="callout note"><div class="label">Tên vùng</div><p>Mỗi vùng giữ nguyên một khối, mang nhóm của nó và có tên <code>G{nhóm}-{số}</code>, ví dụ G1-01 (<code>regions.py</code> · <code>build()</code>). Mỗi nhóm mang một bộ ngưỡng chấm lỗi riêng (<a href="inspect.html">Phần 2 · Inspect</a>).</p></div>
+
+<h2 id="van-de" class="card-head">Vì sao không đặt loại cố định</h2>
+<p>Một cách khác là đặt sẵn <strong>vài loại cố định</strong> (Pad, Text, Symbol, Trace) bằng quy tắc viết tay. Quy tắc như vậy sai ở nhiều chỗ: chữ dài thành Trace, chấm tròn và bụi thành Trace. Bản in thật còn nhiều thứ hơn bốn loại: pad đặc, pad grid, chấm, logo, icon, chữ to, chữ nhỏ, mã vạch, số lô thay đổi theo tấm.</p>
+
+<h2 id="y-tuong">Ý tưởng</h2>
+<p>Để máy <em>gom</em> các vùng giống nhau, người dạy <em>đặt tên</em> cho từng nhóm:</p>
+<ol>
+  <li><strong>Lấy vùng</strong>: gom các mảnh mực thành vùng (<a href="teach_2_1_merge.html">Teach 2.1</a>).</li>
+  <li><strong>So mọi cặp vùng</strong> qua hình dạng các mảnh của chúng, ra một bảng similarity (<a href="teach_2_2_compare.html">Teach 2.2</a>).</li>
+  <li><strong>Clustering</strong> trên bảng đó, không cần biết trước số loại (<a href="teach_2_3_group.html">Teach 2.3</a>). Vùng lẻ thường là bụi hoặc một vật độc nhất: người dạy xem rồi quyết định.</li>
+  <li><strong>Người dạy đặt label</strong> cho mỗi nhóm (xem dãy ảnh nhỏ của nhóm), kéo vùng sai sang nhóm khác, hoặc chọn <em>Bỏ qua</em> / <em>Bụi</em> / <em>Canh trống</em>.</li>
+  <li><strong>Về lâu dài:</strong> label của sản phẩm trước gán sẵn cho sản phẩm sau theo nhóm gần nhất; người dạy chỉ duyệt và sửa.</li>
+</ol>
+<h3 id="danh-sach-mo">Loại thành danh sách mở</h3>
+<p> Mỗi loại là một tên kèm bộ limits riêng (các ngưỡng chấm lỗi, ở <a href="inspect.html">Phần 2 · Inspect</a>), do người dạy tạo, ví dụ "Chữ nhỏ" chặt hơn "Chữ to". Cụm và label không cần một-một: hai cụm có thể cùng label, một cụm lẫn thì người dạy tách.</p>
+<div class="callout warn"><div class="label">Hai chỗ phải nghĩ kỹ</div><p><strong>"Cùng loại" khác "cùng hình".</strong> Để biết một vật là <em>chữ</em> cần stroke width, chiều cao, density mảnh; số đo hình dạng lại tách "TEMP" khỏi "PLUS". Để tìm <em>bản sao</em> (sáu chấm giống hệt) cần hình chính xác. Có thể cần hai bộ vector, hoặc gom hai tầng: loại trước, bản sao sau.</p><p><strong>Clustering không sửa được lỗi tách vật.</strong> Hàng pad nối thanh mạch đã thành một vật (mực chỉ lấp 0.16 hộp của nó) thì clustering cũng chỉ thấy một vật lạ: vẫn phải xóa rồi vẽ tay.</p></div>
+
+<h2 id="pipeline">Pipeline</h2>
+<p>Từ ink mask (<a href="teach_1_golden.html">Teach 1</a>), mỗi khối pixel mực liền nhau theo 8 hướng là một <strong>mảnh</strong>. Sau đó ba bước, mỗi bước một bài:</p>
+<figure class="diagram">
+<svg id="svg-teach2" viewBox="0 0 760 432" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Teach 2 in blocks: pieces, regions, similarity, groups, presets, cells, inspection">
+  <style>#svg-teach2 .box{fill:#121212;stroke:#3a3a3a;stroke-width:1}#svg-teach2 .hi{fill:#f0f0f0;stroke:#f0f0f0}#svg-teach2 .grp{fill:none;stroke:#3a3a3a;stroke-width:1;stroke-dasharray:5 4}#svg-teach2 .t{fill:#fff;font:600 12.5px 'Google Sans',sans-serif}#svg-teach2 .tk{fill:#000;font:700 12.5px 'Google Sans',sans-serif}#svg-teach2 .s{fill:#858585;font:400 11px 'Google Sans',sans-serif}#svg-teach2 .sk{fill:#3a3a3a;font:400 11px 'Google Sans',sans-serif}#svg-teach2 .lane{fill:#a6a6a6;font:700 11px 'Google Sans',sans-serif;letter-spacing:.12em}#svg-teach2 a:hover .lane{fill:#fff}#svg-teach2 .ln{stroke:#a6a6a6;stroke-width:1.2;fill:none}</style>
+  <defs><marker id="svg-teach2-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a6a6a6"/></marker></defs>
+
+  <!-- Teach 1: the ink. Lane labels sit top right; connectors run on the left and in the gaps between lanes -->
+  <rect class="grp" x="10" y="10" width="740" height="80"/>
+  <a href="teach_1_golden.html"><text class="lane" x="738" y="26" text-anchor="end">TEACH 1 · GOLDEN AND OTSU</text></a>
+  <rect class="box" x="24" y="34" width="160" height="44"/><text class="t" x="104" y="53" text-anchor="middle">Golden</text><text class="s" x="104" y="69" text-anchor="middle">first film, grey</text>
+  <path class="ln" d="M184 56 L208 56" marker-end="url(#svg-teach2-arrow)"/>
+  <rect class="box" x="210" y="34" width="160" height="44"/><text class="t" x="290" y="53" text-anchor="middle">Ink mask</text><text class="s" x="290" y="69" text-anchor="middle">Otsu: ink and film</text>
+  <path class="ln" d="M370 56 L394 56" marker-end="url(#svg-teach2-arrow)"/>
+  <rect class="box" x="396" y="34" width="160" height="44"/><text class="t" x="476" y="53" text-anchor="middle">Pieces</text><text class="s" x="476" y="69" text-anchor="middle">8-connected ink</text>
+
+  <!-- 2.1 -->
+  <rect class="grp" x="10" y="104" width="740" height="80"/>
+  <a href="teach_2_1_merge.html"><text class="lane" x="738" y="120" text-anchor="end">2.1 · PIECES INTO REGIONS</text></a>
+  <path class="ln" d="M476 78 L476 97 L184 97 L184 126" marker-end="url(#svg-teach2-arrow)"/>
+  <rect class="box" x="24" y="128" width="320" height="44"/><text class="t" x="184" y="147" text-anchor="middle">1 Join pieces by their gap</text><text class="s" x="184" y="163" text-anchor="middle">None · Fixed · Graph α · DBSCAN</text>
+  <path class="ln" d="M344 150 L368 150" marker-end="url(#svg-teach2-arrow)"/>
+  <rect class="box" x="370" y="128" width="250" height="44"/><text class="t" x="495" y="147" text-anchor="middle">Regions</text><text class="s" x="495" y="163" text-anchor="middle">their own ink, ≥ 30 px; by place only</text>
+
+  <!-- 2.2 -->
+  <rect class="grp" x="10" y="198" width="740" height="80"/>
+  <a href="teach_2_2_compare.html"><text class="lane" x="738" y="214" text-anchor="end">2.2 · COMPARE TWO REGIONS</text></a>
+  <path class="ln" d="M495 172 L495 191 L124 191 L124 220" marker-end="url(#svg-teach2-arrow)"/>
+  <rect class="box" x="24" y="222" width="200" height="44"/><text class="t" x="124" y="241" text-anchor="middle">2 Describe the pieces</text><text class="s" x="124" y="257" text-anchor="middle">DINOv2 · Fourier</text>
+  <path class="ln" d="M224 244 L248 244" marker-end="url(#svg-teach2-arrow)"/>
+  <rect class="box" x="250" y="222" width="270" height="44"/><text class="t" x="385" y="241" text-anchor="middle">Match pieces of two regions</text><text class="s" x="385" y="257" text-anchor="middle">sizes ≤ 2× apart, ink-weighted, lower way</text>
+  <path class="ln" d="M520 244 L544 244" marker-end="url(#svg-teach2-arrow)"/>
+  <rect class="box" x="546" y="222" width="190" height="44"/><text class="t" x="641" y="241" text-anchor="middle">Similarity table</text><text class="s" x="641" y="257" text-anchor="middle">every pair of regions, 0..1</text>
+
+  <!-- 2.3 -->
+  <rect class="grp" x="10" y="292" width="740" height="80"/>
+  <a href="teach_2_3_group.html"><text class="lane" x="738" y="308" text-anchor="end">2.3 · GROUP THE REGIONS</text></a>
+  <path class="ln" d="M641 266 L641 285 L144 285 L144 314" marker-end="url(#svg-teach2-arrow)"/>
+  <rect class="box" x="24" y="316" width="240" height="44"/><text class="t" x="144" y="335" text-anchor="middle">3 Clustering</text><text class="s" x="144" y="351" text-anchor="middle">Linkage · HDBSCAN · Affinity</text>
+  <path class="ln" d="M264 338 L288 338" marker-end="url(#svg-teach2-arrow)"/>
+  <rect class="box" x="290" y="316" width="200" height="44"/><text class="t" x="390" y="335" text-anchor="middle">Groups G1, G2…</text><text class="s" x="390" y="351" text-anchor="middle">biggest first, not named</text>
+  <path class="ln" d="M490 338 L514 338" marker-end="url(#svg-teach2-arrow)"/>
+  <rect class="box" x="516" y="316" width="220" height="44"/><text class="t" x="626" y="335" text-anchor="middle">Preset limits</text><text class="s" x="626" y="351" text-anchor="middle">picked once per group</text>
+
+  <!-- to the inspection -->
+  <path class="ln" d="M626 360 L626 384" marker-end="url(#svg-teach2-arrow)"/>
+  <rect class="box hi" x="390" y="386" width="346" height="40"/><text class="tk" x="563" y="403" text-anchor="middle">regions → inspect</text><text class="sk" x="563" y="418" text-anchor="middle">each region whole, in its group</text>
+  <text class="s" x="24" y="410">Boxes drawn by hand: in no group</text>
+</svg>
+<figcaption>Teach 2 thành khối: Teach 1 cho mực, 2.1 nối mảnh thành vùng chỉ theo vị trí, 2.2 so hai vùng chỉ theo hình dạng các mảnh, 2.3 chia nhóm; bấm label của mỗi khung để mở bài đó. Sau cùng vùng lớn được cắt ô để inspect, mỗi ô mang limits của nhóm.</figcaption>
+</figure>
+<div class="table-wrap"><table>
+<thead><tr><th>Bước</th><th>Vào</th><th>Ra</th><th>Nhìn vào</th><th>Cách</th></tr></thead>
+<tbody>
+<tr><td class="nowrap"><a href="teach_2_1_merge.html">1 · Gom mảnh thành vùng</a></td><td>các mảnh mực</td><td>vùng</td><td><strong>vị trí</strong>: khoảng hở giữa các mảnh</td><td>None, Fixed, Graph α, DBSCAN</td></tr>
+<tr><td class="nowrap"><a href="teach_2_2_compare.html">2 · So hai vùng</a></td><td>các mảnh của mỗi vùng</td><td>bảng similarity giữa mọi cặp vùng</td><td><strong>hình dạng</strong> mảnh (DINOv2), cỡ mảnh, ink</td><td>so theo mảnh</td></tr>
+<tr><td class="nowrap"><a href="teach_2_3_group.html">3 · Chia nhóm vùng</a></td><td>bảng similarity</td><td>nhóm G1, G2... (lớn trước)</td><td>chỉ similarity</td><td>average linkage, HDBSCAN, Affinity Propagation</td></tr>
+</tbody></table></div>
+<ul>
+  <li><strong>Clustering ở hai chỗ:</strong> bước 1 gom <em>mảnh</em> theo vị trí; bước 3 gom <em>vùng</em> theo hình dạng. Bước 2 không gom gì, chỉ tính bảng similarity.</li>
+  <li><strong>Mảnh dùng ở cả bước 1 và 2:</strong> bước 1 <em>nối</em> các mảnh thành vùng; bước 2 dùng lại chính các mảnh đó để <em>so</em> hai vùng. Không có một vector cho cả vùng: một vùng là tập vector của các mảnh trong nó.</li>
+  <li><strong>Bước 1 chỉ nhìn chỗ, bước 2 và 3 chỉ nhìn hình:</strong> hai nhãn ở hai đầu tấm không bao giờ chung vùng, nhưng vẫn chung nhóm.</li>
+</ul>
+
+<h2 id="ket-luan">Kết luận</h2>
+<p>Phần quyết định là cách so hai vùng qua các mảnh (mọi mảnh, ngưỡng cỡ 2 ×, trọng số ink, chiều thấp hơn). Trên ảnh cắt LG, ba phương pháp clustering ra cùng các nhóm, và DINOv2-small, DINOv2-base cùng ra G1 / G2. Giữ mọi mảnh thì không vùng nào bị bỏ ra ngoài.</p>
+
+<h2 id="do">Đo thế nào</h2>
+<ul>
+  <li><strong>Ảnh:</strong> một ảnh cắt vùng nút bấm của <code>LineScan_20261022_160558_721_F2.png</code> (tấm LG). Không có truth: đúng / sai là nhìn bằng mắt, với ảnh cắt LG là G1 = 7 nhãn, G2 = logo LG + nút nguồn.</li>
+  <li><strong>Ba cách mô tả một hình</strong> được so trên LG tấm 1 (37 vật) và ảnh cắt LG (<a href="teach_2_2_compare.html#so-sanh">Teach 2.2</a>).</li>
+  <li><strong>Giới hạn:</strong> chia nhóm mới thử trên ảnh cắt LG; mới một tấm film thật cho mỗi loại bản in. Thời gian đo trên CPU.</li>
+</ul>
+
+<h2 id="cac-bai">Các bài</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Bài</th><th>Trả lời câu hỏi</th></tr></thead>
+<tbody>
+<tr><td class="nowrap"><a href="teach_2_1_merge.html">Teach 2.1 · Gom mảnh thành vùng</a></td><td>Mảnh nào chung một vùng: None, Fixed, Graph α, DBSCAN (và HDBSCAN, đã bỏ); số vùng trên ba ảnh</td></tr>
+<tr><td class="nowrap"><a href="teach_2_2_compare.html">Teach 2.2 · So hai vùng</a></td><td>Hai vùng giống nhau đến đâu: ba cách mô tả một hình, rồi so qua các mảnh; kết quả, trọng số ink, chiều thấp hơn</td></tr>
+<tr><td class="nowrap">&nbsp;&nbsp;<a href="teach_2_2_1_features.html">Teach 2.2.1 · 12 feature và trọng số</a></td><td>12 feature, z-score, trọng số phải chỉnh tay theo film</td></tr>
+<tr><td class="nowrap">&nbsp;&nbsp;<a href="teach_2_2_2_fourier.html">Teach 2.2.2 · Fourier descriptor</a></td><td>Phổ viền ngoài, dùng riêng thay cho 12 feature</td></tr>
+<tr><td class="nowrap">&nbsp;&nbsp;<a href="teach_2_2_3_dino.html">Teach 2.2.3 · DINOv2</a></td><td>Embedding của model pretrain, cosine; small và base</td></tr>
+<tr><td class="nowrap"><a href="teach_2_3_group.html">Teach 2.3 · Chia nhóm vùng</a></td><td>Từ bảng similarity ra nhóm: average linkage, HDBSCAN, Affinity Propagation; cắt cây</td></tr>
+</tbody></table></div>
+
+<nav class="pager" aria-label="Pages"></nav>
+<footer>HUMAN FILM VISION NOTES · Vision Lab · Phần 1 · Teach · Teach 2</footer>
+</main>
+</div>
+<script src="../assets/site.js"></script>
+<script src="../assets/noir.js"></script>
+</body>
+</html>

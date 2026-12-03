@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teach 3.3: Straighten và warp · HUMAN FILM VISION NOTES</title>
+<link rel="stylesheet" href="../assets/noir.css">
+<link rel="stylesheet" href="../assets/katex/katex.min.css">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-root="../" data-page="vision_lab/teach_3_3_warp.html">
+<header class="top">
+  <div class="top-inner">
+    <div class="crumbs"><a href="../index.html">HUMAN FILM VISION NOTES</a><span class="sep">/</span><a href="vision_lab.html">Vision Lab</a><span class="sep">/</span><a href="teach.html">Phần 1 · Teach</a><span class="sep">/</span><a href="teach_3_align.html">Teach 3</a><span class="sep">/</span>Teach 3.3</div>
+    <h1>Teach 3.3: Straighten và warp</h1>
+    <p class="summary">Film được <strong>straighten bằng fit đầu và re-measure</strong>, hai phép được ghép, rồi ảnh chụp được vẽ về tọa độ golden bằng warp Linear.</p>
+    <div class="facts">
+      <span class="fact done"><b>Status</b> done</span>
+      <span class="fact"><b>Tags</b> straighten, re-measure, warp</span>
+      <span class="fact"><b>Updated</b> 2026-11-04</span>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+<aside class="side"></aside>
+<main>
+<h2 id="duoi-thang" class="card-head">Bước 6: straighten rồi re-measure</h2>
+<p>Mảnh anchor lấy từ golden không xoay theo film, nên trên film xoay ZNCC đọc vị trí hơi lệch: chỗ "khớp nhất" là một thỏa hiệp. Chương trình vẽ thẳng film bằng fit đầu (<a href="teach_3_2_fit.html">Teach 3.2</a>), chạy fine pass lần nữa (lúc này gần như không còn góc xoay để làm lệch), rồi ghép hai phép:</p>
+<div class="math">$$\text{golden} \to \text{frame} \;=\; \text{fit}_1 \circ \text{fit}_2$$</div>
+<figure class="diagram"><a href="img/second.jpg"><img src="img/second.jpg" alt="second pass on straightened film"></a><figcaption>LG tấm 2, re-measure pass trên film đã straighten (thu còn 2400 px rộng), mũi tên phóng 50 lần. Tấm này gần như không xoay, nên re-measure không có gì để sửa (khung bên dưới).</figcaption></figure>
+
+<h3 id="do-sai-so">Đo true error</h3>
+<p>Ảnh chụp lại của LG tấm 1 (<code>cases.reshoot</code>: xoay, dịch (25, −12) px, giãn 1.002 theo chiều chạy, noise 2) biết đúng vị trí thật, nên đo được <strong>true error</strong> của từng phép (khoảng cách tới chỗ đúng, grid 20 px trên cả tấm), không chỉ median residual của các anchor:</p>
+<div class="table-wrap"><table>
+<thead><tr><th>LG tấm 1 chụp lại, xoay</th><th class="num">Fit đầu: median / tệ nhất</th><th class="num">Sau khi re-measure</th></tr></thead>
+<tbody>
+<tr><td>0.2°</td><td class="num">0.10 / 0.20 px</td><td class="num">0.03 / 0.08 px</td></tr>
+<tr><td>0.4°</td><td class="num">0.10 / 0.31 px</td><td class="num">0.03 / 0.10 px</td></tr>
+<tr><td>0.6°</td><td class="num">0.16 / 0.41 px</td><td class="num">0.04 / 0.11 px</td></tr>
+<tr><td>0.8°</td><td class="num">0.15 / 0.32 px</td><td class="num">0.03 / 0.09 px</td></tr>
+<tr><td>1.0°</td><td class="num">0.19 / 0.54 px</td><td class="num">0.05 / 0.16 px</td></tr>
+<tr><td>1.2°, 2.5°, 4°</td><td colspan="2">không căn được: bản đồ lệch khoảng 210 px</td></tr>
+</tbody></table></div>
+<p>Tới 1.0°, re-measure đưa error còn dưới 0.2 px ở chỗ tệ nhất. Từ 1.2° trở lên tấm LG không căn được; vì sao chưa tìm. Cả lần căn mất khoảng 100 – 155 ms trên ảnh 8192 × 1500 px.</p>
+
+<div class="callout warn"><div class="label">Tấm LG: re-measure làm tệ đi</div><p>LG tấm 2 gần như không xoay (−0.01°), nên re-measure không có gì để sửa. Nhưng nó vẫn dời bản đồ (−2.56, −0.33) px: fit đầu dùng 7 anchor, median residual 1.12 px; lần re-measure dùng 8 anchor, error <strong>4.02 px</strong>. Không có vị trí thật để so, nên đo bằng độ chồng mực của hai tấm (IoU ink mask golden và film đã warp): <strong>0.492</strong> với fit đầu, <strong>0.426</strong> sau khi re-measure. Re-measure pass không có kiểm tra nào xem nó có làm tốt hơn không.</p></div>
+
+<h2 id="warp">Bước 7: vẽ về tọa độ golden</h2>
+<p><code>warpAffine</code> với <code>WARP_INVERSE_MAP</code>: với mỗi pixel golden, tính chỗ của nó trên ảnh chụp rồi đọc giá trị ở đó. Phần golden rơi ra ngoài ảnh chụp được tô màu nền, đọc thành thiếu mực.</p>
+<p>Interpolation <strong>Linear</strong>, không phải Nearest. Nearest lấy pixel gần nhất, nên một nét 2 px khi lấy mẫu giữa hai hàng có thể mất hẳn. Trên tấm LG chưa đo được khác biệt: phần nét mảnh (rộng tới khoảng 3 px) của một tấm phần lớn là bụi và mép nét, nên trên ảnh chụp lại 0.6° cả hai cách đều làm khoảng một phần ba số pixel đó không còn là mực (Linear 38.5 %, Nearest 34.5 %).</p>
+<figure class="diagram"><a href="img/rotated_before_after.jpg"><img src="img/rotated_before_after.jpg" alt="before and after alignment"></a><figcaption>LG tấm 1 chụp lại, xoay 0.6°, dịch (25, −12) px: trước (trái) và sau khi căn (phải), một đoạn 1500 × 600 px. Mực golden đỏ, mực film xanh, chồng khít thành vàng.</figcaption></figure>
+
+<h2 id="chay">Chạy bài này</h2>
+<p>Trong tab Teach, sau <a href="vision_lab.html#cach-chay">Bước 3 của Cách chạy</a> (đã dạy LG tấm 1 + 2): chọn film 2, stage <strong>2 · Align</strong>, view <strong>Second pass</strong> (re-measure trên film đã straighten) và <strong>Before / after</strong>. Bên phải, dòng <code>second pass:</code> là phép re-measure, dòng <code>final:</code> là số anchor và median residual sau cùng (<code>8/13 anchors, residual 4.02 px</code>). Hình before / after của ca chụp lại xoay 0.6° là stage 2 · Align, view Before / after, ca <em>good</em> trong LabInspect.</p>
+<div class="code"><div class="code-bar">bash</div><pre><code>.venv/Scripts/python tools/ctl.py do film 2
+.venv/Scripts/python tools/ctl.py stage 2 --wait
+.venv/Scripts/python tools/ctl.py click view.second --wait
+.venv/Scripts/python tools/ctl.py click view.before_after --wait</code></pre></div>
+<p>Bảng true error, IoU và so Linear / Nearest đo riêng; tab Teach không đo chúng.</p>
+<h2 id="code">Code</h2>
+<div class="table-wrap"><table><thead><tr><th>Đọc</th><th>Để thấy</th></tr></thead><tbody><tr><td class="nowrap"><a href="../../Lab/src/backend/lab/session.py"><code>session.py</code></a> · <code>_alignment()</code></td><td>Các hình căn chỉnh: coarse, fine, second pass, before / after</td></tr><tr><td class="nowrap"><a href="../../Lab/src/backend/lab/aligner.py"><code>aligner.py</code></a> · <code>align()</code>, bước 6<code></code></td><td>Straighten, re-measure, ghép hai phép</td></tr><tr><td class="nowrap"><a href="../../Lab/src/backend/lab/transform.py"><code>transform.py</code></a> · <code>compose()</code></td><td>Ghép hai transform</td></tr><tr><td class="nowrap"><a href="../../Lab/src/backend/lab/aligner.py"><code>aligner.py</code></a> · <code>warp_to_golden()</code></td><td>Bước 7</td></tr><tr><td class="nowrap"><a href="../../Lab/src/backend/lab/draw.py"><code>draw.py</code></a> · <code>overlay_rg(), side_by_side()</code></td><td>Mực golden đỏ, mực film xanh; trước và sau</td></tr></tbody></table></div>
+<h2 id="tu-kiem-tra">Tự kiểm tra</h2>
+<details class="quiz"><summary>Film nằm thẳng (xoay 0°). Re-measure pass có giúp gì không?</summary><p>Gần như không: lý do của nó là góc xoay làm ZNCC đọc lệch, và ở 0° không có góc nào để sửa. Trên tấm LG (−0.01°) nó còn làm tệ đi: error anchor 1.12 → 4.02 px, IoU 0.492 → 0.426.</p></details>
+<details class="quiz"><summary>Vì sao không dùng Nearest cho nhanh?</summary><p>Nearest làm mất nét mảnh khi lấy mẫu rơi giữa hai hàng, đọc thành nét đứt dù film tốt.</p></details>
+<details class="quiz"><summary>Phần golden rơi ra ngoài ảnh chụp thì sao?</summary><p>Được tô màu nền (sáng nếu mực tối), nên đọc thành thiếu mực: một tấm chụp bị cắt mép sẽ bị báo thiếu in ở mép, không bị bỏ qua.</p></details>
+
+<nav class="pager" aria-label="Pages"></nav>
+<footer>HUMAN FILM VISION NOTES · Vision Lab · Phần 1 · Teach · Teach 3 · Teach 3.3</footer>
+</main>
+</div>
+<script src="../assets/site.js"></script>
+<script src="../assets/noir.js"></script>
+<script src="../assets/katex/katex.min.js"></script>
+<script src="../assets/katex/contrib/auto-render.min.js"></script>
+<script src="../assets/math.js"></script>
+</body>
+</html>

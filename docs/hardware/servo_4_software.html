@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Servo 4 · Phần mềm · HUMAN FILM VISION NOTES</title>
+<link rel="stylesheet" href="../assets/noir.css">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-root="../" data-page="hardware/servo_4_software.html">
+<header class="top">
+  <div class="top-inner">
+    <div class="crumbs"><a href="../index.html">HUMAN FILM VISION NOTES</a><span class="sep">/</span><a href="hardware.html">Phần cứng</a><span class="sep">/</span><a href="servo.html">Máy servo</a><span class="sep">/</span>Servo 4</div>
+    <h1>Servo 4: Phần mềm</h1>
+    <p class="summary">Driver và phần mềm chính hãng cho card PCI-1203, card PCIE-1750U và driver SV630N; nơi tải và những việc cần làm trước khi cài hoặc nâng cấp.</p>
+    <div class="facts">
+      <span class="fact"><b>Status</b> draft</span>
+      <span class="fact"><b>Tags</b> Common Motion, DAQNavi, iFA Drive PC</span>
+      <span class="fact"><b>Updated</b> 2026-11-03</span>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+<aside class="side"></aside>
+<main>
+<h2 id="software">Phần mềm và driver chính hãng</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Thiết bị</th><th>Driver / phần mềm</th><th>Ví dụ mẫu</th></tr></thead>
+<tbody>
+<tr><td>PCI-1203-06AE</td><td><b>Advantech Common Motion Driver &amp; Utility</b> (Windows 10/11). Kèm <b>Motion Utility</b>: quét slave EtherCAT, servo ON, chạy thử trục, cài thông số trục.</td><td>Có. Bộ cài Common Motion bản 20260529 đặt mẫu C# ở <code>C:\Program Files (x86)\Advantech\Common Motion\Examples_EtherCAT\Windows\C#</code>: PTP, Home, JOG, Line, Gantry, <code>PCI1203 Path</code>… (có cả VB.NET, VC, Winform). Thư viện <code>Public\AdvMotAPI.dll</code>, gọi được từ C#. Ứng dụng thường phải chạy với quyền admin.</td></tr>
+<tr><td>PCIE-1750U-AE</td><td><b>Advantech DAQNavi</b> (miễn phí): driver, SDK và công cụ Navigator để bật/tắt thử từng ngõ ra, xem từng ngõ vào.</td><td>Có. SDK kèm ví dụ C# cho đọc/ghi I/O số. Có thể tạo thiết bị giả lập để chạy thử khi không có card.</td></tr>
+<tr><td>SV630N ×4</td><td><b>Inovance InoServoShop</b> hoặc bản mới <b>iFA Drive PC</b>: chỉnh thông số, auto-tuning, xem dạng sóng; kết nối bằng cáp giao tiếp của hãng hoặc qua EtherCAT.</td><td>Không có SDK lập trình. Có file <b>ESI (.xml)</b> cho cấu hình EtherCAT và tài liệu giao tiếp EtherCAT của SV630N.</td></tr>
+</tbody>
+</table></div>
+
+<h3 id="sw-download">Nơi tải</h3>
+<ul>
+  <li>Common Motion: <a href="https://www.advantech.com/en-us/support/details/driver?id=1-RNJ0CF">Advantech Common Motion driver</a></li>
+  <li>DAQNavi: trang <a href="https://www.advantech.com">advantech.com</a>, tìm từ khóa "DAQNavi"</li>
+  <li>Inovance: <a href="http://en.inovance.cn/support/download.html">en.inovance.cn/support/download.html</a>, tìm theo SV630N</li>
+</ul>
+
+<h3 id="sw-before">Trước khi cài hoặc nâng cấp</h3>
+<ol>
+  <li><b>Sao lưu ổ đĩa Control PC</b> (image toàn ổ), nhất là các file cấu hình của Motion Utility. Máy đang chạy được nên PC đã có sẵn driver và cấu hình EtherCAT.</li>
+  <li>Vào <b>Control Panel → Programs</b> xem phiên bản Common Motion và DAQNavi đang cài. Thư mục ví dụ có thể đã nằm sẵn trên máy.</li>
+  <li><span class="danger">Không nâng cấp driver Common Motion khi chưa cần.</span> Bản mới có thể đòi firmware card khác hoặc không chạy với chương trình hiện tại.</li>
+  <li>Mở Motion Utility trên máy hiện tại: nếu quét ra đủ 4 slave X, Y, Z1, Z2 thì cấu hình EtherCAT (kể cả ESI <code>SV630_1Axis_ESI.xml</code>) đã có sẵn.</li>
+</ol>
+
+<h2 id="cau-hoi">Câu hỏi thường gặp</h2>
+
+<h3 id="faq-phan-mem">Cần cài driver gì, có phần mềm mẫu không?</h3>
+<p>Common Motion (PCI-1203, mẫu C# trong <code>Examples_EtherCAT\Windows\C#</code>), DAQNavi (PCIE-1750U, có mẫu C#), InoServoShop / iFA Drive PC (SV630N). → <a href="#software">Phần mềm và driver</a></p>
+
+<nav class="pager" aria-label="Pages"></nav>
+<footer>HUMAN FILM VISION NOTES · Phần cứng · Máy servo · Servo 4</footer>
+</main>
+</div>
+<script src="../assets/site.js"></script>
+<script src="../assets/noir.js"></script>
+</body>
+</html>

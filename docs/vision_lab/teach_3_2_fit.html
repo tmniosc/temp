@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teach 3.2: Fine pass và fit · HUMAN FILM VISION NOTES</title>
+<link rel="stylesheet" href="../assets/noir.css">
+<link rel="stylesheet" href="../assets/katex/katex.min.css">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-root="../" data-page="vision_lab/teach_3_2_fit.html">
+<header class="top">
+  <div class="top-inner">
+    <div class="crumbs"><a href="../index.html">HUMAN FILM VISION NOTES</a><span class="sep">/</span><a href="vision_lab.html">Vision Lab</a><span class="sep">/</span><a href="teach.html">Phần 1 · Teach</a><span class="sep">/</span><a href="teach_3_align.html">Teach 3</a><span class="sep">/</span>Teach 3.2</div>
+    <h1>Teach 3.2: Fine pass và fit</h1>
+    <p class="summary">Fine pass đọc vị trí anchor tới <strong>phần nhỏ của pixel</strong> trong window ±24 px, rồi fit similarity hoặc affine qua các anchor và bỏ outlier.</p>
+    <div class="facts">
+      <span class="fact done"><b>Status</b> done</span>
+      <span class="fact"><b>Tags</b> fine pass, sub-pixel, affine</span>
+      <span class="fact"><b>Updated</b> 2026-10-29</span>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+<aside class="side"></aside>
+<main>
+<h2 id="luot-tinh" class="card-head">Bước 4: fine pass</h2>
+<ul>
+  <li>Resolution gốc, anchor tới 128 px, chỉ tìm trong window ±24 px quanh chỗ coarse pass (<a href="teach_3_1_coarse.html">Teach 3.1</a>) đoán. Giữ R ≥ 0.50.</li>
+  <li>Bỏ anchor <strong>pinned</strong>: đỉnh nằm sát mép window, chỗ đúng có thể ở ngoài.</li>
+  <li><strong>Sub-pixel</strong>: parabola qua đỉnh M và hai ô bên L, R: \(d = \dfrac{L - R}{2(L - 2M + R)}\).</li>
+</ul>
+
+<h2 id="fit">Bước 5: fit và bỏ outlier</h2>
+<div class="math">$$\begin{pmatrix} p_x \\ p_y \end{pmatrix} = \begin{pmatrix} a & b \\ c & d \end{pmatrix}\begin{pmatrix} x \\ y \end{pmatrix} + \begin{pmatrix} t_x \\ t_y \end{pmatrix}$$</div>
+<p>3–5 anchor: <strong>similarity</strong>, 4 ẩn: \(a = d = s\cos\theta,\; c = -b = s\sin\theta\) (xoay, tỉ lệ đều, dịch). Từ 6 anchor: <strong>affine</strong> đầy đủ, 6 ẩn (giãn khác nhau hai chiều).</p>
+<p>Fit least squares, rồi lặp 3 vòng: bỏ anchor có error &gt; <code>max(0.8 px, 2 × trung vị)</code>, fit lại. Kết quả là <strong>fit đầu</strong>; <a href="teach_3_3_warp.html">Teach 3.3</a> straighten film bằng nó rồi re-measure.</p>
+<figure class="diagram"><a href="img/fine.jpg"><img src="img/fine.jpg" alt="fine pass with residual arrows"></a><figcaption>LG tấm 2 về tấm 1, fine pass (thu còn 2400 px rộng). Khung xám = window ±24 px; ô màu = chỗ tìm thấy (xanh giữ, xám điểm thấp, cam pinned), kèm R. Mũi tên = error so với phép fit, phóng 20 lần. Năm ô xám nằm trên nền đen: R chỉ 0.03 – 0.08.</figcaption></figure>
+
+<h2 id="chay">Chạy bài này</h2>
+<p>Trong tab Teach, sau <a href="vision_lab.html#cach-chay">Bước 3 của Cách chạy</a> (đã dạy LG tấm 1 + 2): chọn film 2, stage <strong>2 · Align</strong>, view <strong>Fine</strong>. Hình ghi từng anchor của fine pass với R và trạng thái; bên phải, dòng <code>first fit:</code> là fit đầu.</p>
+<div class="code"><div class="code-bar">bash</div><pre><code>.venv/Scripts/python tools/ctl.py do film 2
+.venv/Scripts/python tools/ctl.py stage 2 --wait
+.venv/Scripts/python tools/ctl.py click view.fine --wait</code></pre></div>
+
+<div class="table-wrap"><table><thead><tr><th>Ảnh</th><th>Anchor trong fit đầu</th><th>Bị bỏ</th><th class="num">Median residual</th></tr></thead><tbody>
+<tr><td>LG tấm 2</td><td>7/13</td><td>4 điểm thấp (R &lt; 0.50), 2 pinned</td><td class="num">1.12 px</td></tr>
+</tbody></table></div>
+<p>Trên tấm LG, gần một nửa số anchor không dùng được. Năm mảnh chỉ có nền đen và noise: standard deviation 6.1 – 11.5, vừa qua bộ lọc mảnh phẳng (threshold 6, xem <a href="teach_3_1_coarse.html#manh-phang">Teach 3.1</a>), rồi khớp với R chỉ 0.025 – 0.078 (4 điểm thấp, 1 pinned). Mảnh pinned còn lại có in (standard deviation 49) và R 0.954, nhưng đỉnh nằm sát mép window.</p>
+<h2 id="code">Code</h2>
+<div class="table-wrap"><table><thead><tr><th>Đọc</th><th>Để thấy</th></tr></thead><tbody><tr><td class="nowrap"><a href="../../Lab/src/backend/lab/draw.py"><code>draw.py</code></a> · <code>draw_fine()</code></td><td>Hình fine pass: window, anchor theo trạng thái, mũi tên residual</td></tr><tr><td class="nowrap"><a href="../../Lab/src/backend/lab/aligner.py"><code>aligner.py</code></a> · <code>refine()</code></td><td>Fine pass</td></tr><tr><td class="nowrap"><a href="../../Lab/src/backend/lab/aligner.py"><code>aligner.py</code></a> · <code>match()</code></td><td>Đỉnh ZNCC, cờ pinned, parabola sub-pixel</td></tr><tr><td class="nowrap"><a href="../../Lab/src/backend/lab/aligner.py"><code>aligner.py</code></a> · <code>fit_with_outliers_removed()</code></td><td>Fit và bỏ outlier</td></tr><tr><td class="nowrap"><a href="../../Lab/src/backend/lab/transform.py"><code>transform.py</code></a> · <code>fit_similarity(), fit_affine()</code></td><td>Transform</td></tr></tbody></table></div>
+<h2 id="tu-kiem-tra">Tự kiểm tra</h2>
+<details class="quiz"><summary>Affine có 6 ẩn, mỗi anchor cho 2 phương trình. Vì sao chương trình đợi đủ 6 anchor mới dùng affine?</summary><p>3 anchor đã đủ giải, nhưng không thừa phương trình nào để bù noise và không phát hiện được anchor sai. 6 anchor cho 12 phương trình cho 6 ẩn.</p></details>
+<details class="quiz"><summary>Một anchor chỉ chứa các nét kẻ ngang song song. Vì sao nó nguy hiểm dù R cao?</summary><p>ZNCC không biết film trượt bao nhiêu dọc theo nét (aperture problem): dời dọc theo nét thì mảnh vẫn khớp, R vẫn cao. Vị trí tìm thấy vì vậy có thể lệch theo chiều nét, kéo lệch phép fit, và bước loại anchor có thể bỏ nhầm anchor đúng.</p></details>
+<details class="quiz"><summary>Vì sao bỏ anchor pinned mà không giữ nó với score R của nó?</summary><p>Đỉnh sát mép window nghĩa là chỗ tốt nhất có thể nằm ngoài window: vị trí đọc được là chỗ bị cắt, không phải chỗ tìm thấy. Theo ghi chú của chương trình C#, bản đầu giữ các anchor như vậy và phép fit lệch 1.5 % về tỉ lệ, 8 px ở góc xa.</p></details>
+
+<nav class="pager" aria-label="Pages"></nav>
+<footer>HUMAN FILM VISION NOTES · Vision Lab · Phần 1 · Teach · Teach 3 · Teach 3.2</footer>
+</main>
+</div>
+<script src="../assets/site.js"></script>
+<script src="../assets/noir.js"></script>
+<script src="../assets/katex/katex.min.js"></script>
+<script src="../assets/katex/contrib/auto-render.min.js"></script>
+<script src="../assets/math.js"></script>
+</body>
+</html>

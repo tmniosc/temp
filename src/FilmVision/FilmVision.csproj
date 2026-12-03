@@ -1,0 +1,66 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Platforms>x64</Platforms>
+    <PlatformTarget>x64</PlatformTarget>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <RootNamespace>FilmVision</RootNamespace>
+    <AssemblyName>FilmVision</AssemblyName>
+    <Version>1.4.44</Version>
+    <AssemblyVersion>1.4.44.0</AssemblyVersion>
+    <FileVersion>1.4.44.0</FileVersion>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The window icon is a pack URI, so the file has to be a Resource as well as the ApplicationIcon -->
+    <Resource Include="Assets\app.ico" />
+    <Resource Include="Assets\logo_tngtech.png" />
+    <Resource Include="Assets\logo_human.png" />
+    <!-- the docs' fonts (OFL, licences beside them), built from docs/assets/fonts as static TTF -->
+    <Resource Include="Assets\Fonts\*.ttf" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Image processing for the print inspection -->
+    <PackageReference Include="OpenCvSharp4" Version="4.10.0.20241108" />
+    <PackageReference Include="OpenCvSharp4.runtime.win" Version="4.10.0.20241108" />
+    <PackageReference Include="OpenCvSharp4.WpfExtensions" Version="4.10.0.20241108" />
+    <!-- DINOv2 on the CPU, to tell which regions look alike (Inspection\PieceDescriber.cs) -->
+    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.20.1" />
+    <!-- Font Awesome icons (fa:IconBlock) for the small icon buttons; Apache-2.0, the fonts SIL OFL -->
+    <PackageReference Include="FontAwesome.Sharp" Version="6.6.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The DINOv2 models (dinov2_small.onnx 88.5 MB, dinov2_base.onnx 346.6 MB: onnx-community on Hugging Face,
+         Apache-2.0) are not in git: put them in FilmVision\Onnx and they are copied beside the exe. Without them
+         the Fourier descriptor is the only way to compare pieces. -->
+    <None Include="Onnx\*.onnx" CopyToOutputDirectory="PreserveNewest" LinkBase="Onnx" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Hikrobot MVS .NET wrapper (namespace MvCameraControl). The native runtime
+         (MvCameraControl.dll etc.) comes from the MVS client installation and is found
+         through PATH: C:\Program Files (x86)\Common Files\MVS\Runtime\Win64_x64 -->
+    <Reference Include="MvCameraControl.Net">
+      <HintPath>Lib\MvCameraControl.Net.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <!-- Advantech Common Motion .NET wrapper (namespace Advantech.Motion), 2.1.2.4: the one ServoPci1203 runs with
+         on the machine. AnyCPU, so in this x64 process it calls the native C:\Windows\System32\ADVMOT.dll that the
+         Common Motion install puts there. Motion\ wraps it for the Servo System tab of the Setting page. -->
+    <Reference Include="AdvMotAPI">
+      <HintPath>Lib\AdvMotAPI.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+  </ItemGroup>
+
+</Project>

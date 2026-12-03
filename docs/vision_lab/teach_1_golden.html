@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teach 1: Golden và Otsu · HUMAN FILM VISION NOTES</title>
+<link rel="stylesheet" href="../assets/noir.css">
+<link rel="stylesheet" href="../assets/katex/katex.min.css">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-root="../" data-page="vision_lab/teach_1_golden.html">
+<header class="top">
+  <div class="top-inner">
+    <div class="crumbs"><a href="../index.html">HUMAN FILM VISION NOTES</a><span class="sep">/</span><a href="vision_lab.html">Vision Lab</a><span class="sep">/</span><a href="teach.html">Phần 1 · Teach</a><span class="sep">/</span>Teach 1</div>
+    <h1>Teach 1: Golden và Otsu</h1>
+    <p class="summary">Tấm tốt đầu tiên thành ảnh golden. Threshold tách mực khỏi nền (Otsu) và ink polarity (tối hay sáng) cũng lấy từ tấm này, và dùng lại cho mọi tấm sau.</p>
+    <div class="facts">
+      <span class="fact done"><b>Status</b> done</span>
+      <span class="fact"><b>Tags</b> golden, Otsu, ink mask</span>
+      <span class="fact"><b>Updated</b> 2026-11-04</span>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+<aside class="side"></aside>
+<main>
+<h2 id="y-chinh" class="card-head">Ý chính</h2>
+<p>Ảnh golden <strong>là tấm đầu tiên, giữ nguyên</strong>, không phải ảnh trung bình. Mọi tấm sau được căn về hệ tọa độ của nó. Mực được tách khỏi nền bằng <strong>một threshold xám duy nhất</strong> tính bằng Otsu trên tấm này.</p>
+
+<h2 id="otsu">Otsu threshold</h2>
+<p class="lede"><em>Otsu chọn threshold chia ảnh thành hai nhóm (mực và nền) khác nhau nhất, bằng cách thử hết 256 threshold. Nó không đi tìm đỉnh.</em></p>
+<p>Số trong mục này là của LG tấm 1. <strong>93 là một mức xám</strong> trên thang 0–255.</p>
+
+<h3 id="otsu-b1">Bước 1: ảnh xám → histogram</h3>
+<p>Đếm số pixel ở mỗi mức xám 0–255. Tấm LG:</p>
+<div class="table-wrap"><table><thead><tr><th>Mức xám</th><th class="num">Số pixel</th><th>Là gì</th></tr></thead><tbody><tr><td>0–45</td><td class="num">93.7%</td><td>nền đen</td></tr><tr><td>46–92</td><td class="num">0.7%</td><td>mép nét, noise: gần như trống</td></tr><tr><td>93–109</td><td class="num">0.3%</td><td>mép nét</td></tr><tr><td>110–255</td><td class="num">5.3%</td><td>chữ (mực sáng)</td></tr></tbody></table></div>
+<figure class="diagram"><a href="img/histogram_lg.png"><img src="img/histogram_lg.png" alt="histogram of LG panel 1 with Otsu threshold 93"></a><figcaption>Histogram của LG tấm 1, vẽ theo <strong>thang log</strong> để cột rất nhỏ vẫn thấy được (vì vậy vùng giữa trông không trống, dù chỉ có 0.7% số pixel). Vạch đỏ = Otsu threshold 93; vùng tô = phía mực (sáng). Bên trái có dạng răng lược vì ảnh camera chỉ dùng 37 trong 93 mức xám dưới 93.</figcaption></figure>
+
+<h3 id="otsu-b2">Bước 2: thử từng threshold t = 0 … 255</h3>
+<p>Với mỗi t, chia mọi pixel thành <strong>nhóm tối</strong> (≤ t) và <strong>nhóm sáng</strong> (&gt; t), rồi chấm điểm cách chia:</p>
+<div class="math">$$S(t) = w_0\, w_1\, (m_1 - m_0)^2$$</div>
+<p>\(S(t)\) = điểm của threshold \(t\); \(w_0, w_1\) = tỉ lệ pixel của nhóm tối, nhóm sáng; \(m_0, m_1\) = độ sáng trung bình của nhóm tối, nhóm sáng.</p>
+<p>Điểm <strong>cao</strong> khi hai nhóm <strong>khác nhau rõ</strong> (m0, m1 cách xa) và <strong>không nhóm nào quá nhỏ</strong> (w0, w1 đều khác 0). Điểm này là "phương sai giữa hai nhóm"; làm nó lớn nhất cũng là làm mỗi nhóm đồng đều nhất.</p>
+
+<h3 id="otsu-b3">Bước 3: chọn t có điểm cao nhất</h3>
+<div class="table-wrap"><table>
+<thead><tr><th class="num">Thử t</th><th class="num">Nhóm tối</th><th class="num">TB tối</th><th class="num">Nhóm sáng</th><th class="num">TB sáng</th><th class="num">Điểm</th></tr></thead>
+<tbody>
+<tr><td class="num">20</td><td class="num">35.9%</td><td class="num">0</td><td class="num">64.1%</td><td class="num">35</td><td class="num">287</td></tr>
+<tr><td class="num">50</td><td class="num">93.9%</td><td class="num">13</td><td class="num">6.1%</td><td class="num">165</td><td class="num">1320</td></tr>
+<tr><td class="num">70</td><td class="num">94.2%</td><td class="num">14</td><td class="num">5.8%</td><td class="num">170</td><td class="num">1348</td></tr>
+<tr><td class="num"><strong>93</strong></td><td class="num"><strong>94.4%</strong></td><td class="num"><strong>14</strong></td><td class="num"><strong>5.6%</strong></td><td class="num"><strong>175</strong></td><td class="num"><strong>1358 ← cao nhất</strong></td></tr>
+<tr><td class="num">120</td><td class="num">95.7%</td><td class="num">15</td><td class="num">4.3%</td><td class="num">192</td><td class="num">1299</td></tr>
+<tr><td class="num">200</td><td class="num">97.9%</td><td class="num">18</td><td class="num">2.1%</td><td class="num">244</td><td class="num">1042</td></tr>
+</tbody></table></div>
+<ul>
+  <li><strong>t = 20</strong> cắt ngay giữa nền đen: hai nhóm đều chủ yếu là nền, khác nhau ít → điểm thấp.</li>
+  <li><strong>t = 50 … 120</strong> đều tách nền khỏi chữ → điểm gần bằng nhau; cao nhất ở <strong>93</strong>.</li>
+  <li><strong>t = 200</strong> cắt vào giữa nét chữ: một phần chữ bị xếp vào nhóm tối → điểm giảm.</li>
+</ul>
+
+<h3 id="otsu-hai-dinh">Vì sao trông như "giữa hai đỉnh"?</h3>
+<p>Vì vùng giữa hai đỉnh <strong>gần như không có pixel</strong>: đặt threshold ở đâu trong khoảng trống đó cũng cho cách chia gần như nhau, nên điểm cao nhất rơi vào đó. Nhưng Otsu không tìm đỉnh. Histogram thật của tấm LG có <strong>rất nhiều đỉnh nhỏ</strong> (mức 21, 28, 34, 39, 43, 118, 122, 124…), nên "hai đỉnh nào?" không có câu trả lời rõ; chấm điểm mọi cách chia thì tránh được chuyện đó.</p>
+<p>Trong code, cả việc này là một dòng <code>cv2.threshold(..., THRESH_OTSU)</code>. Script của bài tính lại bằng tay theo công thức trên (<code>otsu_by_hand</code>) và in đúng bảng này.</p>
+
+<h2 id="chieu-muc">Ink polarity</h2>
+<p>Mực tối trên nền sáng (đèn chiếu từ sau) hay mực sáng trên nền tối (như tấm LG, threshold 93)? Chương trình quyết định bằng <strong>diện tích</strong>: phía nào chiếm ít hơn nửa ảnh là mực, vì phần in luôn ít hơn phần film.</p>
+<div class="code"><div class="code-bar">python</div><pre><code>th, dark = cv2.threshold(g.gray, 0, 255, cv2.THRESH_BINARY_INV | cv2.THRESH_OTSU)
+g.threshold = int(round(th))
+g.ink_is_dark = dark_pixels * 2 &lt; g.gray.size         # phía tối chiếm ít hơn nửa ảnh: mực tối</code></pre></div>
+<figure class="diagram"><a href="img/ink_mask.jpg"><img src="img/ink_mask.jpg" alt="ink mask of the golden"></a><figcaption>Ink mask của LG tấm 1 (threshold 93, mực sáng; thu còn 2400 px rộng): trắng = mực. Các chấm trắng nhỏ rải rác là bụi trên tấm đầu; dải sáng ở mép dưới là mép khung cắt.</figcaption></figure>
+
+<h2 id="chay">Chạy bài này</h2>
+<p>Trong tab Teach, sau <a href="vision_lab.html#cach-chay">Bước 3 của Cách chạy</a> (đã dạy LG tấm 1 + 2): chọn film 1, stage <strong>1 · Ink mask</strong> hiện ink mask của golden, ô của stage ghi Otsu threshold và ink polarity (<code>Otsu 93 · bright ink</code>). <strong>Add film...</strong> <code>inputs/lg_panel_3.png</code> rồi chọn film 3: stage 1 là mực của tấm 3 theo threshold 93 của golden, đúng như lúc dạy đọc nó (trắng); phần cam là mực mờ mà Otsu riêng 51 của nó vẫn tính là mực, ô stage ghi <code>own 51: 124,358 px faint</code> (trước khi dạy tiếp, <strong>Clear films</strong> và thêm lại <code>inputs/lg_panel_2.png</code>). Otsu riêng của LG tấm 3: <strong>Browse...</strong> <code>inputs/lg_panel_3.png</code> (ô stage 1 ghi <code>Otsu 51</code>), rồi Browse lại <code>inputs/lg_panel_1.png</code>.</p>
+<div class="code"><div class="code-bar">bash</div><pre><code>.venv/Scripts/python tools/ctl.py do film 1
+.venv/Scripts/python tools/ctl.py stage 1 --wait
+.venv/Scripts/python tools/ctl.py do addFilm inputs/lg_panel_3.png
+.venv/Scripts/python tools/ctl.py do film 3 --wait
+.venv/Scripts/python tools/ctl.py open inputs/lg_panel_3.png --wait
+.venv/Scripts/python tools/ctl.py open inputs/lg_panel_1.png --wait</code></pre></div>
+<h2 id="do-that">Đo trên 2 ảnh LG</h2>
+<p>Otsu threshold và ink polarity là của <code>GoldenTemplate.from_frame</code>, như lúc dạy (ô stage 1 của tab Teach). Tỉ lệ và trung bình xám hai phía đo riêng, tab Teach không in chúng:</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Ảnh</th><th class="num">Otsu</th><th>Phía tối</th><th>Phía sáng</th><th>Kết luận</th></tr></thead>
+<tbody>
+<tr><td>LG, tấm 1</td><td class="num">93</td><td>94.4% (TB 14)</td><td><strong>5.6%</strong> (TB 175)</td><td>mực sáng, mực = 5.6% ảnh</td></tr>
+<tr><td>LG, tấm 3</td><td class="num">51</td><td>98.1%</td><td><strong>1.9%</strong> (TB 102)</td><td>mực sáng nhưng mờ hơn nhiều</td></tr>
+</tbody></table></div>
+<ul>
+  <li><strong>Threshold của golden dùng cho mọi tấm sau.</strong> Tấm 3 đứng riêng thì Otsu là 51, nhưng khi dạy thêm hay kiểm tra, nó bị đo bằng threshold 93 của golden: mực của nó (TB 102) nhiều chỗ rơi xuống dưới. Đó là vì sao dạy thêm tấm 3 làm hỏng model (<a href="teach_4_1_inkprob.html#tam-in-mo">Teach 4.1</a>).</li>
+</ul>
+
+<h2 id="code">Code</h2>
+<div class="table-wrap"><table><thead><tr><th>Đọc</th><th>Để thấy</th></tr></thead><tbody><tr><td class="nowrap"><a href="../../Lab/src/backend/lab/session.py"><code>session.py</code></a> · <code>Lab.teach()</code></td><td>Teach 1 trong luồng dạy: tấm đầu thành golden</td></tr><tr><td class="nowrap"><a href="../../Lab/src/backend/lab/golden.py"><code>golden.py</code></a> · <code>GoldenTemplate.from_frame()</code></td><td>Otsu, ink polarity, tổng mực ban đầu</td></tr><tr><td class="nowrap"><a href="../../Lab/src/backend/lab/golden.py"><code>golden.py</code></a> · <code>GoldenTemplate.mask()</code></td><td>Threshold và ink polarity dùng lại cho mọi ảnh sau</td></tr><tr><td class="nowrap"><a href="../../Lab/src/backend/lab/draw.py"><code>draw.py</code></a> · <code>histogram()</code></td><td>Histogram thang log với Otsu threshold</td></tr></tbody></table></div>
+<h2 id="luu-y">Lưu ý</h2>
+<div class="callout warn"><div class="label">Dạy từ ảnh chỉ có film</div><p>Otsu tính trên <strong>cả ảnh</strong>. Một ảnh chụp có viền đen lớn quanh film sẽ làm Otsu tách viền khỏi bàn đèn thay vì tách mực khỏi film. Ảnh line-scan thật phủ film từ mép tới mép nên không gặp.</p></div>
+<div class="callout warn"><div class="label">Tấm đầu phải sạch nhất</div><p>Bụi trên tấm đầu thành "mực" trong golden. Tấm đầu cũng quyết định threshold và cách chia vùng (<a href="teach_2_regions.html">Teach 2</a>).</p></div>
+
+<h2 id="tu-kiem-tra">Tự kiểm tra</h2>
+<details class="quiz"><summary>Vì sao không lấy trung bình nhiều tấm làm golden?</summary><p>Ảnh trung bình bị mờ nhẹ do error căn dưới 1 pixel giữa các tấm. Ảnh mờ làm việc căn các tấm sau về golden kém chính xác. Thông tin từ các tấm sau được giữ ở bước gộp mực (<a href="teach_4_ink.html">Teach 4</a>).</p></details>
+<details class="quiz"><summary>Tấm LG có threshold 93, mực sáng. Chi tiết in màu xám có độ sáng khoảng 90-100 sẽ ra sao?</summary><p>Chúng nằm ngay sát threshold: một chút noise, nửa pixel lệch hay mất nét là pixel đổi phía. Lab đo được: các chi tiết như vậy hay bị báo thiếu mực khi chụp lại (ca good ở <a href="inspect_4_verdict.html#ca-lg">Inspect 4</a>).</p></details>
+<details class="quiz"><summary>Trong <code>mask()</code>, mực sáng như tấm LG: pixel có giá trị đúng bằng threshold (93) là mực hay nền?</summary><p>Nền. Mực sáng dùng <code>THRESH_BINARY</code>: chỉ pixel &gt; threshold là mực, nên bằng threshold là nền. Với mực tối (<code>THRESH_BINARY_INV</code>) thì ngược lại: pixel &gt; threshold thành nền, còn lại là mực, nên bằng threshold là mực.</p></details>
+<details class="quiz"><summary>Một tấm in mực tối dày đặc, phần in chiếm 60% diện tích. Chương trình đoán ink polarity thế nào?</summary><p>Sai: phía tối chiếm hơn nửa ảnh nên bị coi là film, và <strong>phần film sáng bị coi là mực</strong>. Mọi thứ sau đó đảo ngược: vùng dựng trên nền trống, lỗi đọc ngược. Code có tham số ép ink polarity (<code>force_ink_dark</code> trong <code>from_frame</code>; <code>forceInkDark</code> trong <code>GoldenTemplate.FromFrame</code> của C#) cho trường hợp này.</p></details>
+
+<nav class="pager" aria-label="Pages"></nav>
+<footer>HUMAN FILM VISION NOTES · Vision Lab · Phần 1 · Teach · Teach 1</footer>
+</main>
+</div>
+<script src="../assets/site.js"></script>
+<script src="../assets/noir.js"></script>
+<script src="../assets/katex/katex.min.js"></script>
+<script src="../assets/katex/contrib/auto-render.min.js"></script>
+<script src="../assets/math.js"></script>
+</body>
+</html>

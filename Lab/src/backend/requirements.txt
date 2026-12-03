@@ -1,0 +1,3 @@
+# Keep in step with REQUIRED in lab_check.py, which the UI checks at startup.
+numpy
+opencv-python-headless

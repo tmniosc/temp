@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Servo 5 · Chương trình ServoPci1203 · HUMAN FILM VISION NOTES</title>
+<link rel="stylesheet" href="../assets/noir.css">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-root="../" data-page="hardware/servo_5_program.html">
+<header class="top">
+  <div class="top-inner">
+    <div class="crumbs"><a href="../index.html">HUMAN FILM VISION NOTES</a><span class="sep">/</span><a href="hardware.html">Phần cứng</a><span class="sep">/</span><a href="servo.html">Máy servo</a><span class="sep">/</span>Servo 5</div>
+    <h1>Servo 5: Chương trình ServoPci1203</h1>
+    <p class="summary">Chương trình C# điều khiển 4 trục qua card PCI-1203, đã chạy được trên máy. Mở lên là tự kết nối và Servo ON; trang MAIN chạy model (chuỗi bước di chuyển), EDIT soạn model, SETTING chỉnh từng trục, hiệu chuẩn mm và về gốc.</p>
+    <div class="facts">
+      <span class="fact"><b>Status</b> draft</span>
+      <span class="fact"><b>Tags</b> ServoPci1203, AdvMotAPI, model, homing</span>
+      <span class="fact"><b>Updated</b> 2026-11-03</span>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+<aside class="side"></aside>
+<main>
+<h2 id="files">Các file</h2>
+<p>Chương trình là WinForms, .NET Framework 4.8. Cả thư mục chép sang Control PC là chạy, nhưng PC phải cài <b>Common Motion</b> (<a href="servo_4_software.html#software">Servo 4</a>) vì <code>AdvMotAPI.dll</code> gọi xuống driver của card.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>File</th><th>Nội dung</th></tr></thead>
+<tbody>
+<tr><td class="nowrap"><code>ServoPci1203.exe</code></td><td>Chương trình.</td></tr>
+<tr><td class="nowrap"><code>AdvMotAPI.dll</code></td><td>Thư viện .NET của Advantech Common Motion (bản 2.1.2.4).</td></tr>
+<tr><td class="nowrap"><code>ServoPci1203.exe.config</code></td><td><code>ModelDirectory</code>: thư mục chứa model; để trống thì dùng <code>ProgramData\Model</code> cạnh file exe. <code>AutoServoOn</code>: <code>true</code> thì tự Servo ON mọi trục sau khi kết nối.</td></tr>
+<tr><td class="nowrap"><code>axis-units.txt</code></td><td>Kết quả hiệu chuẩn mm của từng trục (<a href="#calib">Hiệu chuẩn mm</a>). Tự nạp mỗi lần mở trục.</td></tr>
+<tr><td class="nowrap"><code>ProgramData\Model\*.model.xml</code></td><td>Các model. Mẫu có sẵn: <code>TEST001</code>.</td></tr>
+</tbody></table></div>
+
+<h2 id="start">Khi mở chương trình</h2>
+<p>Chương trình tự kết nối, không cần bấm gì. Từng bước hiện trong khung <b>Log</b> phía dưới:</p>
+<ol>
+  <li>Mở card PCI-1203 đầu tiên tìm thấy. Lỗi ở bước này thường do <b>Motion Utility</b> đang giữ card: đóng Motion Utility rồi bấm <b>Reconnect</b> ở trang MAIN.</li>
+  <li>Gửi lệnh start ring EtherCAT, chờ tối đa 5 s cho các slave xuất hiện. Không thấy slave nào thì xem cáp vào cổng IN (CN3) của driver đầu chuỗi và nguồn driver.</li>
+  <li>Mở một trục cho mỗi slave (slave 1 → 4 là X, Y, Z1, Z2) và nạp hiệu chuẩn mm đã lưu.</li>
+  <li>Servo ON mọi trục nếu <code>AutoServoOn = true</code>.</li>
+</ol>
+<p>Dòng cuối của log có dạng <code>-- Connected: 4/4 axes open, 4 servo ON --</code>. Đủ 4/4 là sẵn sàng chạy.</p>
+
+<h2 id="screens">Màn hình</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Trang</th><th>Dùng để</th></tr></thead>
+<tbody>
+<tr><td class="nowrap"><b>MAIN</b></td><td>Chọn model, <b>START</b>, <b>STOP</b>, <b>ORIGIN</b>, theo dõi từng bước đang chạy. <a href="#main">Chạy model</a></td></tr>
+<tr><td class="nowrap"><b>EDIT</b></td><td>Tạo, sửa, xóa model; chạy thử từng bước. <a href="#edit">Soạn model</a></td></tr>
+<tr><td class="nowrap"><b>SETTING</b></td><td>5 tab chỉnh tay từng trục: Ring / Slave, Axis / Status, Jog / PTP, Homing, SDO / PDO. <a href="#setting">Chỉnh từng trục</a></td></tr>
+</tbody></table></div>
+<p>Thanh trên cùng (Card, Refresh, Open, Close) và khung Log hiện ở mọi trang.</p>
+
+<h2 id="main">Chạy model (MAIN)</h2>
+<ol>
+  <li>Chọn model trong ô <b>Model</b> (<b>Refresh list</b> nếu vừa lưu model mới). Dòng tóm tắt cho biết số bước, số vòng lặp và các slave được dùng.</li>
+  <li>Bấm <b>▶ START</b>. Chương trình kiểm tra trước: mỗi slave trong model phải có trục đang mở và đang Servo ON; thiếu thì báo lỗi, không chạy.</li>
+  <li>Bảng <b>Steps</b> đánh dấu bước đang chạy. Chạy hết số vòng (Loops) thì dừng.</li>
+</ol>
+<p>Trong một bước, mọi trục <b>khởi động cùng lúc</b>; bước sau chỉ bắt đầu khi tất cả trục của bước trước đã dừng, rồi chờ thêm <code>Dwell</code> ms. Chương trình dừng mọi trục và báo lỗi khi:</p>
+<ul>
+  <li>một trục vào trạng thái <code>ERROR_STOP</code> (chạm limit, driver báo lỗi, quãng đường sai);</li>
+  <li>một bước chạy quá 120 s chưa xong.</li>
+</ul>
+<p><b>■ STOP</b> giảm tốc dừng mọi trục. <span class="danger">STOP không thay được nút dừng khẩn cấp phần cứng.</span></p>
+<p><b>⌂ ORIGIN</b> về gốc mọi trục đang mở, <b>lần lượt từng trục</b> theo thứ tự slave 1 → 4 (X, Y, Z1, Z2). Mỗi driver chạy cách về gốc (homing method) đã lưu trong nó (object <code>0x6098</code>). Chương trình hỏi xác nhận trước khi chạy.</p>
+
+<h2 id="edit">Soạn model (EDIT)</h2>
+<p>Một model là chuỗi <b>bước</b> chạy từ trên xuống; mỗi bước có một hoặc nhiều <b>lệnh di chuyển</b> (move), mỗi move cho một trục.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Khung</th><th>Các ô</th></tr></thead>
+<tbody>
+<tr><td class="nowrap"><b>Model</b></td><td><b>Open</b> + <b>Load</b> mở model có sẵn; <b>New</b>, <b>Delete</b>. <b>Name</b>; <b>Home before start</b>: về gốc mọi trục của model trước khi chạy; <b>Loops</b>: số vòng lặp. <b>Create / Save model</b> để lưu.</td></tr>
+<tr><td class="nowrap"><b>Step sequence</b></td><td><b>Name</b>, <b>Dwell (ms)</b>: thời gian chờ sau khi bước xong. <b>Add step</b>, <b>Update</b>, <b>Remove</b>, <b>▲ ▼</b> đổi thứ tự. <b>▶ Go to step</b> chạy riêng bước đang chọn một lần (không về gốc, không lặp, không dwell).</td></tr>
+<tr><td class="nowrap"><b>Moves in the selected step</b></td><td><b>Slave</b> (1–4), <b>Mode</b> (Absolute: đi tới vị trí; Relative: đi thêm một đoạn), <b>Target</b>, <b>Vel</b>, <b>Acc</b>, <b>Dec</b>. <b>Add axis</b>, <b>Update</b>, <b>Remove</b>.</td></tr>
+</tbody></table></div>
+<p>Đơn vị theo hiệu chuẩn của từng trục: đã hiệu chuẩn thì là mm, mm/s, mm/s². Nhớ bấm <b>Create / Save model</b>: sửa bước mà không lưu thì MAIN vẫn chạy bản cũ.</p>
+<p>File model là XML, mỗi bước một thẻ <code>Step</code>:</p>
+<div class="code"><div class="code-bar">xml</div><pre><code>&lt;Model name="TEST001" homeBeforeStart="false" loopCount="1"&gt;
+  &lt;Steps&gt;
+    &lt;Step name="P1" dwellMs="100"&gt;
+      &lt;Moves&gt;
+        &lt;Move slaveId="1" mode="Absolute" target="100" vel="200" acc="100" dec="100" /&gt;
+        &lt;Move slaveId="2" mode="Absolute" target="100" vel="200" acc="100" dec="100" /&gt;
+      &lt;/Moves&gt;
+    &lt;/Step&gt;
+    ...</code></pre></div>
+
+<h3 id="test001">Model mẫu TEST001</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Bước</th><th>Trục</th><th>Tới (mm)</th><th>Dwell</th></tr></thead>
+<tbody>
+<tr><td>P1, P2, P3</td><td>X, Y (slave 1, 2)</td><td>100, 300, 500</td><td>100 ms</td></tr>
+<tr><td>Px DOWN</td><td>Z1, Z2 (slave 3, 4)</td><td>150</td><td>1500 ms</td></tr>
+<tr><td>Px UP</td><td>Z1, Z2</td><td>50</td><td>100 ms</td></tr>
+<tr><td>MAX</td><td>X, Y</td><td>650</td><td>300 ms</td></tr>
+</tbody></table></div>
+<p>Tất cả chạy với Vel 200 mm/s, Acc / Dec 100 mm/s². Ở mỗi điểm P1, P2, P3: X, Y tới nơi, Z1, Z2 hạ xuống 150, chờ 1,5 s, nâng lên 50.</p>
+
+<h2 id="setting">Chỉnh từng trục (SETTING)</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Tab</th><th>Dùng để</th></tr></thead>
+<tbody>
+<tr><td class="nowrap"><b>1. Ring / Slave</b></td><td>Start / Stop / Reset ring, <b>Scan Slaves</b> (bảng slave: vendor, product code, serial, state), đổi trạng thái slave (INIT / PREOP / SAFEOP / OP), <b>Load Config…</b> nạp file cấu hình card, <b>ECAT Open</b> mở card khi trên card chưa lưu cấu hình.</td></tr>
+<tr><td class="nowrap"><b>2. Axis / Status</b></td><td>Mở trục theo số trục hoặc Slave ID; PPU (xung / đơn vị); <b>Servo ON / OFF</b>, <b>Reset Error</b>, <b>E-Stop</b>; vị trí lệnh / thực, statusword <code>0x6041</code>, trạng thái CiA 402, mã lỗi; đèn Motion I/O (RDY, ALM, LMT±, ORG, EMG, INP…) do driver báo về qua EtherCAT.</td></tr>
+<tr><td class="nowrap"><b>3. Jog / PTP</b></td><td>Jog từng bước (Step) hoặc liên tục (giữ nút); PTP: đi tới vị trí Absolute / Relative với Vel / Acc / Dec, <b>Stop (decel)</b>, <b>Emergency Stop</b>, <b>Set Zero</b>. Khung <b>Distance calibration</b> để <a href="#calib">hiệu chuẩn mm</a>.</td></tr>
+<tr><td class="nowrap"><b>4. Homing</b></td><td>Thông số về gốc ghi vào driver (method, tốc độ, acc, offset); <b>Start Homing</b>; khung <b>Origin</b>: gán sensor Limit − / Home / Limit + vào ngõ DI của driver và <b>Go Origin</b>. <a href="#homing">Về gốc</a></td></tr>
+<tr><td class="nowrap"><b>5. SDO / PDO</b></td><td>Đọc / ghi object của driver. Tham số Inovance <code>Hnn-mm</code> ứng với index <code>0x2000+nn</code>, subindex <code>mm+1</code> (ví dụ H02-00 → <code>0x2002:01</code>). SDO dùng được từ PREOP trở lên; PDO cần OP.</td></tr>
+</tbody></table></div>
+
+<h3 id="calib">Hiệu chuẩn mm</h3>
+<p>Mặc định 1 đơn vị = 1 vòng motor (PPU 8388608). Hiệu chuẩn đổi đơn vị sang mm bằng cách đo quãng đường thật, ở tab <b>3. Jog / PTP</b>:</p>
+<ol>
+  <li><b>1. Mark start</b> ghi vị trí hiện tại.</li>
+  <li>Cho trục chạy <b>một chiều</b> bằng Step hoặc PTP, càng xa càng chính xác.</li>
+  <li>Đo quãng đường thật bằng đồng hồ so hoặc thước, gõ vào <b>2. Measured (mm)</b>, bấm <b>3. Calculate</b>.</li>
+  <li><b>4. Apply PPU</b>: từ đây vị trí, Vel, Acc của trục đó tính bằng mm. Kết quả lưu vào <code>axis-units.txt</code>.</li>
+</ol>
+<p>Kiểm tra lại các giá trị tốc độ sau khi áp dụng: cùng con số Vel nhưng đơn vị đã đổi. Giá trị đang lưu:</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Slave</th><th>Trục</th><th>PPU / mẫu số</th><th>Xung / mm</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>X</td><td>485444 / 1000</td><td>485,444</td></tr>
+<tr><td>2</td><td>Y</td><td>411942 / 1000</td><td>411,942</td></tr>
+<tr><td>3</td><td>Z1</td><td>409594 / 1000</td><td>409,594</td></tr>
+<tr><td>4</td><td>Z2</td><td>409594 / 1000</td><td>409,594</td></tr>
+</tbody></table></div>
+
+<h3 id="homing">Về gốc</h3>
+<p>Có hai cách:</p>
+<ul>
+  <li><b>ORIGIN</b> ở MAIN (và <b>Home before start</b> của model): mỗi driver chạy homing method đã lưu trong nó, lần lượt slave 1 → 4.</li>
+  <li><b>Go Origin</b> ở tab Homing, cho trục đang chọn: chọn tìm về phía âm trước (method 27, quay đầu ở Limit −) hoặc phía dương trước (method 23, quay đầu ở Limit +). Chương trình ghi method và thông số vào driver rồi chạy. <b>Move to 0</b> đưa trục về 0 sau đó.</li>
+</ul>
+<p>Trước khi dùng Go Origin lần đầu cho một trục, gán sensor ở khung <b>Origin</b>:</p>
+<ol>
+  <li><b>Read DI setup</b> đọc cách gán hiện tại (nhóm tham số H03 của driver).</li>
+  <li>Chọn DI cho Limit − (N-OT), Home (ORG), Limit + (P-OT), mỗi sensor một DI; nên Servo OFF trước; <b>Write DI setup</b>.</li>
+  <li>Che từng sensor bằng tay: chỉ đèn của sensor đó được sáng. Sáng khi không che thì đảo logic và ghi lại.</li>
+</ol>
+<p>Trong lúc Go Origin, nếu Limit + bật khi trục đang chạy về phía âm (hoặc ngược lại), chương trình dừng khẩn cấp: dây limit bị đảo so với chiều motor. Đổi DI của Limit − / Limit + rồi thử lại bằng Step trước.</p>
+
+<h2 id="open">Chưa xác nhận</h2>
+<ul>
+  <li>ORIGIN chạy X, Y trước Z1, Z2. Chưa rõ khi Z đang hạ thấp thì X, Y chạy có va vào gì không.</li>
+  <li>Chương trình không phát tín hiệu chụp cho camera và không đọc I/O của card PCIE-1750U. Chưa rõ việc scan đồng bộ với camera bằng cách nào.</li>
+  <li>Tỉ số bánh răng điện tử (<code>0x6091</code>) trong từng driver, nên chưa suy ra được bước vít (mm / vòng) từ số xung / mm ở trên.</li>
+  <li>Cách gán DI ghi bằng Write DI setup có giữ lại sau khi tắt nguồn driver không.</li>
+</ul>
+
+<h2 id="cau-hoi">Câu hỏi thường gặp</h2>
+
+<h3 id="faq-mo-card">Mở chương trình báo không mở được card?</h3>
+<p>Thường do Motion Utility (hoặc một chương trình khác dùng card) đang mở: card chỉ cho một chương trình giữ một lúc. Đóng chương trình kia rồi bấm Reconnect. → <a href="#start">Khi mở chương trình</a></p>
+
+<h3 id="faq-start">Bấm START báo "is not Servo ON"?</h3>
+<p>Trục của slave đó chưa Servo ON, có thể do <code>AutoServoOn = false</code> hoặc driver đang báo lỗi. Vào SETTING → 2. Axis / Status: Reset Error, Servo ON. → <a href="#main">Chạy model</a></p>
+
+<h3 id="faq-stop">Vì sao STOP không thay được nút dừng khẩn cấp?</h3>
+<p>STOP là lệnh phần mềm gửi qua card và EtherCAT: chỉ có tác dụng khi chương trình, card và mạng còn chạy, và trục vẫn giảm tốc trước khi dừng. Nút E-stop phần cứng cắt trực tiếp, không phụ thuộc phần mềm. → <a href="#main">Chạy model</a></p>
+
+<h3 id="faq-don-vi">Vì sao cùng giá trị Vel mà trục chạy nhanh chậm khác nhau?</h3>
+<p>Đơn vị theo PPU của từng trục. Chưa hiệu chuẩn thì 1 đơn vị là 1 vòng motor; đã hiệu chuẩn thì là 1 mm. Thiếu dòng trong <code>axis-units.txt</code> thì trục đó vẫn dùng vòng motor. → <a href="#calib">Hiệu chuẩn mm</a></p>
+
+<h3 id="faq-go-origin">Vì sao Go Origin tạm tắt limit của card?</h3>
+<p>Method 23 / 27 cần chạm limit rồi quay đầu. Nếu card vẫn bật dừng theo limit thì card dừng trục ngay khi chạm, việc về gốc hỏng giữa chừng. Driver tự xử lý limit trong lúc homing; chương trình bật lại limit của card khi xong. → <a href="#homing">Về gốc</a></p>
+
+<nav class="pager" aria-label="Pages"></nav>
+<footer>HUMAN FILM VISION NOTES · Phần cứng · Máy servo · Servo 5</footer>
+</main>
+</div>
+<script src="../assets/site.js"></script>
+<script src="../assets/noir.js"></script>
+</body>
+</html>

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inspect 2: So sánh có tolerance · HUMAN FILM VISION NOTES</title>
+<link rel="stylesheet" href="../assets/noir.css">
+<link rel="stylesheet" href="../assets/katex/katex.min.css">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-root="../" data-page="vision_lab/inspect_2_compare.html">
+<header class="top">
+  <div class="top-inner">
+    <div class="crumbs"><a href="../index.html">HUMAN FILM VISION NOTES</a><span class="sep">/</span><a href="vision_lab.html">Vision Lab</a><span class="sep">/</span><a href="inspect.html">Phần 2 · Inspect</a><span class="sep">/</span>Inspect 2</div>
+    <h1>Inspect 2: So sánh có tolerance</h1>
+    <p class="summary">Mỗi vùng được kéo về cùng độ sáng với golden, rồi so <strong>có tolerance</strong> chứ không pixel theo pixel: chỉ phần thiếu hoặc thừa vượt quá tolerance mới còn lại.</p>
+    <div class="facts">
+      <span class="fact done"><b>Status</b> done</span>
+      <span class="fact"><b>Tags</b> tolerance, normalise, InkThin</span>
+      <span class="fact"><b>Updated</b> 2026-11-04</span>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+<aside class="side"></aside>
+<main>
+<h2 id="dung-sai" class="card-head">So sánh có tolerance</h2>
+<p>Mỗi vùng được so qua ba bước.</p>
+<ol>
+  <li><strong>Kéo về cùng độ sáng.</strong> Trong vùng, độ sáng và độ tương phản của film được chỉnh cho bằng golden, rồi mới tách mực. Đèn yếu đi một chút thì không làm mọi mép nét dịch cùng lúc.</li>
+  <li><strong>Nới mực ra t px.</strong> t là tolerance trong bộ ngưỡng của nhóm, mặc định 2 px; một số lẻ được làm tròn lên (1.5 thành 2, 2.5 thành 3). Mực được nới thêm t px ra mọi phía trước khi so, nên mép nét lệch dưới t px giữa film và golden không thành lỗi. Một lỗ hay một chỗ đứt trong nét thì vẫn còn.</li>
+  <li><strong>So ba thứ:</strong>
+    <ul>
+      <li><strong>Thiếu mực</strong>: chỗ phải có mực (InkAlways) mà film không có, kể cả sau khi mực của film đã nới t px.</li>
+      <li><strong>Thừa mực</strong>: chỗ film có mực nằm ngoài chỗ được phép có mực (InkEver) đã nới t px.</li>
+      <li><strong>Nét mảnh đứt</strong>: như thiếu mực, nhưng chỉ nới 1 px, ở mọi vùng. Nới t px lấp được một khe rộng 2t: với t = 2, một chỗ đứt 3 px trên nét mảnh sẽ bị lấp mất.</li>
+    </ul></li>
+</ol>
+<p>Viết gọn, với F là mực của film đã căn và dilate(X, t) là X nới thêm t px:</p>
+<div class="math">$$\begin{aligned} \text{missing} &= \text{InkAlways} \setminus \operatorname{dilate}(F,\, t) \\ \text{extra} &= F \setminus \operatorname{dilate}(\text{InkEver},\, t) \\ \text{missing}_{\text{thin}} &= \text{InkThin} \setminus \operatorname{dilate}(F,\, 1) \end{aligned}$$</div>
+<p>\(A \setminus B\) là phần có trong A mà không có trong B. Mọi thứ chỉ tính <strong>trong hình dạng của vùng</strong>.</p>
+<figure class="diagram"><a href="img/open_missing_extra.jpg"><img src="img/open_missing_extra.jpg" alt="missing and extra ink around a cut stroke"></a><figcaption>Ca open trên LG: nét dọc của chữ "i" trong "Rinse+" bị cắt ngang 7 px. Đỏ = mực thiếu còn lại sau tolerance, xanh dương = mực thừa (một đoạn 900 × 360 px của stage 4 · Compare, phóng 2 lần).</figcaption></figure>
+<div class="callout note"><div class="label">Các ca thử trên LG</div><p>Model dạy từ LG tấm 1 + 2 (Graph α 0.7 × 0.6, Fourier, similarity 0.50; 47 vùng). Mỗi ca là tấm 1 chụp lại (xoay 0.6°, dịch (25, −12) px, giãn 0.2 % dọc, noise σ 2) có vẽ thêm một lỗi ở chỗ chọn từ chính bản in (bảng ở <a href="inspect_4_verdict.html#ca-lg">Inspect 4</a>).</p></div>
+
+<h2 id="chay">Chạy bài này</h2>
+<p>Trong tab Inspect, sau <a href="vision_lab.html#cach-chay">Bước 4 của Cách chạy</a> (model LG 1 + 2, G1 16 px; <code>tools/run_cases.py</code> đã ghi các ca ra <code>inputs/cases/</code>): <strong>Open frame...</strong> <code>inputs/cases/</code> <code>good.png</code>, <code>open.png</code>, <code>faded_pad.png</code>, <code>faded_text.png</code>, stage <strong>4 · Compare</strong>. Ca <em>good</em> chỉ còn vệt ở dải film trong mép dưới; ca <em>open</em> thêm một vệt đỏ ở chỗ cắt.</p>
+<div class="code"><div class="code-bar">bash</div><pre><code>.venv/Scripts/python tools/ctl.py --app inspect do frame inputs/cases/open.png --wait
+.venv/Scripts/python tools/ctl.py --app inspect stage 4</code></pre></div>
+<h2 id="code">Code</h2>
+<div class="table-wrap"><table><thead><tr><th>Đọc</th><th>Để thấy</th></tr></thead><tbody><tr><td class="nowrap"><a href="../../Lab/src/backend/lab/inspector.py"><code>inspector.py</code></a> · <code>_inspect_region()</code></td><td>Tolerance, InkThin, ink ratio, match score</td></tr><tr><td class="nowrap"><a href="../../Lab/src/backend/lab/draw.py"><code>draw.py</code></a> · <code>draw_difference()</code></td><td>Mực thiếu đỏ, mực thừa xanh dương</td></tr></tbody></table></div>
+<h2 id="tu-kiem-tra">Tự kiểm tra</h2>
+<details class="quiz"><summary>Mực nối hai chữ cách nhau 5 px, tolerance 2 px. Chương trình có thấy không?</summary><p>Thường là không: InkEver nở 2 px mỗi bên phủ 4 trong 5 px của khe, chỉ còn khoảng 1 px × chiều cao cầu: quá nhỏ, bộ lọc kích thước (<a href="inspect_3_naming.html">Inspect 3</a>) bỏ đi. Trên ảnh thật InkEver còn rộng hơn vì hai bản in lệch nhau, nên khe bị lấp hẳn. Đo trên LG: cầu qua khe 5 px không thấy; ca short vì vậy vẽ cầu qua khe 9 – 14 px.</p></details>
+<details class="quiz"><summary>Logo LG in nhạt đều (độ sáng mực còn 55 %) có bị bắt không?</summary><p>Không: _normalise() kéo độ sáng và tương phản của vùng về bằng golden, coi là đèn yếu đi. Trong ca faded_pad vùng logo không bị báo. Ca faded_text (chữ "Normal" còn 45 %) cũng không bị báo gì ở chỗ chữ đó.</p></details>
+<details class="quiz"><summary>Muốn bắt được in nhạt đều, đổi gì?</summary><p>Một hướng: so độ sáng tuyệt đối của mực trong vùng với golden trước khi kéo độ sáng về (ví dụ trung bình xám trên InkAlways), báo vùng in nhạt khi lệch quá một mức. Mức đó phải đặt từ dữ liệu thật về đèn trôi bao nhiêu, không thì đèn yếu đi một chút cũng bị báo.</p></details>
+
+<nav class="pager" aria-label="Pages"></nav>
+<footer>HUMAN FILM VISION NOTES · Vision Lab · Phần 2 · Inspect · Inspect 2</footer>
+</main>
+</div>
+<script src="../assets/site.js"></script>
+<script src="../assets/noir.js"></script>
+<script src="../assets/katex/katex.min.js"></script>
+<script src="../assets/katex/contrib/auto-render.min.js"></script>
+<script src="../assets/math.js"></script>
+</body>
+</html>

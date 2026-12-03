@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inspect 1: Căn chỉnh · HUMAN FILM VISION NOTES</title>
+<link rel="stylesheet" href="../assets/noir.css">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-root="../" data-page="vision_lab/inspect_1_alignment.html">
+<header class="top">
+  <div class="top-inner">
+    <div class="crumbs"><a href="../index.html">HUMAN FILM VISION NOTES</a><span class="sep">/</span><a href="vision_lab.html">Vision Lab</a><span class="sep">/</span><a href="inspect.html">Phần 2 · Inspect</a><span class="sep">/</span>Inspect 1</div>
+    <h1>Inspect 1: Căn chỉnh</h1>
+    <p class="summary">Ảnh chụp được căn về golden bằng <strong>đúng phần căn chỉnh của việc dạy</strong>, rồi mỗi vùng được khớp lại riêng trong vài pixel, vì film giãn không đều.</p>
+    <div class="facts">
+      <span class="fact done"><b>Status</b> done</span>
+      <span class="fact"><b>Tags</b> alignment, local shift</span>
+      <span class="fact"><b>Updated</b> 2026-11-04</span>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+<aside class="side"></aside>
+<main>
+<h2 id="dung-lai" class="card-head">Dùng lại Teach 3</h2>
+<p>Bước 1-7 của căn chỉnh (anchor, ZNCC, coarse pass, fine pass, fit, straighten, warp) giống hệt lúc dạy: xem <a href="teach_3_align.html">Teach 3</a> (<a href="teach_3_1_coarse.html">3.1</a>, <a href="teach_3_2_fit.html">3.2</a>, <a href="teach_3_3_warp.html">3.3</a>). Khác ở hai chỗ:</p>
+<ul>
+  <li>Không căn được (dưới 2 anchor ở coarse pass) thì cả tấm là <strong>NotFound</strong>; lúc dạy thì tấm đó bị từ chối.</li>
+  <li>Fine pass không đủ 3 anchor thì vẫn kiểm tra với kết quả thô, và báo <strong>COARSE ONLY</strong>.</li>
+</ul>
+<p>Khi film xoay, một góc của khung golden có thể rơi ra ngoài ảnh chụp. Phần đó không có ảnh nên được tô bằng màu nền film. Mực golden nằm ở đó vì vậy đọc thành thiếu mực ở mép.</p>
+
+<h2 id="tung-vung">Căn lại từng vùng</h2>
+<p>Film giãn không đều: mỗi vùng được ZNCC lại trong ±8 px (<code>local_search_px</code>). Vùng lớn hơn khoảng 320 px dùng mảnh 256 px nhiều chi tiết nhất làm đại diện.</p>
+<figure class="diagram"><a href="img/shifts.jpg"><img src="img/shifts.jpg" alt="local shift arrows"></a><figcaption>Ca good trên LG (tấm 1 chụp lại, xoay 0.6°; thu còn 2400 px rộng): shift của từng vùng, phóng 10 lần. Gần như mọi vùng khớp ngay (chấm không mũi tên); mũi tên ở các vùng của dải film trong mép dưới.</figcaption></figure>
+
+<h2 id="chay">Chạy bài này</h2>
+<p>Trong tab Inspect, sau <a href="vision_lab.html#cach-chay">Bước 4 của Cách chạy</a> (model LG 1 + 2, G1 16 px; <code>tools/run_cases.py</code> đã ghi các ca ra <code>inputs/cases/</code>): <strong>Open frame...</strong> <code>inputs/cases/good.png</code> (hoặc <code>rotated.png</code>), stage <strong>2 · Align</strong> (căn cả tấm, như lúc dạy), rồi <strong>3 · Local shifts</strong> với các mũi tên shift.</p>
+<div class="code"><div class="code-bar">bash</div><pre><code>.venv/Scripts/python tools/ctl.py --app inspect do frame inputs/cases/good.png --wait
+.venv/Scripts/python tools/ctl.py --app inspect stage 2
+.venv/Scripts/python tools/ctl.py --app inspect stage 3 --wait</code></pre></div>
+<h2 id="code">Code</h2>
+<div class="table-wrap"><table><thead><tr><th>Đọc</th><th>Để thấy</th></tr></thead><tbody><tr><td class="nowrap"><a href="../../Lab/src/backend/lab/aligner.py"><code>aligner.py</code></a> · <code>warp_to_golden(), local_shift(), best_patch()</code></td><td>Bước 7, 8</td></tr><tr><td class="nowrap"><a href="../../Lab/src/backend/lab/draw.py"><code>draw.py</code></a> · <code>draw_shifts()</code></td><td>Mũi tên shift của từng vùng</td></tr></tbody></table></div>
+<h2 id="tu-kiem-tra">Tự kiểm tra</h2>
+<details class="quiz"><summary>Vì sao lúc dạy không cần căn lại từng vùng?</summary><p>Lúc dạy chỉ cần góp ink mask vào InkProb: chỗ lệch một hai pixel ở mép nét rơi vào dải "không chắc chắn" giữa InkEver và InkAlways và không bị chấm. Lúc kiểm tra mới cần từng vùng khớp sát, để độ lệch cho phép lúc so giữ được nhỏ.</p></details>
+<details class="quiz"><summary>Ca not_found (khung chỉ có noise) dừng ở bước nào?</summary><p>Ở coarse pass của bước 1: dưới 2 anchor có điểm ≥ 0.35, chương trình báo 'The film was not recognised' và cả tấm là NotFound, không có bước nào sau đó.</p></details>
+
+<nav class="pager" aria-label="Pages"></nav>
+<footer>HUMAN FILM VISION NOTES · Vision Lab · Phần 2 · Inspect · Inspect 1</footer>
+</main>
+</div>
+<script src="../assets/site.js"></script>
+<script src="../assets/noir.js"></script>
+</body>
+</html>

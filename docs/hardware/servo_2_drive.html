@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Servo 2 · Driver và motor · HUMAN FILM VISION NOTES</title>
+<link rel="stylesheet" href="../assets/noir.css">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-root="../" data-page="hardware/servo_2_drive.html">
+<header class="top">
+  <div class="top-inner">
+    <div class="crumbs"><a href="../index.html">HUMAN FILM VISION NOTES</a><span class="sep">/</span><a href="hardware.html">Phần cứng</a><span class="sep">/</span><a href="servo.html">Máy servo</a><span class="sep">/</span>Servo 2</div>
+    <h1>Servo 2: Driver và motor</h1>
+    <p class="summary">Bốn driver Inovance SV630N nhận lệnh vị trí từ card PCI-1203 và điều khiển motor MS1; motor quay vít me trong module Dongjunda. Cấu hình nằm ở đâu và cách nối PC để chỉnh driver.</p>
+    <div class="facts">
+      <span class="fact"><b>Status</b> draft</span>
+      <span class="fact"><b>Tags</b> SV630N, MS1, CiA 402</span>
+      <span class="fact"><b>Updated</b> 2026-11-03</span>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+<aside class="side"></aside>
+<main>
+<h2 id="motion">Khối truyền động</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Thành phần</th><th>Thông số</th><th>Chức năng</th></tr></thead>
+<tbody>
+<tr><td>Driver Inovance SV630N ×4</td><td>Servo driver AC200V, <b>400 W</b> (cả 4 trục), giao tiếp EtherCAT (CoE / CiA 402), cổng IN/OUT.<br><span class="muted">SN: X <code>010520584SC35060</code> · Y <code>010520584SC35207</code> · Z1 <code>010520584P704259</code> · Z2 <code>010520584SC35211</code></span></td><td>Nhận lệnh vị trí từ card PCI-1203 (thường ở chế độ CSP), điều khiển vòng kín dòng – tốc độ – vị trí cho motor, đọc encoder, về gốc (homing), giới hạn hành trình, báo lỗi. Ngõ ra số của driver có thể gán chức năng nhả phanh motor.</td></tr>
+<tr><td>Motor Z1: Inovance MS1H1-40B30CB</td><td>0.4 kW · 220 V · 3 pha · 1.27 N·m · 3000 vòng/phút · 250 Hz · 2.8 A · IP67 · cách điện cấp F</td><td>Tạo mô-men quay cho trục Z1. Dòng <b>MS1H1</b> = quán tính thấp, công suất nhỏ: tăng tốc nhanh, hợp với tải nhẹ.</td></tr>
+<tr><td>Motor Z2: Inovance MS1H4-40B30CB</td><td>0.4 kW · 220 V · 3 pha · 1.27 N·m · 3000 vòng/phút · 250 Hz · 2.4 A · IP67 · cách điện cấp F · 1.48 kg · Type <code>T334R</code></td><td>Tạo mô-men quay cho trục Z2. Dòng <b>MS1H4</b> = quán tính trung bình, công suất nhỏ: ổn định hơn với tải nặng hoặc tải có quán tính lớn.</td></tr>
+<tr><td>Motor X, Y</td><td><span class="muted">Chưa có ảnh nhãn</span></td><td>Tạo mô-men quay cho các trục tương ứng.</td></tr>
+<tr><td>Module Dongjunda ×4</td><td>Module trục vít me bi kín hoàn toàn (bước vít chưa xác nhận)</td><td>Biến chuyển động quay của motor thành chuyển động thẳng. Quãng đường mỗi vòng motor = bước vít. Trục Z đặt đứng nên cần motor có phanh để bàn trượt không rơi khi mất điện.</td></tr>
+</tbody>
+</table></div>
+<p><b>Lưu ý:</b> Z1 và Z2 dùng hai dòng motor khác nhau (MS1H1 và MS1H4) dù cùng 400 W. Thông số chỉnh (gain, tỉ lệ quán tính) của hai trục phải chỉnh riêng, không chép từ trục này sang trục kia. Khi thay motor phải mua đúng mã của từng trục.</p>
+
+<h2 id="motors">Chi tiết motor Inovance MS1</h2>
+<h3 id="motor-code">Cách đọc mã motor</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Phần mã</th><th>Ví dụ</th><th>Ý nghĩa</th></tr></thead>
+<tbody>
+<tr><td><code>MS1</code></td><td>MS1</td><td>Dòng servo motor MS1 của Inovance</td></tr>
+<tr><td><code>H1</code> / <code>H4</code></td><td>MS1<b>H1</b> (Z1), MS1<b>H4</b> (Z2)</td><td>H1 = quán tính thấp, công suất nhỏ · H4 = quán tính trung bình, công suất nhỏ</td></tr>
+<tr><td><code>40</code></td><td>-<b>40</b>B30CB</td><td>Công suất định mức 400 W</td></tr>
+<tr><td><code>B</code></td><td>-40<b>B</b>30CB</td><td>Điện áp 220 V</td></tr>
+<tr><td><code>30</code></td><td>-40B<b>30</b>CB</td><td>Tốc độ định mức 3000 vòng/phút</td></tr>
+<tr><td>Phần còn lại</td><td><code>CB</code>, hậu tố đặt hàng như <code>-A334R</code></td><td class="muted">Mã encoder, kiểu trục, phanh, phớt dầu. Cần tra brochure MS1 để giải mã chính xác.</td></tr>
+</tbody>
+</table></div>
+
+<h3 id="motor-compare">So sánh motor Z1 và Z2</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Thông số</th><th>Z1 · MS1H1-40B30CB</th><th>Z2 · MS1H4-40B30CB</th></tr></thead>
+<tbody>
+<tr><td>Quán tính rotor</td><td>Thấp</td><td>Trung bình</td></tr>
+<tr><td>Công suất</td><td>0.4 kW</td><td>0.4 kW</td></tr>
+<tr><td>Điện áp · số pha</td><td>220 V · 3 pha</td><td>220 V · 3 pha</td></tr>
+<tr><td>Mô-men định mức</td><td>1.27 N·m</td><td>1.27 N·m</td></tr>
+<tr><td>Mô-men cực đại</td><td>≈ 4.46 N·m (≈ 350%)</td><td>≈ 4.46 N·m (≈ 350%)</td></tr>
+<tr><td>Tốc độ định mức</td><td>3000 vòng/phút</td><td>3000 vòng/phút</td></tr>
+<tr><td>Tốc độ tối đa</td><td>6000 vòng/phút (bản mới tới 7000)</td><td>6000 vòng/phút (bản mới tới 7000)</td></tr>
+<tr><td>Dòng định mức (theo nhãn)</td><td>2.8 A</td><td>2.4 A</td></tr>
+<tr><td>Encoder</td><td>23-bit = 8,388,608 xung/vòng</td><td>23-bit = 8,388,608 xung/vòng</td></tr>
+<tr><td>Mặt bích</td><td>60 mm</td><td>60 mm</td></tr>
+<tr><td>Bảo vệ · cách điện · chế độ</td><td>IP67 · cấp F · S1 (chạy liên tục)</td><td>IP67 · cấp F · S1 (chạy liên tục)</td></tr>
+<tr><td>Khối lượng</td><td class="muted">chưa đọc rõ</td><td>1.48 kg</td></tr>
+</tbody>
+</table></div>
+<p class="muted">Mô-men cực đại, tốc độ tối đa và encoder lấy từ tài liệu Inovance và nhà phân phối cho dòng MS1H1/H4, chưa đối chiếu với datasheet riêng của từng mã. Các thông số còn lại đọc trực tiếp từ nhãn motor.</p>
+
+<h3 id="motor-calc">Tính nhanh cho phần mềm</h3>
+<ul>
+  <li>Số xung encoder trên 1 mm hành trình = 8,388,608 ÷ bước vít (mm). Ví dụ vít bước 10 mm → 838,860.8 xung/mm.</li>
+  <li>Tốc độ thẳng tối đa ở tốc độ định mức = 3000 ÷ 60 × bước vít. Ví dụ vít bước 10 mm → 500 mm/s.</li>
+  <li>Cần bước vít thật của từng module Dongjunda trước khi cài hệ số đổi đơn vị trong driver hoặc trong Common Motion.</li>
+</ul>
+
+<h2 id="config">Cấu hình nằm ở đâu</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Nơi lưu</th><th>Nội dung</th></tr></thead>
+<tbody>
+<tr><td>Card PCI-1203 nạp vào driver lúc khởi động</td><td>Bảng PDO (dữ liệu trao đổi mỗi chu kỳ), chế độ chạy (thường CSP, <code>6060h = 8</code>), đồng bộ chu kỳ 500 µs. Ngoài ra chỉ những tham số người làm máy tự thêm vào danh sách ghi lúc khởi động <span class="muted">(chưa xác nhận máy này có không)</span>.</td></tr>
+<tr><td>Lưu trong EEPROM của từng driver SV630N</td><td>Gain, tỉ lệ quán tính, kết quả auto-tuning; thông số motor/encoder; hướng quay, giới hạn mô-men, bảo vệ; gán chức năng ngõ vào/ra của driver (nhả phanh BK, công tắc giới hạn); có thể cả bánh răng điện tử và cách về gốc.</td></tr>
+<tr><td>Lưu phía PC / card (file cấu hình Motion Utility)</td><td>Đơn vị trục (xung/mm), tốc độ, gia tốc, giới hạn mềm, cách về gốc nếu card đảm nhận.</td></tr>
+</tbody>
+</table></div>
+<p><span class="danger">Thay driver mới thì máy không chạy đúng ngay:</span> driver mới có gain mặc định và chưa gán ngõ ra phanh; trục Z có thể không nhả phanh hoặc bị rơi. Cần sao lưu ngay:</p>
+<ul>
+  <li>Tham số cả 4 driver bằng InoServoShop / iFA Drive PC, mỗi trục một file, đặt tên theo trục + số SN.</li>
+  <li>File cấu hình Motion Utility trên Control PC.</li>
+</ul>
+
+<h2 id="drive-pc">Kết nối PC để chỉnh thông số driver</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Cách</th><th>Cách làm</th><th>Lưu ý</th></tr></thead>
+<tbody>
+<tr><td>Cổng giao tiếp trên driver</td><td>Cáp của Inovance từ cổng giao tiếp của driver vào laptop, dùng InoServoShop hoặc iFA Drive PC: đọc/ghi/sao lưu tham số, auto-tuning, xem dạng sóng.</td><td class="muted">Chưa xác nhận cổng nào và loại cáp nào trên SV630N; tra tài liệu commissioning của SV630N.</td></tr>
+<tr><td>Qua mạng EtherCAT</td><td>iFA Drive PC kết nối qua EtherCAT, chép tham số cho tất cả driver trong một lần.</td><td>Phải tạm rút cáp vàng khỏi card PCI-1203, cắm vào LAN của laptop (cổng IN driver X). Máy không chạy trong lúc đó; xong phải cắm lại LAN1 của card.</td></tr>
+<tr><td>Màn hình LED + phím trên driver</td><td>Sửa từng tham số tại chỗ.</td><td>Chỉ để sửa nhanh, không sao lưu được.</td></tr>
+</tbody>
+</table></div>
+<p>Không rút cáp IN/OUT (cáp vàng) trên driver khi máy đang chạy.</p>
+
+<h2 id="open">Chưa xác nhận</h2>
+<ul>
+  <li>Model motor X, Y (nhãn trên thân motor).</li>
+  <li>Bước vít của các module Dongjunda.</li>
+</ul>
+
+<h2 id="sources">Nguồn tham khảo</h2>
+<ul>
+  <li><a href="https://www.inovance.eu/products/servo-drives-motors/ms1hx-series-servo-motors">Inovance MS1 series servo motors</a></li>
+  <li><a href="https://en.sekorm.com/doc/3175491.html">MS1 Series Servo Motor Selection Guide</a></li>
+</ul>
+
+<h2 id="cau-hoi">Câu hỏi thường gặp</h2>
+
+<h3 id="faq-motor">Motor trong máy là loại gì?</h3>
+<p>Servo Inovance dòng MS1, 400 W. Z1: MS1H1-40B30CB (quán tính thấp); Z2: MS1H4-40B30CB (quán tính trung bình). X, Y chưa có nhãn. → <a href="#motors">Chi tiết motor</a></p>
+
+<h3 id="faq-driver">Driver là loại gì?</h3>
+<p>4 × Inovance SV630N, AC200V 400 W, giao tiếp EtherCAT, nối chuỗi X → Y → Z1 → Z2. → <a href="#motion">Khối truyền động</a></p>
+
+<h3 id="faq-nap-cau-hinh">SV630N có được card PCI-1203 nạp cấu hình không?</h3>
+<p>Chỉ một phần (PDO, chế độ chạy, đồng bộ chu kỳ). Gain, thông số motor, gán ngõ ra phanh… lưu trong từng driver, phải sao lưu riêng. → <a href="#config">Cấu hình nằm ở đâu</a></p>
+
+<h3 id="faq-cong-pc">Driver có cổng nối máy tính để cập nhật thông số không?</h3>
+<p>Có: cổng giao tiếp trên driver + cáp Inovance, hoặc qua mạng EtherCAT bằng iFA Drive PC, hoặc phím bấm trên driver. → <a href="#drive-pc">Kết nối PC</a></p>
+
+<nav class="pager" aria-label="Pages"></nav>
+<footer>HUMAN FILM VISION NOTES · Phần cứng · Máy servo · Servo 2</footer>
+</main>
+</div>
+<script src="../assets/site.js"></script>
+<script src="../assets/noir.js"></script>
+</body>
+</html>

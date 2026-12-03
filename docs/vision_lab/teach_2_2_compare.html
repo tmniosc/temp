@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teach 2.2: So hai vùng · HUMAN FILM VISION NOTES</title>
+<link rel="stylesheet" href="../assets/noir.css">
+<link rel="stylesheet" href="../assets/katex/katex.min.css">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-root="../" data-page="vision_lab/teach_2_2_compare.html">
+<header class="top">
+  <div class="top-inner">
+    <div class="crumbs"><a href="../index.html">HUMAN FILM VISION NOTES</a><span class="sep">/</span><a href="vision_lab.html">Vision Lab</a><span class="sep">/</span><a href="teach.html">Phần 1 · Teach</a><span class="sep">/</span><a href="teach_2_regions.html">Teach 2</a><span class="sep">/</span>Teach 2.2</div>
+    <h1>Teach 2.2: So hai vùng</h1>
+    <p class="summary">Bước 2 của Teach 2: hai vùng giống nhau đến đâu. Ba cách mô tả một hình (12 feature, Fourier descriptor, DINOv2); rồi so hai vùng qua <strong>mọi mảnh</strong> của chúng: DINOv2 trên từng mảnh, chỉ so mảnh cỡ gần nhau, trọng số theo ink, lấy chiều thấp hơn. Ra một bảng similarity giữa mọi cặp vùng.</p>
+    <div class="facts">
+      <span class="fact done"><b>Status</b> done</span>
+      <span class="fact"><b>Tags</b> DINOv2, similarity, pieces</span>
+      <span class="fact"><b>Updated</b> 2026-11-04</span>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+<aside class="side"></aside>
+<main>
+<h2 id="van-de" class="card-head">Vấn đề</h2>
+<p>Một vùng thường gồm <strong>nhiều mảnh</strong>: nhãn "Normal" kèm dòng chữ Thái, logo LG gồm vòng tròn và hai chữ, nút nguồn gồm vòng và ký hiệu. Cho cả vùng vào DINOv2 thành <strong>một</strong> vector (<a href="teach_2_2_3_dino.html">Teach 2.2.3</a>) thì logo LG về chung nhóm với các nhãn chữ, vì nó cũng có chữ. So từng mảnh với từng mảnh thì logo không giống chữ nào: không chữ nào gần cỡ của nó. Vì vậy hai vùng được so qua các mảnh của chúng (<a href="#cach-lam">So hai vùng qua các mảnh</a>), ra một bảng similarity; chia nhóm trên bảng đó là <a href="teach_2_3_group.html">Teach 2.3</a>.</p>
+
+<h2 id="ba-cach">Mô tả một hình: ba cách</h2>
+<p>Trước khi so vùng, mỗi hình (một vật, hay một mảnh) phải thành một vector. Ba cách đã thử trên từng vật của LG tấm 1; khi so vùng qua các mảnh, mỗi mảnh dùng DINOv2 hay Fourier descriptor. Chọn <strong>một</strong> trong ba, không ghép (vì sao: <a href="#faq-khong-ghep">Câu hỏi thường gặp</a>).</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Bài</th><th>Vector</th><th>Mạnh</th><th>Yếu</th></tr></thead>
+<tbody>
+<tr><td class="nowrap"><a href="teach_2_2_1_features.html">2.1 · 12 feature và trọng số</a></td><td>12 số do người chọn (cỡ, hình, stroke width, contrast), chuẩn hóa, mỗi feature một trọng số 0 – 2</td><td>hiểu từng chiều; giữ được cỡ khi cỡ có nghĩa; chữ nhiều mảnh vẫn chung nhóm</td><td><strong>trọng số phải chỉnh tay</strong> theo thứ thay đổi trên film</td></tr>
+<tr><td class="nowrap"><a href="teach_2_2_2_fourier.html">2.2 · Fourier descriptor</a></td><td>phổ viền ngoài, |c<sub>k</sub>| ÷ |c<sub>1</sub>|, 2H số</td><td>dùng riêng, không trọng số nào phải chỉnh; nhanh</td><td>không thấy lỗ (tròn = vòng); chữ nhiều mảnh rời ra</td></tr>
+<tr><td class="nowrap"><a href="teach_2_2_3_dino.html">2.3 · DINOv2</a></td><td>embedding 384 chiều của model pretrain, cosine</td><td>không thiết kế gì; thấy lỗ và chữ</td><td>không chỉnh được từng chiều; 80 ms một vật, model 88.5 MB</td></tr>
+</tbody></table></div>
+
+<h3 id="so-sanh">So sánh trên ảnh LG</h3>
+<p>Không có truth: đúng / sai là nhìn bằng mắt.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Ảnh</th><th>12 feature</th><th>Fourier descriptor</th><th>DINOv2</th></tr></thead>
+<tbody>
+<tr><td>LG tấm 1: 37 vật, chia 10 nhóm</td><td>7 vật chữ chung nhóm</td><td>chữ rời: 5 vật một mình</td><td>7 vật chữ chung nhóm, 18 trace chung nhóm</td></tr>
+<tr><td>Ảnh cắt LG: 11 vùng so qua các mảnh, chia nhóm</td><td>chưa thử</td><td>6 nhãn ("Program" có khung đứng riêng); LG + nút nguồn; 2 hạt bụi riêng</td><td>7 nhãn; LG + nút nguồn; 2 hạt bụi</td></tr>
+</tbody></table></div>
+<p>Fourier đọc viền ngoài của mảnh lớn nhất, nên chữ nhiều mảnh rời ra, và "Program" trong khung có viền khác hẳn các chữ. 12 feature và DINOv2 giữ các vật chữ chung nhóm.</p>
+
+<h2 id="cach-lam">So hai vùng qua các mảnh</h2>
+<ol>
+  <li><strong>Mảnh:</strong> <strong>mọi</strong> thành phần liên thông 8 hướng của mực trong vùng, nhỏ đến đâu cũng giữ: không ngưỡng mực, không bỏ khung hay dấu nhỏ. Mỗi mảnh góp theo số px mực của nó (bước 3), nên mọi vùng đều vào nhóm.</li>
+  <li><strong>Embedding mỗi mảnh:</strong> ảnh cắt của chính mảnh, đệm vuông, 224 × 224 px, vào DINOv2, ra một vector 384 số (cách tính ở <a href="teach_2_2_3_dino.html#cach-tinh">Teach 2.2.3</a>). Hai mảnh càng giống thì hai vector càng cùng hướng: cosine của chúng càng gần 1.</li>
+  <li><strong>Hai vùng A và B:</strong> mỗi mảnh p của A tìm mảnh giống nó nhất trong B, <strong>chỉ trong các mảnh có cạnh dài chênh nhau không quá 2 lần</strong> (mảnh khác cỡ hơn thế tính 0). Trung bình theo các mảnh của A, <strong>trọng số là số px mực</strong> của mảnh, là A → B. Similarity là <strong>chiều thấp hơn</strong> của A → B và B → A:
+    <div class="math">$$s(A \to B) \;=\; \frac{\sum_{p \in A} w_p \,\max_{q \in B,\; r(p,q) \le 2} \cos(p, q)}{\sum_{p \in A} w_p}, \qquad s(A, B) \;=\; \min\big(s(A \to B),\, s(B \to A)\big)$$</div>
+    với \(w_p\) là mực của p, \(r(p, q)\) tỉ số cạnh dài lớn hơn chia nhỏ hơn.</li>
+</ol>
+<h3 id="vi-du-hai-vung">Ví dụ tính tay (tầng 1: so hai vùng)</h3>
+<p>Vùng A có ba mảnh, vùng B có hai mảnh; số mực và độ giống giữa các mảnh là số giả định:</p>
+<figure class="diagram">
+<svg id="svg-match-pieces" viewBox="0 0 760 362" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Region A with pieces a1, a2, a3 matched to region B with pieces b1, b2; the similarity worked out">
+  <style>#svg-match-pieces .box{fill:#121212;stroke:#3a3a3a;stroke-width:1}#svg-match-pieces .hi{fill:#f0f0f0;stroke:#f0f0f0}#svg-match-pieces .grp{fill:none;stroke:#3a3a3a;stroke-width:1;stroke-dasharray:5 4}#svg-match-pieces .t{fill:#fff;font:600 12.5px 'Google Sans',sans-serif}#svg-match-pieces .tk{fill:#000;font:700 12.5px 'Google Sans',sans-serif}#svg-match-pieces .s{fill:#858585;font:400 11px 'Google Sans',sans-serif}#svg-match-pieces .sk{fill:#3a3a3a;font:400 11px 'Google Sans',sans-serif}#svg-match-pieces .lane{fill:#a6a6a6;font:700 11px 'Google Sans',sans-serif;letter-spacing:.12em}#svg-match-pieces .ln{stroke:#a6a6a6;stroke-width:1.2;fill:none}#svg-match-pieces .keep{stroke:#f0f0f0;stroke-width:1.6;fill:none}#svg-match-pieces .drop{stroke:#858585;stroke-width:1.2;fill:none;stroke-dasharray:4 4}#svg-match-pieces .cut{stroke:#a6a6a6;stroke-width:1;stroke-dasharray:6 4}</style>
+  <defs><marker id="svg-match-pieces-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a6a6a6"/></marker></defs>
+  <rect class="grp" x="10" y="10" width="280" height="230"/>
+  <text class="lane" x="24" y="30">REGION A</text>
+  <rect class="box" x="40" y="46" width="220" height="44"/><text class="t" x="150" y="65" text-anchor="middle">a1</text><text class="s" x="150" y="81" text-anchor="middle">ink 300 px</text>
+  <rect class="box" x="40" y="110" width="220" height="44"/><text class="t" x="150" y="129" text-anchor="middle">a2</text><text class="s" x="150" y="145" text-anchor="middle">ink 120 px</text>
+  <rect class="box" x="40" y="174" width="220" height="44"/><text class="t" x="150" y="193" text-anchor="middle">a3</text><text class="s" x="150" y="209" text-anchor="middle">ink 30 px</text>
+  <rect class="grp" x="470" y="10" width="280" height="166"/>
+  <text class="lane" x="484" y="30">REGION B</text>
+  <rect class="box" x="500" y="46" width="220" height="44"/><text class="t" x="610" y="65" text-anchor="middle">b1</text><text class="s" x="610" y="81" text-anchor="middle">ink 280 px</text>
+  <rect class="box" x="500" y="110" width="220" height="44"/><text class="t" x="610" y="129" text-anchor="middle">b2</text><text class="s" x="610" y="145" text-anchor="middle">ink 100 px</text>
+  <path class="ln" d="M260 68 L496 68" marker-end="url(#svg-match-pieces-arrow)"/>
+  <text class="s" x="380" y="58" text-anchor="middle">best match 0.90</text>
+  <path class="ln" d="M260 132 L496 132" marker-end="url(#svg-match-pieces-arrow)"/>
+  <text class="s" x="380" y="122" text-anchor="middle">best match 0.80</text>
+  <text class="s" x="380" y="200" text-anchor="middle">no piece of B ≤ 2× its size: 0</text>
+  <rect class="box" x="10" y="256" width="740" height="94"/>
+  <text class="t" x="30" y="282">s(A → B) = (300 · 0.90 + 120 · 0.80 + 30 · 0) / 450 = 0.81</text>
+  <text class="t" x="30" y="308">s(B → A) = (280 · 0.90 + 100 · 0.80) / 380 = 0.87</text>
+  <rect class="hi" x="24" y="319" width="300" height="22"/>
+  <text class="tk" x="30" y="335">s(A, B) = min(0.81, 0.87) = 0.81</text>
+</svg>
+<figcaption>Tính tay một cặp vùng (số giả định). Mỗi mảnh của A lấy mảnh giống nó nhất trong B; a3 quá nhỏ so với mọi mảnh của B nên góp 0. Trung bình theo mực ra A → B; làm ngược lại ra B → A; similarity là số nhỏ hơn.</figcaption>
+</figure>
+<p>Kết quả là bảng similarity s(A, B) giữa mọi cặp vùng. Chia nhóm trên bảng đó: <a href="teach_2_3_group.html">Teach 2.3</a>.</p>
+<p>Vì sao so theo mảnh, có ngưỡng cỡ, trọng số theo ink và lấy chiều thấp hơn: <a href="#faq-theo-manh">Câu hỏi thường gặp</a>.</p>
+
+<h2 id="ket-qua">Kết quả</h2>
+<p>DINOv2-small, mọi mảnh. Vùng từ <a href="teach_2_1_merge.html">Teach 2.1</a>, Graph α 0.7 × 0.6.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Ảnh</th><th class="num">Vùng</th><th class="num">Mảnh so</th><th>Similarity</th></tr></thead>
+<tbody>
+<tr><td>LG, cắt vùng nút bấm</td><td class="num">11</td><td class="num">139</td><td>7 nhãn với nhau 0.53 – 0.96 (0.53 là "Program" tính cả khung); LG với nút nguồn 0.59; LG / nút nguồn với nhãn ≤ 0.42</td></tr>
+</tbody></table></div>
+<p>Cùng loại thì similarity cao (các nhãn với nhau từ 0.53), khác loại thì thấp (nhãn với LG hay nút nguồn không quá 0.42): bảng này đủ để chia các vùng thành nhóm. Chia thế nào ở <a href="teach_2_3_group.html">Teach 2.3</a>.</p>
+
+<h3 id="trong-so">Trọng số theo ink và chiều thấp hơn</h3>
+<p>Trọng số theo ink và chiều thấp hơn làm mọi điểm thấp xuống so với trung bình hai chiều, nên khe giữa "cùng loại" và "khác loại" hẹp lại. Khe hẹp làm ngưỡng chia nhóm phải chọn kỹ hơn; số đo ở <a href="teach_2_3_group.html#khoang-nguong">Teach 2.3</a>.</p>
+
+<h2 id="model">Model</h2>
+<p>Mảnh qua DINOv2-small. Cùng cách so, đã thử hai cách mô tả mảnh khác:</p>
+<ul>
+  <li><strong>DINOv2-base</strong> (768 chiều): chậm hơn 3 – 4 lần, gần như không hơn; số đo ở <a href="teach_2_2_3_dino.html#small-base">Teach 2.2.3</a>.</li>
+  <li><strong>Fourier descriptor</strong> của viền mảnh (<a href="teach_2_2_2_fourier.html">Teach 2.2.2</a>): nhanh hơn vài trăm lần, kết quả gần như nhau; số đo ở <a href="teach_2_2_2_fourier.html#tren-manh">Teach 2.2.2</a>.</li>
+</ul>
+
+<h2 id="tu-kiem-tra">Tự kiểm tra</h2>
+<details class="quiz"><summary>Vì sao logo LG không về chung nhóm với các nhãn chữ khi so theo mảnh?</summary><p>Mỗi mảnh chỉ so với mảnh có cạnh dài chênh không quá 2 lần. Chữ "L", "G" và vòng tròn của logo to hơn mọi chữ trong nhãn quá 2 lần, nên chúng tìm được 0 trong nhãn, mà chúng là gần hết mực của logo; cao nhất 0.42.</p></details>
+
+<h2 id="cau-hoi">Câu hỏi thường gặp</h2>
+<h3 id="faq-khong-ghep">Vì sao chọn một trong ba cách mô tả vật, không ghép thành một vector?</h3>
+<ul>
+  <li><strong>Thang đo khác nhau.</strong> 12 feature sau chuẩn hóa tính bằng standard deviation (khoảng cách 0 – 8), Fourier descriptor là tỉ số |c<sub>k</sub>| ÷ |c<sub>1</sub>| (0 – 1), DINOv2 là khoảng cách giữa hai vector độ dài 1 (0 – 1.4).</li>
+  <li><strong>Số chiều khác nhau:</strong> 12, 16, 384. Ghép thẳng thì khối nhiều chiều lấn át, và lại phải đặt trọng số giữa các khối: đúng việc chọn Fourier descriptor hay DINOv2 để tránh.</li>
+  <li><strong>Mỗi cách thấy thứ khác nhau</strong> (<a href="#so-sanh">So sánh</a>): Fourier chỉ viền ngoài, DINOv2 cả lỗ và chữ, 12 feature theo trọng số. Chọn theo film thì dễ hiểu và dễ kiểm hơn một vector trộn.</li>
+</ul>
+<p>Ghép có cân trọng số <strong>chưa thử</strong>; đây là lý do để bắt đầu từ từng cách riêng, chưa phải kết luận là ghép thì tệ.</p>
+
+<h3 id="faq-theo-manh">Vì sao so hai vùng qua các mảnh: ngưỡng cỡ, trọng số ink, chiều thấp hơn?</h3>
+<ul>
+  <li><strong>Theo mảnh, không cả vùng.</strong> Một embedding cho cả vùng trộn mọi thứ trong vùng: logo LG có chữ nên giống các nhãn chữ. So từng mảnh thì một vùng chữ khớp với vùng chữ khác từng chữ một, và các mảnh không có cặp nào khớp làm điểm tụt xuống.</li>
+  <li><strong>Ngưỡng cỡ 2 ×.</strong> Ảnh cắt được phóng về 224 px nên DINOv2 không thấy cỡ: một chấm và một pad tròn to là cùng hình. Chỉ so mảnh có cạnh dài chênh không quá 2 lần thì cỡ quay lại, nhưng chỉ ở mức thô: chữ to và chữ nhỏ cùng font vẫn khớp.</li>
+  <li><strong>Trọng số theo ink.</strong> Mảnh nặng như nhau thì nhiều mảnh nhỏ (chấm, dấu) chiếm phần lớn điểm dù chỉ là chút mực. Theo ink thì phần mực lớn quyết định, đúng với cái mắt thấy.</li>
+  <li><strong>Chiều thấp hơn, không trung bình hai chiều.</strong> A → B chỉ hỏi "mỗi phần của A có thấy trong B không"; một vùng nhỏ nằm gọn trong một vùng lớn thì chiều đó gần 1. Lấy chiều thấp hơn thì hai vùng chỉ giống nhau khi <em>mỗi bên</em> tìm thấy bên kia: "cùng loại", không phải "chứa nhau". Đổi lại mọi điểm thấp xuống, khe giữa cùng loại và khác loại hẹp lại (số đo ở <a href="teach_2_3_group.html#khoang-nguong">Teach 2.3</a>). Harmonic mean là cách ở giữa, chưa đo.</li>
+</ul>
+
+<nav class="pager" aria-label="Pages"></nav>
+<footer>HUMAN FILM VISION NOTES · Vision Lab · Phần 1 · Teach · Teach 2 · Teach 2.2</footer>
+</main>
+</div>
+<script src="../assets/site.js"></script>
+<script src="../assets/noir.js"></script>
+<script src="../assets/katex/katex.min.js"></script>
+<script src="../assets/katex/contrib/auto-render.min.js"></script>
+<script src="../assets/math.js"></script>
+</body>
+</html>

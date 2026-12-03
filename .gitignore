@@ -1,0 +1,22 @@
+# Build output
+**/bin/
+**/obj/
+**/.vs/
+*.user
+*.suo
+
+# Files over GitHub's 100MB limit
+LineScan_20261022_160558_721_F2.png
+*.rar
+
+__pycache__/
+
+# DINOv2 models for the region groups (copied beside the exe from here)
+src/FilmVision/Onnx/
+
+# The lab programs (LabTeach, LabInspect): their Python environment, the models saved and the DINOv2 models
+# (onnx-community, too big for git), the pictures they open (only the README is kept)
+Lab/.venv/
+Lab/models/
+Lab/inputs/*
+!Lab/inputs/README.md

@@ -1,0 +1,80 @@
+﻿<UserControl x:Class="FilmVision.Controls.ImageViewer"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:fa="http://schemas.awesome.incremented/wpf/xaml/fontawesome.sharp"
+             Focusable="True">
+
+    <Border Background="{StaticResource ImageBackBrush}" CornerRadius="0" ClipToBounds="True">
+        <Grid x:Name="RootGrid"
+              Background="{StaticResource ImageBackBrush}"
+              SizeChanged="RootGrid_SizeChanged"
+              MouseWheel="RootGrid_MouseWheel"
+              MouseDown="RootGrid_MouseDown"
+              MouseMove="RootGrid_MouseMove"
+              MouseUp="RootGrid_MouseUp"
+              MouseLeave="RootGrid_MouseLeave">
+
+            <!--  The image sits on a Canvas so layout never clips it to the viewport.
+                  Inside a Grid it would be arranged at the viewport size and everything
+                  outside would be cut away, because the zoom is a RenderTransform and
+                  therefore runs after layout.
+                  The edit box lives on the same canvas, in image pixels, so it zooms and
+                  moves with the picture.  -->
+            <Canvas x:Name="ZoomLayer">
+                <Canvas.RenderTransform>
+                    <TransformGroup>
+                        <ScaleTransform x:Name="ScaleTx" ScaleX="1" ScaleY="1"/>
+                        <TranslateTransform x:Name="TranslateTx" X="0" Y="0"/>
+                    </TransformGroup>
+                </Canvas.RenderTransform>
+
+                <Image x:Name="DisplayImage"
+                       Canvas.Left="0"
+                       Canvas.Top="0"
+                       Stretch="None"
+                       RenderOptions.BitmapScalingMode="LowQuality"
+                       SnapsToDevicePixels="True"/>
+
+                <!-- one shape (box or ellipse) that can be moved and resized with the mouse -->
+                <!-- The rubber band used to draw a new ROI; sized in zoom-layer units like the edit box -->
+                <Rectangle x:Name="DrawBand" Stroke="#FFE63C" Fill="#30FFE63C" StrokeThickness="1.5"
+                           Visibility="Collapsed" IsHitTestVisible="False"/>
+
+                <Polygon x:Name="EditOutline" Stroke="#FFE63C" Fill="#18FFE63C" StrokeThickness="1.5"
+                         Visibility="Collapsed" IsHitTestVisible="False"/>
+                <Rectangle x:Name="EditHandle0" Fill="White" Stroke="#1E2430" Visibility="Collapsed" IsHitTestVisible="False"/>
+                <Rectangle x:Name="EditHandle1" Fill="White" Stroke="#1E2430" Visibility="Collapsed" IsHitTestVisible="False"/>
+                <Rectangle x:Name="EditHandle2" Fill="White" Stroke="#1E2430" Visibility="Collapsed" IsHitTestVisible="False"/>
+                <Rectangle x:Name="EditHandle3" Fill="White" Stroke="#1E2430" Visibility="Collapsed" IsHitTestVisible="False"/>
+                <Rectangle x:Name="EditHandle4" Fill="White" Stroke="#1E2430" Visibility="Collapsed" IsHitTestVisible="False"/>
+                <Rectangle x:Name="EditHandle5" Fill="White" Stroke="#1E2430" Visibility="Collapsed" IsHitTestVisible="False"/>
+                <Rectangle x:Name="EditHandle6" Fill="White" Stroke="#1E2430" Visibility="Collapsed" IsHitTestVisible="False"/>
+                <Rectangle x:Name="EditHandle7" Fill="White" Stroke="#1E2430" Visibility="Collapsed" IsHitTestVisible="False"/>
+            </Canvas>
+
+            <TextBlock x:Name="EmptyText"
+                       Text="No image"
+                       Foreground="#6B7685"
+                       FontSize="15"
+                       HorizontalAlignment="Center"
+                       VerticalAlignment="Center"/>
+
+            <StackPanel HorizontalAlignment="Right" VerticalAlignment="Top" Margin="6" Orientation="Horizontal" Opacity="0.85">
+                <!-- a page's own buttons for this picture (ImageViewer.Tools), left of Fit -->
+                <ContentControl x:Name="ToolSlot" Focusable="False"/>
+                <!-- Fit is the way back from a zoom and is always there; the rest is for the setup pages -->
+                <Button Style="{StaticResource IconButton}" Width="20" Height="20" FontSize="9" Margin="0,0,3,0" Click="Fit_Click" ToolTip="Fit: the whole picture">
+                    <fa:IconBlock Icon="Expand"/>
+                </Button>
+                <StackPanel x:Name="ZoomButtons" Orientation="Horizontal">
+                    <Button Style="{StaticResource IconButton}" Width="20" Height="20" FontSize="9" Margin="0,0,3,0" Click="ZoomIn_Click" ToolTip="Zoom in">
+                        <fa:IconBlock Icon="Plus"/>
+                    </Button>
+                    <Button Style="{StaticResource IconButton}" Width="20" Height="20" FontSize="9" Click="ZoomOut_Click" ToolTip="Zoom out">
+                        <fa:IconBlock Icon="Minus"/>
+                    </Button>
+                </StackPanel>
+            </StackPanel>
+        </Grid>
+    </Border>
+</UserControl>

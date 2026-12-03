@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teach 2.2.1: 12 feature và trọng số · HUMAN FILM VISION NOTES</title>
+<link rel="stylesheet" href="../assets/noir.css">
+<link rel="stylesheet" href="../assets/katex/katex.min.css">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-root="../" data-page="vision_lab/teach_2_2_1_features.html">
+<header class="top">
+  <div class="top-inner">
+    <div class="crumbs"><a href="../index.html">HUMAN FILM VISION NOTES</a><span class="sep">/</span><a href="vision_lab.html">Vision Lab</a><span class="sep">/</span><a href="teach.html">Phần 1 · Teach</a><span class="sep">/</span><a href="teach_2_regions.html">Teach 2</a><span class="sep">/</span><a href="teach_2_2_compare.html">Teach 2.2</a><span class="sep">/</span>Teach 2.2.1</div>
+    <h1>Teach 2.2.1: 12 feature và trọng số</h1>
+    <p class="summary">Mỗi vật là <strong>12 feature</strong> do người viết chọn (cỡ, hình, stroke width, contrast), z-score trên film. Cách này hiểu được từng chiều, nhưng <strong>trọng số của từng feature phải chỉnh tay</strong> theo thứ thay đổi trên film.</p>
+    <div class="facts">
+      <span class="fact done"><b>Status</b> done</span>
+      <span class="fact"><b>Tags</b> features, z-score, weights</span>
+      <span class="fact"><b>Updated</b> 2026-11-04</span>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+<aside class="side"></aside>
+<main>
+<h2 id="dac-trung" class="card-head">12 feature</h2>
+<p>Mỗi vật là ink mask <code>M</code> của nó (pixel mực = 1). Ký hiệu: <code>N</code> = số pixel mực; <code>w × h</code> = bounding box mực (<code>cv2.boundingRect</code>); <code>P</code> = tổng chiều dài mọi contour, cả viền ngoài của từng mảnh lẫn viền các lỗ (<code>cv2.findContours</code> với <code>RETR_CCOMP</code>, rồi <code>cv2.arcLength</code>); <code>μ20, μ02, μ11</code> = second-order central moments của <code>M</code> (<code>cv2.moments</code>).</p>
+<div class="table-wrap"><table>
+<thead><tr><th class="num">#</th><th>Feature</th><th>Công thức</th><th>Đo cái gì</th></tr></thead>
+<tbody>
+<tr><td class="num">1</td><td>log mực</td><td><code>ln N</code></td><td>độ lớn thật của vật</td></tr>
+<tr><td class="num">2</td><td>log cao</td><td><code>ln h</code></td><td>cỡ chữ: chữ to và chữ nhỏ khác nhau ở đây</td></tr>
+<tr><td class="num">3</td><td>log rộng</td><td><code>ln w</code></td><td>độ dài theo chiều ngang (một từ dài hay ngắn)</td></tr>
+<tr><td class="num">4</td><td>fill</td><td><code>N ÷ (w · h)</code></td><td>mực lấp bounding box bao nhiêu (rectangularity): hình chữ nhật đặc 1, đĩa tròn π/4 ≈ 0.79, nét mảnh rải rộng gần 0</td></tr>
+<tr><td class="num">5</td><td>log aspect ratio</td><td><code>ln( max(w, h) ÷ min(w, h) )</code></td><td>độ dài của hộp. Theo hộp nên <strong>đổi khi vật xoay</strong>: sợi bụi nằm chéo có hộp gần vuông</td></tr>
+<tr><td class="num">6</td><td>pieces</td><td><code>ln(1 + p)</code>, <code>p</code> = số connected component 8 hướng của <code>M</code></td><td>một khối hay nhiều chữ cái rời</td></tr>
+<tr><td class="num">7</td><td>holes</td><td><code>ln(1 + k)</code>, <code>k</code> = số inner contour (contour có cha trong <code>RETR_CCOMP</code>)</td><td>lỗ của chữ (O, A, B), ô của một lưới</td></tr>
+<tr><td class="num">8</td><td>circularity</td><td><code>min(1, 4π · N ÷ P²)</code></td><td>circularity: hình tròn đặc 1, hình càng nhiều cạnh lồi lõm càng gần 0</td></tr>
+<tr><td class="num">9</td><td>stroke width</td><td><code>2 · N ÷ P</code></td><td>bề dày trung bình của nét: một dải rộng s, dài L có <code>N ≈ s · L</code>, <code>P ≈ 2L</code>, nên <code>2N ÷ P ≈ s</code></td></tr>
+<tr><td class="num">10</td><td>eccentricity</td><td>eigenvalue <code>λ1 ≥ λ2</code> của <code>[[μ20, μ11], [μ11, μ02]]</code>, rồi <code>√(1 − λ2 ÷ λ1)</code></td><td>độ dài của chính hình mực, <strong>không đổi khi xoay</strong>: đĩa 0, nét thẳng gần 1</td></tr>
+<tr><td class="num">11</td><td>solidity</td><td><code>N ÷ (diện tích bao lồi + chu vi bao lồi ÷ 2 + 1)</code>, convex hull của mọi pixel mực (<code>cv2.convexHull</code>, <code>cv2.contourArea</code>)</td><td>hình đặc và lồi gần 1, hình rỗng, cong, răng lược thấp. Phần cộng thêm bù việc <code>contourArea</code> đi qua <em>tâm</em> pixel: nét 1 px sẽ có convex hull bằng 0</td></tr>
+<tr><td class="num">12</td><td>log contrast</td><td><code>ln(1 + |xám trên mực − xám vành nền| ÷ độ lệch chuẩn vành nền)</code>; vành nền = cách mực 2 – 6 px, <strong>bỏ mọi pixel mực của golden</strong></td><td>mực nổi rõ hay mờ so với film quanh nó. Không phải feature hình: đọc trên ảnh xám, không trên mask</td></tr>
+</tbody></table></div>
+<p>Sau đó với mỗi feature <code>x</code>: <code>z = (x − trung bình) ÷ độ lệch chuẩn</code>, tính trên mọi vật của film; mỗi vật là một điểm 12 chiều. Khoảng cách giữa hai vật là Euclidean distance giữa hai điểm <code>z</code>. Agglomerative clustering, average linkage: bắt đầu mỗi vật một nhóm, mỗi bước ghép hai nhóm có <strong>khoảng cách trung bình</strong> (trung bình mọi cặp vật giữa hai nhóm) nhỏ nhất, dừng khi khoảng cách đó ≥ 3.0. Mức 3.0 chọn sau khi xem merge order trên LG tấm 1 (<a href="#giam-so-nhom">Giảm số nhóm</a>). Các vật lấy như <code>regions.build()</code> thấy trước khi cắt ô 512 px.</p>
+
+<h2 id="ket-qua">Kết quả trên LG tấm 1</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>LG tấm 1: 37 vật → 10 nhóm</th><th>Bốn quy tắc gọi là</th><th>Đánh giá</th></tr></thead>
+<tbody>
+<tr><td>12 mảnh bụi, sợi bụi (hai nhóm: 10 và 2)</td><td>Trace</td><td>tách khỏi bản in, để xóa</td></tr>
+<tr><td>7 khối chữ: 5 label ngắn (chữ Anh + dòng Thái) và 2 khối menu nhiều mục</td><td>Text</td><td>đúng: một nhóm chữ</td></tr>
+<tr><td>3 hình đặc lớn: logo LG, chữ "LG", icon play / pause</td><td>Pad, Text, Text</td><td>đúng: nhóm logo, hình đặc</td></tr>
+<tr><td>3 icon nút: nguồn trong vòng, play / pause trong vòng, nguồn đặc</td><td>Text</td><td>đúng: nhóm icon nút</td></tr>
+<tr><td>6 vật in mờ: 3 icon áo, 3 viền đĩa tròn</td><td>Trace</td><td>đúng: một nhóm "in mờ", tách khỏi bụi</td></tr>
+<tr><td>Mép dưới khung cắt: 2 dải sáng lớn + 2 mảnh nhỏ (hai nhóm)</td><td>Trace</td><td>tách riêng được, để xóa</td></tr>
+<tr><td>Khối chữ nhỏ nhiều dòng; dấu ":"</td><td>Trace</td><td>mỗi cái một mình</td></tr>
+</tbody></table></div>
+<figure class="diagram"><a href="img/cluster_map_lg.jpg"><img src="img/cluster_map_lg.jpg" alt="LG panel, every object in its group colour"></a><figcaption>Bản đồ nhóm, LG tấm 1 (thu còn 2400 px rộng). Bụi nhỏ quá nên chỉ thấy khung: nhóm 1 (đỏ). Chữ là nhóm 2 (xanh dương). In mờ (icon áo và đĩa tròn) là nhóm 3 (xanh lá), giữa tấm và ngay cạnh khối menu.</figcaption></figure>
+<figure class="diagram"><a href="img/cluster_lg.jpg"><img src="img/cluster_lg.jpg" alt="LG panel objects grouped"></a><figcaption>Cùng các nhóm, từng vật một, cùng màu với bản đồ. Bụi ở hàng 1, chữ ở hàng 2, in mờ ở hàng 3.</figcaption></figure>
+<p><strong>Feature nào tách những cặp dễ lẫn.</strong> In mờ và bụi: <em>contrast</em> (in mờ 1.6 – 4.8, bụi 8.4 – 38); eccentricity tách được icon áo (0.51 – 0.61) khỏi bụi (0.87 – 0.99) nhưng không tách được đĩa tròn (0.62 – 0.88). Solidity không tách được cặp nào (bụi 0.01 – 0.50, in mờ 0.03 – 0.11).</p>
+
+<h2 id="giam-so-nhom">Giảm số nhóm</h2>
+<p>Dendrogram ghép hai nhóm gần nhau nhất trước. Thứ tự đó cho biết nâng distance threshold thì cặp nào nhập tiếp, và nhập đúng hay sai (<code>--history</code> in ra đủ):</p>
+<div class="table-wrap"><table>
+<thead><tr><th class="num">Khoảng cách</th><th>LG tấm 1: nhập</th><th>Đúng?</th></tr></thead>
+<tbody>
+<tr><td class="num">2.13 – 2.37</td><td>các mảnh bụi với nhau; hai dải mép với nhau; hai mảnh mép với nhau</td><td>đúng</td></tr>
+<tr><td class="num">2.79</td><td>logo + chữ "LG" + icon play / pause đặc</td><td>đúng</td></tr>
+<tr><td class="num">2.91</td><td>icon áo mờ + đĩa tròn mờ (thành nhóm "in mờ")</td><td>đúng</td></tr>
+<tr><td class="num">2.93</td><td>2 khối menu + 5 label (thành một nhóm chữ)</td><td>đúng</td></tr>
+<tr><td class="num">3.09</td><td>chữ + icon nút</td><td><strong>sai</strong></td></tr>
+<tr><td class="num">3.19</td><td>bụi + in mờ</td><td><strong>sai</strong></td></tr>
+</tbody></table></div>
+<div class="table-wrap"><table>
+<thead><tr><th>Thông số</th><th class="num">LG tấm 1</th><th>Ghi chú</th></tr></thead>
+<tbody>
+<tr><td>cắt ở 2.9</td><td class="num">12</td><td>bản trước</td></tr>
+<tr><td>cắt ở 3.0</td><td class="num">10</td><td>nhập đúng hai cặp (in mờ, chữ)</td></tr>
+<tr><td>cắt ở 3.1</td><td class="num">9</td><td>nhập sai chữ + icon nút</td></tr>
+<tr><td>tối đa 9 nhóm (<code>--groups 9</code>)</td><td class="num">9</td><td>sai (chữ + icon nút)</td></tr>
+</tbody></table></div>
+<p><strong>Threshold vừa khít với tấm đó.</strong> Lần nhập sai đầu tiên ở 3.09 (chữ + icon nút). Mức 3.0 được chọn <em>sau khi</em> nhìn kết quả của chính tấm này, nên nó không phải một hằng số đáng tin.</p>
+<p>Vì vậy trong một giao diện thật nên để người dạy giữ quyền gộp: một <strong>thanh trượt distance threshold</strong> với bản đồ màu đổi theo, và gộp nhóm bằng cách đặt cùng label, thay vì một threshold hay số nhóm cố định trong code.</p>
+<h3 id="cat-cay">Cắt cây: threshold, số nhóm, Auto</h3>
+<p>Average linkage cho cả cây nhập; cắt ở đâu là việc của người dạy. Đo trên 12 feature của bài này (các cách mô tả khác: <a href="teach_2_2_compare.html#ba-cach">Teach 2.2</a>). Có ba cách:</p>
+<ul>
+  <li><strong>Theo khoảng cách:</strong> mỗi cách mô tả có thang riêng (z-score khoảng 0 – 8, Fourier 0 – 1, cosine 0 – 1.4), nên threshold không dùng chung được.</li>
+  <li><strong>Theo số nhóm.</strong></li>
+  <li><strong>Auto: khe rộng nhất, ít nhất N nhóm.</strong> Cắt ở giữa khe rộng nhất giữa hai lần nhập liên tiếp, chỉ tìm trong phần cây còn ít nhất N nhóm (vì sao: <a href="#faq-auto">Câu hỏi thường gặp</a>).</li>
+</ul>
+<div class="table-wrap"><table>
+<thead><tr><th>12 feature, trọng số 1</th><th class="num">cut 3.0</th><th class="num">Auto, N = 2</th><th class="num">Auto, N = 5</th></tr></thead>
+<tbody>
+<tr><td>LG tấm 1</td><td class="num">10</td><td class="num">2 (khe 5.91 – 7.27)</td><td class="num">13 (khe 2.37 – 2.79)</td></tr>
+</tbody></table></div>
+<p>Auto hợp khi các loại tách rõ (một cụm LED lặp lại: các bản sao gần như trùng nhau, khe rất rộng). Trên film thật vẫn nên để người dạy kéo slider và nhìn bản đồ.</p>
+
+<h2 id="trong-so">Trọng số: phải chỉnh tay</h2>
+<p>Sau z-score, mọi feature đóng góp vào khoảng cách <strong>như nhau</strong>. Một feature không phân biệt được các loại trên film đó vẫn góp đủ phần của nó, và kéo theo nhiễu. Thay cho bật / tắt từng feature, cho mỗi feature một <strong>trọng số</strong>:</p>
+<div class="math">$$d(a, b) \;=\; \sqrt{\sum_{j} w_j \,\bigl(z_{a,j} - z_{b,j}\bigr)^2}$$</div>
+<p>với \(z_{a,j}\) = feature \(j\) của vật \(a\) sau z-score, \(w_j\) từ 0 đến 2: 1 là như mọi feature khác, 0 là bỏ hẳn (bỏ một feature chính là trọng số 0), 2 là nặng gấp đôi trong bình phương khoảng cách. Trong code, mỗi cột z được nhân \(\sqrt{w_j}\) rồi tính Euclidean distance như thường.</p>
+
+<h3 id="bat-bien">Feature nào đổi theo cỡ, theo góc xoay</h3>
+<p>Muốn gom <em>hình đồng dạng</em> (cùng hình, khác cỡ, khác góc xoay) thì phải tắt mọi feature đổi theo cỡ hay góc xoay:</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Feature</th><th>Không đổi theo cỡ?</th><th>Không đổi theo góc xoay?</th><th>Vì sao</th></tr></thead>
+<tbody>
+<tr><td>log ink</td><td>không</td><td>có</td><td>diện tích tăng theo s², log lệch 2 · ln s</td></tr>
+<tr><td>log height, log width</td><td>không</td><td>không</td><td>tăng theo s; bounding box đổi khi xoay</td></tr>
+<tr><td>stroke width</td><td><strong>không</strong></td><td>có</td><td><code>2N ÷ P</code> là diện tích chia chu vi: một độ dài, tăng theo s. Dễ tưởng là bất biến</td></tr>
+<tr><td>fill</td><td>có</td><td><strong>không</strong></td><td>hai diện tích chia nhau, nhưng bounding box đổi khi xoay</td></tr>
+<tr><td>log long/short</td><td>có</td><td><strong>không</strong></td><td>tỉ lệ cạnh bounding box</td></tr>
+<tr><td>pieces, holes</td><td>có</td><td>có</td><td>đếm mảnh, đếm lỗ: tính chất topo</td></tr>
+<tr><td>circularity</td><td>có</td><td>có</td><td><code>N</code> và <code>P²</code> cùng tăng theo s²</td></tr>
+<tr><td>eccentricity</td><td>có</td><td>có</td><td>tỉ số hai eigenvalue của second-order moment</td></tr>
+<tr><td>solidity</td><td>có</td><td>có</td><td>hai diện tích chia nhau</td></tr>
+<tr><td>log contrast</td><td>có</td><td>có</td><td>không đo hình; trên ảnh đen trắng thuần, vật nào cũng như nhau</td></tr>
+</tbody></table></div>
+<p>"Bất biến" chỉ gần đúng trên pixel: vật càng nhỏ, chu vi bậc thang càng dài hơn chu vi thật (circularity thấp đi), phần bù nửa chu vi bao lồi của solidity càng nặng, lỗ nhỏ có thể bị lấp.</p>
+
+<p>Trọng số nên tắt đúng thứ <strong>thay đổi trong cùng một loại</strong> trên film đó, và cái đó tùy film, tùy ý người dạy muốn gọi là "cùng loại". Trên LG tấm 1, logo khác hạt bụi, khối chữ khác dấu ":": cỡ là thông tin cần giữ. Phải chỉnh tay, xem bản đồ nhóm đổi theo (vì sao máy không tự biết: <a href="#faq-chinh-tay">Câu hỏi thường gặp</a>).</p>
+<p>Thêm feature có làm nhóm tệ đi không, có phải "lời nguyền số chiều": <a href="#faq-nhieu-feature">Câu hỏi thường gặp</a>.</p>
+<h3 id="hoc-trong-so">Ý mở: học trọng số từ các nhóm đã đặt tên</h3>
+<p>Người dạy đặt tên nhóm thì máy biết được "cùng loại" nghĩa là gì, và từ đó suy ra trọng số. Hai cách, <strong>chưa thử</strong>:</p>
+<ul>
+  <li><strong>Fisher ratio cho từng feature:</strong> \(w_j\) = biến thiên giữa các nhóm khác tên ÷ biến thiên trong cùng nhóm. log ink đổi nhiều trong nhóm "hình vuông" (vuông to, vuông nhỏ) thì nhẹ; holes giống hệt trong nhóm nhưng khác giữa vòng và tròn thì nặng.</li>
+  <li><strong>LDA:</strong> như trên nhưng tìm cả hướng kết hợp, gộp được ba feature cùng đo cỡ thành một.</li>
+</ul>
+<p>Ít tên thì dễ overfitting: trọng số học từ 2 – 3 vật mỗi nhóm có thể chỉ đúng với chính chúng, phải kiểm lại trên vật chưa đặt tên.</p>
+
+<h2 id="rut-ra">Rút ra</h2>
+<p>Trên LG tấm 1, mọi nhóm đều đặt tên được: chữ không còn bị gọi là Trace, in mờ tách khỏi bụi, mép khung cắt thành nhóm riêng. Người dạy đặt tên 10 nhóm thay vì sửa từng vật. Đôi khi một loại bị chia hai nhóm (hai nhóm bụi): không sao, hai nhóm có thể cùng label. <strong>Contrast</strong> là feature duy nhất đọc ảnh xám: in mờ và bụi có hình gần như nhau sau Otsu threshold, chỉ khác ở chỗ in mờ thì <em>mờ</em>. Solidity không góp gì thấy được trên tấm này. Một tấm và 37 vật là quá ít để chọn distance threshold hay bộ feature cho chắc; đây là dấu hiệu tốt, chưa phải kết luận.</p>
+
+<h2 id="co-the-them">Feature còn có thể thêm</h2>
+<p>Theo ghi chú <em>Shape Descriptors</em> (ghi chú <em>Texture Analysis</em> chưa có nội dung). Bản thử đã có diện tích, rectangularity, circularity, Euler number (qua pieces và holes), eccentricity, solidity. Fourier descriptor đã thử, nhưng <strong>dùng riêng thay cho 12 feature</strong> (<a href="teach_2_2_2_fourier.html">Teach 2.2.2</a>), không ghép vào vector này. Còn lại, <strong>chưa thử</strong>:</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Feature</th><th>Công thức</th><th>Có thể giúp gì</th></tr></thead>
+<tbody>
+<tr><td>Hu moments</td><td>7 bất biến từ moment standardize <code>η_pq</code> (<code>cv2.HuMoments</code>), lấy <code>−sign(h) · log|h|</code></td><td>hình chính xác, không đổi khi dịch, xoay, co giãn. Hợp với tầng <strong>bản sao</strong> (các vật giống hệt), không hợp tầng loại vì tách hai chữ khác nhau</td></tr>
+<tr><td>Hướng (orientation)</td><td><code>½ · atan2(2μ11, μ20 − μ02)</code></td><td><strong>không</strong> nên đưa vào vector loại (cùng loại có thể nằm ngang hay dọc); dùng để thấy các vật cùng hướng xếp thành hàng</td></tr>
+</tbody></table></div>
+<p>Compactness (<code>P² ÷ N</code>) không cần thêm: nó là nghịch đảo của circularity. Thêm feature nào cũng phải chạy lại trên LG tấm 1 và so với các bảng trên: mọi chiều nặng như nhau thì một chiều không liên quan kéo thêm nhiễu (<a href="#trong-so">Trọng số</a>).</p>
+
+<h2 id="chay">Chạy bài này</h2>
+<p>12 feature không có trong tab Teach: stage 3 · Groups mô tả mảnh bằng DINOv2 hoặc Fourier descriptor (<a href="teach_2_2_2_fourier.html">Teach 2.2.2</a>, <a href="teach_2_2_3_dino.html">Teach 2.2.3</a>). Số đo trong bài đo riêng bằng script clustering.</p>
+<h2 id="code">Code</h2>
+<p>Trong <code>cluster.py</code> ở commit trên: <code>objects(), describe()</code> (vật trước khi cắt ô, 12 feature, <code>_eccentricity(), _solidity(), _contrast()</code> cho 10 – 12), <code>standardise(), agglomerate()</code> (chuẩn hóa, agglomerative clustering, average linkage), <code>tile(), strip()</code> (dãy ảnh mỗi nhóm), <code>group_colour(), group_map()</code> (bản đồ nhóm).</p>
+<h2 id="tu-kiem-tra">Tự kiểm tra</h2>
+<details class="quiz"><summary>Auto với ít nhất 2 nhóm cho LG tấm 1 ra 2 nhóm. Sai ở đâu?</summary><p>Khe rộng nhất nằm giữa hai lần nhập cuối (5.91 – 7.27): average linkage luôn nhập muộn và xa các khối lớn. Nâng N lên 5 thì khe được tìm ở phần thấp hơn của cây: 13 nhóm.</p></details>
+<details class="quiz"><summary>Icon áo in mờ và sợi bụi trên tấm LG có hình gần như nhau. Feature nào tách được chúng, và vì sao các feature hình thì khó?</summary><p>Contrast: in mờ chỉ nổi 1.6 – 4.8 lần noise của nền, bụi 8.4 – 38 lần. Các feature hình đọc trên ink mask, mà sau Otsu threshold icon chỉ còn vài đoạn viền mỏng rời rạc, giống hệt bụi. Gốc của lỗi vẫn là ink threshold ở Teach 1: tách được nhóm không làm icon được kiểm tra đủ.</p></details>
+<details class="quiz"><summary>Cắt cây ở khoảng cách nhỏ hơn (ví dụ 1.5) thì sao?</summary><p>Nhiều nhóm hơn, mỗi nhóm "sạch" hơn nhưng người dạy phải đặt tên nhiều lần hơn; cắt lớn thì ít nhóm, dễ lẫn. Hai nhóm cùng label không sao, nên cắt hơi nhỏ thường an toàn hơn cắt lớn.</p></details>
+
+<h2 id="cau-hoi">Câu hỏi thường gặp</h2>
+<h3 id="faq-agglomerative">Agglomerative clustering và DBSCAN khác nhau ở đâu?</h3>
+<p>Bản thử trên 12 feature dùng agglomerative clustering, average linkage, tự viết bằng numpy (<code>cluster.agglomerate()</code>). DBSCAN (<a href="teach_2_1_merge.html">Teach 2.1</a>) là cách gom theo density. Hai cách đặt cạnh nhau:</p>
+<div class="table-wrap"><table>
+<thead><tr><th></th><th>Agglomerative clustering</th><th>DBSCAN</th></tr></thead>
+<tbody>
+<tr><td>Thông số</td><td>distance threshold, hoặc số nhóm</td><td><code>eps</code> (bán kính) và <code>minPts</code></td></tr>
+<tr><td>Vật lẻ</td><td>thành một nhóm một vật</td><td>gắn label <em>noise</em>, không vào nhóm nào</td></tr>
+<tr><td>Nhóm density khác nhau</td><td>cắt ở một mức chung cho mọi nhóm</td><td>một <code>eps</code> cho mọi nhóm</td></tr>
+<tr><td>Cây</td><td>cây nhập, đọc theo khoảng cách (<a href="#giam-so-nhom">Giảm số nhóm</a>)</td><td>không</td></tr>
+<tr><td>Hợp khi</td><td>"cùng loại" là giống nhau trên một mức chung</td><td>mọi nhóm có cùng density</td></tr>
+<tr><td>Phụ thuộc</td><td>numpy</td><td>scikit-learn</td></tr>
+</tbody></table></div>
+<p>Điều kiện của các film này, và mỗi cách gặp chúng thế nào:</p>
+<ul>
+  <li><strong>Ít vật mỗi loại.</strong> 37 vật trên LG tấm 1, nhiều loại chỉ 2 – 3 vật (3 hình đặc lớn, 3 icon nút). DBSCAN cần một số điểm tối thiểu cho một cụm: đặt 2 – 3 thì kết quả dễ dao động, đặt cao hơn thì nhóm nhỏ thành noise. Agglomerative không có số tối thiểu, nhưng cần một threshold hay một số nhóm.</li>
+  <li><strong>Hai loại vật lẻ:</strong> vật độc nhất thật (khối chữ nhỏ nhiều dòng, dấu ":") và bụi. DBSCAN gắn cả hai label noise. Agglomerative trên 12 feature để bụi thành một nhóm riêng (nhờ contrast) và vật độc nhất đứng một mình. Cách nào người dạy cũng phải nhìn qua.</li>
+  <li><strong>Density khác nhau giữa các loại:</strong> 12 mảnh bụi nhập với nhau ở khoảng cách 2.13 – 2.37, bảy khối chữ ở 2.93. Một <code>eps</code> của DBSCAN khó hợp cả hai; agglomerative cắt cả hai ở cùng một mức.</li>
+  <li><strong>Đọc cây:</strong> cây nhập của agglomerative cho thứ tự nhập và một thanh trượt threshold; DBSCAN chỉ cho kết quả ở một <code>eps</code>.</li>
+</ul>
+<div class="callout note"><div class="label">Suy luận cho vật, đã đo cho vùng</div><p>Các ý trên suy ra từ cách các thuật toán hoạt động, chưa chạy DBSCAN trên 12 feature của LG tấm 1. Khi gom <em>vùng</em> theo mảnh, average linkage và các cách gom nhóm khác đã chạy trên ảnh cắt LG: số đo và hình ở <a href="teach_2_3_group.html#ket-qua-gom-nhom">Teach 2.3</a>.</p></div>
+
+<h3 id="faq-auto">Vì sao Auto cắt ở khe rộng nhất, và vì sao cần "ít nhất N nhóm"?</h3>
+<p>Cắt ở bất kỳ chỗ nào trong một khe giữa hai lần nhập liên tiếp đều ra cùng các nhóm. Khe càng rộng, cách chia càng ít phụ thuộc vào chỗ đặt ngưỡng: đó là cách chia "ổn định" nhất. Nhưng average linkage luôn nhập các khối lớn muộn và xa nhau, nên khe rộng nhất hay nằm gần đỉnh cây: với ít nhất 2 nhóm, LG tấm 1 ra 2 nhóm. "Ít nhất N" giữ việc tìm khe ở phần thấp hơn của cây (N = 5: 13 nhóm).</p>
+
+<h3 id="faq-pca">PCA có chọn feature giúp được không?</h3>
+<p>Không. PCA giữ các hướng mà vector <strong>trải rộng nhất</strong>, không biết hướng nào phân biệt được loại. Khi các vật cùng loại khác cỡ nhau, hướng trải rộng nhất thường chính là cỡ, đúng thứ muốn bỏ. PCA hợp để giảm chiều mà <em>nhìn</em> dữ liệu, không hợp để chọn feature; muốn chọn thì cần tên nhóm (Fisher ratio, LDA, <a href="#hoc-trong-so">Teach 2.2.1</a>).</p>
+
+<h3 id="faq-nhieu-feature">Nhiều feature có làm giảm độ chính xác không?</h3>
+<p>Có, khi feature thêm vào <strong>không liên quan</strong> tới thứ cần phân biệt. Ba lý do:</p>
+<ol>
+  <li><strong>Feature nhiễu nặng ngang feature có ích.</strong> Sau z-score mọi feature góp vào khoảng cách như nhau. Với hình đồng dạng, 4 feature đổi theo cỡ, 2 feature đổi theo góc xoay, 1 feature (contrast) không mang thông tin: 7 / 12 chiều đo thứ không quyết định loại. Hai hình vuông khác cỡ có thể xa nhau hơn một hình vuông và một hình tròn cùng cỡ.</li>
+  <li><strong>Feature trùng nhau đếm nhiều lần.</strong> log ink, log height, log width cùng đo cỡ: cỡ nặng gấp ba so với số lỗ.</li>
+  <li><strong>Nhiều chiều nhiễu làm khoảng cách kém phân biệt</strong> (mục dưới); với 12 chiều thì hiệu ứng này còn nhẹ.</li>
+</ol>
+
+<h3 id="faq-loi-nguyen">Có phải "lời nguyền số chiều" (curse of dimensionality)?</h3>
+<p>Lời nguyền số chiều nói rằng khi số chiều lớn (vài chục, hàng trăm) và các chiều thêm vào là nhiễu, khoảng cách gần nhất và xa nhất xích lại gần nhau, "hàng xóm gần" mất ý nghĩa; và cần số mẫu tăng theo hàm mũ. Ở đây <strong>không phải lý do chính</strong>: 12 – 24 chiều là ít. Vấn đề là <strong>nội dung của chiều</strong>: feature không liên quan bị tính nặng ngang feature có ích, và feature trùng nhau (ba feature cỡ) được đếm nhiều lần.</p>
+
+<h3 id="faq-chinh-tay">Vì sao trọng số phải chỉnh tay, máy không tự biết?</h3>
+<p>Trọng số phải tắt đúng thứ <strong>thay đổi trong cùng một loại</strong>, mà cái đó tùy film và tùy ý người dạy muốn gọi là "cùng loại": các vật cùng loại cùng cỡ thì cỡ <em>giúp</em> phân biệt, khác cỡ thì cỡ <em>làm hại</em>; trên LG tấm 1, logo khác hạt bụi thì cỡ là thông tin cần giữ. Không có tên nhóm, máy không có gì để biết ý đó. Có tên nhóm thì học được (Fisher ratio, LDA): ý mở, chưa thử.</p>
+
+<nav class="pager" aria-label="Pages"></nav>
+<footer>HUMAN FILM VISION NOTES · Vision Lab · Phần 1 · Teach · Teach 2 · Teach 2.2 · Teach 2.2.1</footer>
+</main>
+</div>
+<script src="../assets/site.js"></script>
+<script src="../assets/noir.js"></script>
+<script src="../assets/katex/katex.min.js"></script>
+<script src="../assets/katex/contrib/auto-render.min.js"></script>
+<script src="../assets/math.js"></script>
+</body>
+</html>

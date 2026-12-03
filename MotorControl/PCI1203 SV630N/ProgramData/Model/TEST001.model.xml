@@ -1,0 +1,75 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Model xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" name="TEST001" homeBeforeStart="false" loopCount="1">
+  <Steps>
+    <Step name="P1" dwellMs="100">
+      <Moves>
+        <Move slaveId="1" mode="Absolute" target="100" vel="200" acc="100" dec="100" />
+        <Move slaveId="2" mode="Absolute" target="100" vel="200" acc="100" dec="100" />
+      </Moves>
+    </Step>
+    <Step name="P1 DOWN" dwellMs="1500">
+      <Moves>
+        <Move slaveId="3" mode="Absolute" target="150" vel="200" acc="100" dec="100" />
+        <Move slaveId="4" mode="Absolute" target="150" vel="200" acc="100" dec="100" />
+      </Moves>
+    </Step>
+    <Step name="P1 UP" dwellMs="100">
+      <Moves>
+        <Move slaveId="3" mode="Absolute" target="50" vel="200" acc="100" dec="100" />
+        <Move slaveId="4" mode="Absolute" target="50" vel="200" acc="100" dec="100" />
+      </Moves>
+    </Step>
+    <Step name="P2" dwellMs="100">
+      <Moves>
+        <Move slaveId="1" mode="Absolute" target="300" vel="200" acc="100" dec="100" />
+        <Move slaveId="2" mode="Absolute" target="300" vel="200" acc="100" dec="100" />
+      </Moves>
+    </Step>
+    <Step name="P2 DOWN" dwellMs="1500">
+      <Moves>
+        <Move slaveId="3" mode="Absolute" target="150" vel="200" acc="100" dec="100" />
+        <Move slaveId="4" mode="Absolute" target="150" vel="200" acc="100" dec="100" />
+      </Moves>
+    </Step>
+    <Step name="P2 UP" dwellMs="100">
+      <Moves>
+        <Move slaveId="3" mode="Absolute" target="50" vel="200" acc="100" dec="100" />
+        <Move slaveId="4" mode="Absolute" target="50" vel="200" acc="100" dec="100" />
+      </Moves>
+    </Step>
+    <Step name="P3" dwellMs="100">
+      <Moves>
+        <Move slaveId="1" mode="Absolute" target="500" vel="200" acc="100" dec="100" />
+        <Move slaveId="2" mode="Absolute" target="500" vel="200" acc="100" dec="100" />
+      </Moves>
+    </Step>
+    <Step name="P3 DOWN" dwellMs="1500">
+      <Moves>
+        <Move slaveId="3" mode="Absolute" target="150" vel="200" acc="100" dec="100" />
+        <Move slaveId="4" mode="Absolute" target="150" vel="200" acc="100" dec="100" />
+      </Moves>
+    </Step>
+    <Step name="P3 UP" dwellMs="100">
+      <Moves>
+        <Move slaveId="3" mode="Absolute" target="50" vel="200" acc="100" dec="100" />
+        <Move slaveId="4" mode="Absolute" target="50" vel="200" acc="100" dec="100" />
+      </Moves>
+    </Step>
+    <Step name="MAX" dwellMs="300">
+      <Moves>
+        <Move slaveId="1" mode="Absolute" target="650" vel="200" acc="100" dec="100" />
+        <Move slaveId="2" mode="Absolute" target="580" vel="200" acc="100" dec="100" />
+        <Move slaveId="3" mode="Absolute" target="220" vel="200" acc="100" dec="100" />
+        <Move slaveId="4" mode="Absolute" target="220" vel="200" acc="100" dec="100" />
+      </Moves>
+    </Step>
+    <Step name="HOME" dwellMs="200">
+      <Moves>
+        <Move slaveId="1" mode="Absolute" target="0" vel="200" acc="100" dec="100" />
+        <Move slaveId="2" mode="Absolute" target="0" vel="200" acc="100" dec="100" />
+        <Move slaveId="3" mode="Absolute" target="0" vel="200" acc="100" dec="100" />
+        <Move slaveId="4" mode="Absolute" target="0" vel="200" acc="100" dec="100" />
+      </Moves>
+    </Step>
+  </Steps>
+</Model>

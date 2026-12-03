@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teach 3: Căn chỉnh · HUMAN FILM VISION NOTES</title>
+<link rel="stylesheet" href="../assets/noir.css">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-root="../" data-page="vision_lab/teach_3_align.html">
+<header class="top">
+  <div class="top-inner">
+    <div class="crumbs"><a href="../index.html">HUMAN FILM VISION NOTES</a><span class="sep">/</span><a href="vision_lab.html">Vision Lab</a><span class="sep">/</span><a href="teach.html">Phần 1 · Teach</a><span class="sep">/</span>Teach 3</div>
+    <h1>Teach 3: Căn chỉnh</h1>
+    <p class="summary">Mỗi tấm dạy thêm được <strong>căn về golden</strong> rồi vẽ lại theo tọa độ golden. Ba bài con: anchor và coarse pass, fine pass và fit, straighten và warp.</p>
+    <div class="facts">
+      <span class="fact done"><b>Status</b> done</span>
+      <span class="fact"><b>Tags</b> alignment, anchors, warp</span>
+      <span class="fact"><b>Updated</b> 2026-11-04</span>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+<aside class="side"></aside>
+<main>
+<div class="callout note"><div class="label">Cùng code với lúc kiểm tra</div><p>Căn tấm dạy thêm về golden ở đây chính là căn ảnh chụp ở <a href="inspect_1_alignment.html">Inspect 1</a>. Học ở đây một lần.</p></div>
+
+<h2 id="vi-sao" class="card-head">Vì sao phải căn, và vì sao dùng anchor</h2>
+<p>Tấm thứ hai không bao giờ nằm đúng chỗ tấm đầu: lệch vài pixel, xoay một chút, giãn khác nhau theo hai chiều. Trước khi góp mực (<a href="teach_4_ink.html">Teach 4</a>) hay so sánh (<a href="inspect_2_compare.html">Inspect 2</a>), ảnh chụp phải được vẽ lại về đúng <strong>tọa độ golden</strong>.</p>
+<p>So cả tấm một lần thì một vết lem lớn kéo lệch cả kết quả. Chương trình dùng khoảng một chục mảnh nhỏ nhiều chi tiết (<strong>anchor</strong>), tìm từng mảnh, rồi fit qua các mảnh tìm được: mảnh rơi vào chỗ lỗi bị loại khỏi phép fit.</p>
+
+<h2 id="cac-buoc">Các bước</h2>
+<figure class="diagram">
+<svg id="svg-lab-align" viewBox="0 0 760 330" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Alignment in three lessons: anchors and coarse pass, fine pass and fit, straighten and warp">
+  <style>#svg-lab-align .box{fill:#121212;stroke:#3a3a3a;stroke-width:1}#svg-lab-align .hi{fill:#f0f0f0;stroke:#f0f0f0}#svg-lab-align .grp{fill:none;stroke:#3a3a3a;stroke-width:1;stroke-dasharray:5 4}#svg-lab-align .t{fill:#fff;font:600 12.5px 'Google Sans',sans-serif}#svg-lab-align .tk{fill:#000;font:700 12.5px 'Google Sans',sans-serif}#svg-lab-align .s{fill:#858585;font:400 11px 'Google Sans',sans-serif}#svg-lab-align .sk{fill:#3a3a3a;font:400 11px 'Google Sans',sans-serif}#svg-lab-align .lane{fill:#a6a6a6;font:700 11px 'Google Sans',sans-serif;letter-spacing:.12em}#svg-lab-align a:hover .lane{fill:#fff}#svg-lab-align .ln{stroke:#a6a6a6;stroke-width:1.2;fill:none}</style>
+  <defs><marker id="svg-lab-align-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a6a6a6"/></marker></defs>
+
+  <!-- 3.1 -->
+  <rect class="grp" x="10" y="10" width="740" height="86"/>
+  <a href="teach_3_1_coarse.html"><text class="lane" x="22" y="86">3.1 · ANCHORS AND COARSE PASS</text></a>
+  <rect class="box" x="24" y="22" width="200" height="44"/><text class="t" x="124" y="41" text-anchor="middle">1 Choose anchors</text><text class="s" x="124" y="57" text-anchor="middle">grid by frame shape, skip flat</text>
+  <path class="ln" d="M224 44 L270 44" marker-end="url(#svg-lab-align-arrow)"/>
+  <rect class="box" x="272" y="22" width="200" height="44"/><text class="t" x="372" y="41" text-anchor="middle">2 Coarse pass (ZNCC)</text><text class="s" x="372" y="57" text-anchor="middle">1200 px copy, whole frame</text>
+  <path class="ln" d="M472 44 L518 44" marker-end="url(#svg-lab-align-arrow)"/>
+  <rect class="box" x="520" y="22" width="216" height="44"/><text class="t" x="628" y="41" text-anchor="middle">3 Median of anchor pairs</text><text class="s" x="628" y="57" text-anchor="middle">turn + scale, robust to repeats</text>
+
+  <path class="ln" d="M628 66 L628 103 L124 103 L124 120" marker-end="url(#svg-lab-align-arrow)"/>
+
+  <!-- 3.2 -->
+  <rect class="grp" x="10" y="110" width="740" height="86"/>
+  <a href="teach_3_2_fit.html"><text class="lane" x="22" y="186">3.2 · FINE PASS AND FIT</text></a>
+  <rect class="box" x="24" y="122" width="200" height="44"/><text class="t" x="124" y="141" text-anchor="middle">4 Fine pass</text><text class="s" x="124" y="157" text-anchor="middle">full res, ±24 px, sub-pixel</text>
+  <path class="ln" d="M224 144 L270 144" marker-end="url(#svg-lab-align-arrow)"/>
+  <rect class="box" x="272" y="122" width="200" height="44"/><text class="t" x="372" y="141" text-anchor="middle">5 Fit, drop outliers</text><text class="s" x="372" y="157" text-anchor="middle">similarity, or affine from 6</text>
+
+  <path class="ln" d="M372 166 L372 203 L124 203 L124 220" marker-end="url(#svg-lab-align-arrow)"/>
+
+  <!-- 3.3 -->
+  <rect class="grp" x="10" y="210" width="740" height="86"/>
+  <a href="teach_3_3_warp.html"><text class="lane" x="22" y="286">3.3 · STRAIGHTEN AND WARP</text></a>
+  <rect class="box" x="24" y="222" width="200" height="44"/><text class="t" x="124" y="241" text-anchor="middle">6 Straighten + re-measure</text><text class="s" x="124" y="257" text-anchor="middle">compose the two maps</text>
+  <path class="ln" d="M224 244 L270 244" marker-end="url(#svg-lab-align-arrow)"/>
+  <rect class="box" x="272" y="222" width="200" height="44"/><text class="t" x="372" y="241" text-anchor="middle">7 Warp to golden</text><text class="s" x="372" y="257" text-anchor="middle">linear, inverse map</text>
+  <path class="ln" d="M472 244 L518 244" marker-end="url(#svg-lab-align-arrow)"/>
+  <rect class="box hi" x="520" y="222" width="216" height="44"/><text class="tk" x="628" y="241" text-anchor="middle">Film in golden pixels</text><text class="sk" x="628" y="257" text-anchor="middle">to Teach 4, or Inspect 2</text>
+
+  <text class="s" x="20" y="318">Inspect 1 runs the same 7 steps on every film</text>
+</svg>
+<figcaption>Bảy bước của <code>aligner.align()</code>, gom theo ba bài con; bấm label của mỗi khung để mở bài đó. Mỗi bài con đưa ra một transform chính xác hơn bài trước: thô (vài pixel), fit (phần nhỏ của pixel), rồi re-measure trên film đã straighten.</figcaption>
+</figure>
+
+<h2 id="cac-bai">Các bài con</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Bài</th><th>Trả lời câu hỏi</th></tr></thead>
+<tbody>
+<tr><td class="nowrap"><a href="teach_3_1_coarse.html">Teach 3.1 · Anchor và coarse pass</a></td><td>Chọn anchor thế nào; ZNCC là gì; vì sao coarse pass tìm trên ảnh thu nhỏ và lấy median theo cặp anchor</td></tr>
+<tr><td class="nowrap"><a href="teach_3_2_fit.html">Teach 3.2 · Fine pass và fit</a></td><td>Đọc vị trí anchor tới phần nhỏ của pixel ra sao; khi nào similarity, khi nào affine; bỏ outlier thế nào</td></tr>
+<tr><td class="nowrap"><a href="teach_3_3_warp.html">Teach 3.3 · Straighten và warp</a></td><td>Vì sao đo hai lần, khi nào lần hai giúp và khi nào không; vì sao warp Linear chứ không Nearest</td></tr>
+</tbody></table></div>
+
+<h2 id="diem-chinh">Điểm chính</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>Lúc</th><th>Căn thế nào</th><th>Rồi làm gì</th></tr></thead>
+  <tbody>
+    <tr><td class="nowrap">Dạy tấm đầu</td><td>không căn</td><td>tấm này <strong>là</strong> khung chuẩn (golden)</td></tr>
+    <tr><td class="nowrap">Dạy tấm 2, 3...</td><td>căn cả tấm, warp về golden (bước 1 – 7)</td><td>cộng ink mask vào InkProb (<a href="teach_4_1_inkprob.html">Teach 4.1</a>)</td></tr>
+    <tr><td class="nowrap">Kiểm tra</td><td>như trên, rồi thêm một bước (<a href="inspect_1_alignment.html">Inspect 1</a>)</td><td>so với golden, gọi tên lỗi (<a href="inspect.html">Inspect</a>)</td></tr>
+  </tbody>
+</table></div>
+<div class="table-wrap"><table>
+  <thead><tr><th>Thông số</th><th class="num">Giá trị</th></tr></thead>
+  <tbody>
+    <tr><td>Bề rộng ảnh thu nhỏ của coarse pass</td><td class="num">1200 px</td></tr>
+    <tr><td>Grid anchor (chỉnh theo tỉ lệ khung, 3 – 8 mỗi chiều)</td><td class="num">4</td></tr>
+    <tr><td>Cỡ anchor: coarse pass (trên ảnh thu nhỏ) / fine pass (resolution gốc, tối đa)</td><td class="num">80 / 128 px</td></tr>
+    <tr><td>Fine pass tìm quanh chỗ coarse pass đoán</td><td class="num">±24 px</td></tr>
+    <tr><td>Match score tối thiểu: coarse pass / fine pass</td><td class="num">0.35 / 0.50</td></tr>
+    <tr><td>Standard deviation xám tối thiểu của một anchor (bỏ mảnh phẳng)</td><td class="num">6</td></tr>
+    <tr><td>Hai anchor gần hơn thì không dùng để tính góc xoay</td><td class="num">80 px</td></tr>
+  </tbody>
+</table></div>
+<p><strong>Đọc kết quả căn chỉnh.</strong> Dòng tóm tắt sau mỗi lần kiểm tra, ví dụ ca good trên LG (<a href="inspect_1_alignment.html">Inspect 1</a>):</p>
+<div class="code"><div class="code-bar">text</div><pre><code>align 0.99 (13/13 anchors), locate 90 ms</code></pre></div>
+<ul>
+  <li><code>align 0.99</code>: <strong>median</strong> match score của các anchor (0 – 1). Gần 1 là tốt.</li>
+  <li><code>13/13 anchors</code>: số anchor giữ lại sau khi loại / số anchor đã thử.</li>
+</ul>
+<div class="callout warn"><div class="label">COARSE ONLY</div><p>Fine pass không đủ 3 anchor, chỉ có kết quả thô: bản đồ có thể <strong>lệch 1 – 2 px</strong>, dễ báo lỗi giả ở nét mảnh. Kiểm tra đèn, độ nét, film có bị lật hoặc sai mẫu không, và ảnh golden có đủ chi tiết không.</p></div>
+
+<nav class="pager" aria-label="Pages"></nav>
+<footer>HUMAN FILM VISION NOTES · Vision Lab · Phần 1 · Teach · Teach 3</footer>
+</main>
+</div>
+<script src="../assets/site.js"></script>
+<script src="../assets/noir.js"></script>
+</body>
+</html>

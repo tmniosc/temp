@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Camera 3 · Tỉ lệ ảnh, phơi sáng và ánh sáng · HUMAN FILM VISION NOTES</title>
+<link rel="stylesheet" href="../assets/noir.css">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/katex/katex.min.css">
+</head>
+<body data-root="../" data-page="hardware/camera_3_scale_exposure.html">
+<header class="top">
+  <div class="top-inner">
+    <div class="crumbs"><a href="../index.html">HUMAN FILM VISION NOTES</a><span class="sep">/</span><a href="hardware.html">Phần cứng</a><span class="sep">/</span><a href="camera.html">Camera</a><span class="sep">/</span>Camera 3</div>
+    <h1>Camera 3: Tỉ lệ ảnh, phơi sáng và ánh sáng</h1>
+    <p class="summary">Ảnh chỉ đúng tỉ lệ khi mỗi dòng ứng với đúng một Pixel Size của film. Phơi sáng phải ngắn hơn một chu kỳ dòng; ảnh tối thì sửa ánh sáng chứ không kéo dài phơi sáng.</p>
+    <div class="facts">
+      <span class="fact"><b>Status</b> draft</span>
+      <span class="fact"><b>Tags</b> Pixel Size, line rate, exposure, lighting</span>
+      <span class="fact"><b>Updated</b> 2026-11-04</span>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+<aside class="side"></aside>
+<main>
+<h2 id="pixel-vuong">Pixel vuông</h2>
+<ul>
+  <li><strong>Theo chiều ngang:</strong> Pixel Size = bề rộng vùng nhìn / 8192, do ống kính và khoảng cách quyết định. Đo bằng thước: 100 mm / số pixel nó chiếm.</li>
+  <li><strong>Theo chiều film chạy:</strong> mỗi dòng ứng với quãng film đi được giữa hai dòng = tốc độ / nhịp dòng.</li>
+</ul>
+<p>Hai con số bằng nhau thì pixel vuông. Có encoder thì tự đúng ở mọi tốc độ. Không encoder thì phải đặt:</p>
+<div class="math">$$\text{nhịp dòng (Hz)} = \frac{\text{tốc độ film (mm/s)}}{\text{Pixel Size (mm)}}$$</div>
+<div class="table-wrap"><table>
+<thead><tr><th>Film chạy</th><th>Pixel 0,035 mm</th><th>Pixel 0,07 mm</th></tr></thead>
+<tbody>
+<tr><td>10 mm/s</td><td>286 Hz</td><td>143 Hz</td></tr>
+<tr><td>35 mm/s</td><td>1000 Hz</td><td>500 Hz</td></tr>
+<tr><td>70 mm/s</td><td>2000 Hz</td><td>1000 Hz</td></tr>
+</tbody></table></div>
+<p>Film chạy chậm hơn mức đó thì ảnh <strong>bị kéo dài</strong> theo chiều chạy (trông như bị ép ngang); hệ số kéo = nhịp dòng × Pixel Size / tốc độ. Film đứng yên là trường hợp cực đoan: chỉ còn sọc dọc.</p>
+
+<h2 id="phoi-sang">Phơi sáng giới hạn nhịp dòng</h2>
+<p>Camera không chụp dòng mới khi dòng trước chưa phơi sáng xong:</p>
+<div class="math">$$\text{phơi sáng tối đa (µs)} \approx \frac{1\,000\,000}{\text{nhịp dòng}}$$</div>
+<p>Đo được: phơi sáng 10 000 µs thì nhịp thật chỉ 99 Hz dù đặt 1000 Hz; 2000 µs thì 498 Hz. Nhịp thấp đi mà tốc độ giữ nguyên thì ảnh bị ép ngắn. Ngược lại, khi băng tải chậm thì nhịp thấp cho phép phơi sáng lâu hơn, ảnh sáng hơn.</p>
+
+<h2 id="anh-toi">Ảnh tối</h2>
+<ul>
+  <li>Đầu tiên kiểm tra nắp ống kính, vòng khẩu độ (số f nhỏ là mở rộng) và đèn đã bật.</li>
+  <li><strong>Vệt đèn phải trùng đúng dòng quét.</strong> Camera chỉ nhìn một vạch rất mỏng; đèn lệch vài mm là tối đen.</li>
+  <li><strong>Vệt đèn phải dài hơn vùng nhìn.</strong> Đèn ngắn hơn thì chỉ giữa ảnh sáng, hai bên tối (đã đo: giữa 25–27, mép phải 9 trên 255).</li>
+  <li>Tăng gain là cách cuối: ảnh sáng hơn nhưng nhiễu hơn.</li>
+</ul>
+<p>Kiểm tra nhanh: rọi đèn pin thẳng vào ống kính lúc live view. Ảnh sáng lên thì camera tốt, lỗi ở đèn hoặc khẩu độ.</p>
+
+<h2 id="cheo">Ảnh bị chéo</h2>
+<ul>
+  <li><strong>Dòng quét không vuông góc với hướng chạy</strong> (camera xoay trên giá): mỗi điểm vừa chạy dọc vừa trượt dọc theo dòng quét, ảnh bị xô lệch (shear).</li>
+  <li><strong>Film trôi xiên</strong> khi chạy, hoặc đặt lệch.</li>
+</ul>
+<p>Phân biệt: dán một đường băng keo dọc theo hướng chạy rồi cho qua camera. Trong ảnh đường đó nghiêng thì camera bị xoay; đường thẳng mà film vẫn chéo thì film trôi.</p>
+
+<h2 id="cau-hoi">Câu hỏi thường gặp</h2>
+<h3 id="faq-exposure">Vì sao không kéo dài phơi sáng cho ảnh sáng hơn?</h3>
+<p>Vì phơi sáng dài làm nhịp dòng tụt (bảng trên). Với nhịp dòng đã chọn theo tốc độ film, phơi sáng chỉ được ngắn hơn một chu kỳ dòng; thêm sáng phải bằng đèn, khẩu độ hoặc gain.</p>
+
+<nav class="pager" aria-label="Pages"></nav>
+<footer>HUMAN FILM VISION NOTES · Phần cứng · Camera · Camera 3</footer>
+</main>
+</div>
+<script src="../assets/site.js"></script>
+<script src="../assets/noir.js"></script>
+<script src="../assets/katex/katex.min.js"></script>
+<script src="../assets/katex/contrib/auto-render.min.js"></script>
+<script src="../assets/math.js"></script>
+</body>
+</html>

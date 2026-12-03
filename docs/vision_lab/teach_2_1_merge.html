@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teach 2.1: Gom mảnh thành vùng · HUMAN FILM VISION NOTES</title>
+<link rel="stylesheet" href="../assets/noir.css">
+<link rel="stylesheet" href="../assets/katex/katex.min.css">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-root="../" data-page="vision_lab/teach_2_1_merge.html">
+<header class="top">
+  <div class="top-inner">
+    <div class="crumbs"><a href="../index.html">HUMAN FILM VISION NOTES</a><span class="sep">/</span><a href="vision_lab.html">Vision Lab</a><span class="sep">/</span><a href="teach.html">Phần 1 · Teach</a><span class="sep">/</span><a href="teach_2_regions.html">Teach 2</a><span class="sep">/</span>Teach 2.1</div>
+    <h1>Teach 2.1: Gom mảnh thành vùng</h1>
+    <p class="summary">Bước 1 của Teach 2: các mảnh mực gần nhau được nối thành <strong>vùng</strong>, chỉ theo vị trí và khoảng hở. Bốn cách, từ không nối tới nối có điều kiện: None, Fixed (nới mực X × Y px), Graph α (khoảng hở chia cỡ mảnh) và DBSCAN (Graph α thêm điều kiện số láng giềng).</p>
+    <div class="facts">
+      <span class="fact done"><b>Status</b> done</span>
+      <span class="fact"><b>Tags</b> merge, Graph α, DBSCAN</span>
+      <span class="fact"><b>Updated</b> 2026-11-04</span>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+<aside class="side"></aside>
+<main>
+<h2 id="cach" class="card-head">Bốn cách</h2>
+<p>Các mảnh gần nhau được nối thành một vùng. Bước này chỉ nhìn <strong>vị trí</strong> và khoảng hở, không nhìn hình dạng. Fixed, Graph α và DBSCAN có hai giá trị: <strong>X</strong> theo chiều ngang, <strong>Y</strong> theo chiều dọc; Y nhỏ hơn X thì nối các chữ trong một dòng mà không nối các dòng với nhau.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Cách</th><th>Hai mảnh chung vùng khi</th><th>Thông số</th><th>Vùng bị bỏ</th></tr></thead>
+<tbody>
+<tr><td><strong>None</strong></td><td>không nối: mỗi mảnh là một vùng</td><td></td><td>dưới 30 px mực</td></tr>
+<tr><td><strong>Fixed</strong></td><td>mực dày (mật độ mực ≥ 0.22 quanh nó) nới ra bằng một ellipse bán trục X, Y px, mực còn lại nới trong chỗ trống còn lại; mảnh nào chạm phần nới của nhau thì chung vùng</td><td>X, Y (px)</td><td>dưới 10 px mực (dày), 30 px (thưa)</td></tr>
+<tr><td><strong>Graph α</strong></td><td>khoảng hở giữa chúng nhỏ so với <strong>cỡ của mảnh nhỏ hơn</strong> (công thức dưới); nối theo chuỗi: A nối B, B nối C thì A, B, C chung vùng</td><td>α<sub>X</sub>, α<sub>Y</sub></td><td>dưới 30 px mực</td></tr>
+<tr><td><strong>DBSCAN</strong></td><td>như Graph α, với eps thay cho α, nhưng chỉ <strong>mảnh lõi</strong> (đủ láng giềng) mới nối tiếp được; mảnh không đủ láng giềng chỉ bám vào một mảnh lõi gần nó, hoặc đứng riêng (<a href="#dbscan">dưới</a>)</td><td>eps<sub>X</sub>, eps<sub>Y</sub>, min samples</td><td>dưới 30 px mực</td></tr>
+</tbody></table></div>
+
+<h2 id="fixed">Fixed</h2>
+<p>Không nhìn từng mảnh mà nhìn <strong>mật độ mực</strong> quanh mỗi pixel. \(M(p) = 1\) khi pixel \(p\) là mực, 0 khi là nền (ink mask).</p>
+<ol>
+  <li><strong>Mật độ:</strong> tỉ lệ pixel mực trong cửa sổ \(W(p)\) rộng (2X + 1) × (2Y + 1) px quanh \(p\):
+    <div class="math">$$\rho(p) \;=\; \frac{1}{|W|} \sum_{q \in W(p)} M(q)$$</div></li>
+  <li><strong>Mực dày:</strong>
+    <div class="math">$$D \;=\; \{\, p \;:\; M(p) = 1,\;\; \rho(p) \ge 0.22 \,\}$$</div>
+    Chữ, logo, pad là mực dày; một nét mạch chạy một mình hay một hạt bụi là mực thưa.</li>
+  <li><strong>Nới mực dày</strong> bằng ellipse \(E\) bán trục X, Y:
+    <div class="math">$$Z_D \;=\; D \oplus E, \qquad E \;=\; \left\{ (u, v) \;:\; \left(\frac{u}{X}\right)^2 + \left(\frac{v}{Y}\right)^2 \le 1 \right\}$$</div>
+    \(\oplus\) là nới: mỗi pixel của \(D\) phủ thêm một ellipse quanh nó. Mỗi khối liền của \(Z_D\) là một vùng; vùng là mực nằm trong khối đó. Vùng dưới 10 px mực bị bỏ.</li>
+  <li><strong>Mực thưa</strong> \(S\) là mực còn lại, nới bằng cùng ellipse nhưng chỉ trong chỗ trống \(Z_D\) để lại, rồi chia vùng như trên; vùng dưới 30 px mực bị bỏ:
+    <div class="math">$$S \;=\; \{\, p : M(p) = 1 \,\} \setminus Z_D, \qquad Z_S \;=\; (S \oplus E) \setminus Z_D$$</div></li>
+</ol>
+<p>Hai ellipse cùng cỡ chạm nhau khi tâm cách nhau không quá hai lần bán trục. Nên hai mảnh mực dày chung vùng khi có một pixel mực mỗi bên cách nhau \((\Delta x, \Delta y)\) với</p>
+<div class="math">$$\left(\frac{\Delta x}{2X}\right)^2 + \left(\frac{\Delta y}{2Y}\right)^2 \;\le\; 1$$</div>
+<p>X, Y là một khoảng cố định cho mọi cỡ in: đủ lớn để nối các chữ của dòng chữ to thì cũng nối dính các dòng chữ nhỏ và nối bụi vào chữ bên cạnh. Graph α thay 2X, 2Y bằng một khoảng tỉ lệ với cỡ của mảnh.</p>
+
+<h2 id="graph-alpha">Graph α</h2>
+<ol>
+  <li><strong>Láng giềng:</strong> nền được chia cho mảnh có mực gần nhất. Hai mảnh có phần nền chạm nhau là láng giềng.</li>
+  <li><strong>Khoảng hở:</strong> ở chỗ hai phần nền gặp nhau, điểm mực gần nhất của mỗi bên cho khoảng hở ngang \(g_x\) và dọc \(g_y\) (số px nền giữa chúng); lấy chỗ nhỏ nhất.</li>
+  <li><strong>Nối</strong> khi
+    <div class="math">$$\left(\frac{g_x}{\alpha_X\, s}\right)^2 + \left(\frac{g_y}{\alpha_Y\, s}\right)^2 \;\le\; 1$$</div>
+    với s là cạnh dài box của mảnh nhỏ hơn. Ở α 0.5, một chữ cao 30 px được cách chữ bên cạnh tới 15 px; một hạt 3 px chỉ được cách 1 px, nên bụi không dính vào bản in bên cạnh.</li>
+  <li><strong>Vùng</strong> là các nhóm mảnh nối với nhau. Một mạch mà mực liền một khối thì vẫn là một vùng.</li>
+</ol>
+
+
+<h2 id="dbscan">DBSCAN</h2>
+<p>Cùng láng giềng, khoảng hở và s với Graph α, eps<sub>X</sub>, eps<sub>Y</sub> thay cho α<sub>X</sub>, α<sub>Y</sub>. Hai láng giềng \(i, j\) <strong>gần</strong> nhau khi</p>
+<div class="math">$$d(i, j) \;=\; \left(\frac{g_x}{\varepsilon_X\, s}\right)^2 + \left(\frac{g_y}{\varepsilon_Y\, s}\right)^2 \;\le\; 1$$</div>
+<p>Thêm thông số <strong>min samples</strong> k:</p>
+<ol>
+  <li><strong>Mảnh lõi:</strong> có ít nhất k mảnh gần nó, tính cả chính nó:
+    <div class="math">$$\big|\{\, j \;:\; j = i \;\text{hoặc}\; d(i, j) \le 1 \,\}\big| \;\ge\; k$$</div></li>
+  <li><strong>Các mảnh lõi gần nhau</strong> nối với nhau, theo chuỗi như Graph α.</li>
+  <li><strong>Mảnh biên</strong> (không phải lõi, nhưng gần một mảnh lõi) vào vùng của mảnh lõi gần nó nhất; nó không nối tiếp sang ai khác.</li>
+  <li><strong>Mảnh còn lại</strong> (noise) là một vùng riêng.</li>
+</ol>
+<p>k = 1 hay 2 thì mọi mảnh có láng giềng đều là lõi: <strong>đúng bằng Graph α</strong>.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Ảnh, eps</th><th class="num">k = 1, 2 (= Graph α)</th><th class="num">k = 3</th><th class="num">k = 5</th></tr></thead>
+<tbody>
+<tr><td>LG, cắt vùng nút bấm, 0.7 × 0.6</td><td class="num">11</td><td class="num">10</td><td class="num">102</td></tr>
+</tbody></table></div>
+<ul>
+  <li><strong>k = 3:</strong> ảnh cắt LG mất vùng 2 hạt bụi (hai mảnh chỉ có nhau, không mảnh nào là lõi, nên mỗi mảnh đứng riêng rồi bị bỏ vì dưới 30 px).</li>
+  <li><strong>k = 5:</strong> logo và chữ vỡ ra thành từng mảnh (ảnh cắt LG: 97 vùng một mảnh), vì mảnh của chúng ít láng giềng.</li>
+  <li>Thêm được so với Graph α: k = 3 bỏ các nhóm bụi nhỏ (trên ảnh cắt LG là vùng 2 hạt bụi).</li>
+</ul>
+
+<h2 id="ket-qua">Kết quả</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Ảnh</th><th>Cách</th><th class="num">Vùng</th><th>Ghi chú</th></tr></thead>
+<tbody>
+<tr><td>LG, cắt vùng nút bấm</td><td>Graph α 0.7 × 0.6</td><td class="num">11</td><td>582 mảnh nối lại: logo, nút nguồn, 7 nhãn, 2 hạt bụi</td></tr>
+</tbody></table></div>
+
+
+<h2 id="tu-kiem-tra">Tự kiểm tra</h2>
+<details class="quiz"><summary>Vì sao một hạt bụi 3 px không dính vào chữ bên cạnh, dù chữ được cách nhau tới 15 px?</summary><p>Khoảng hở cho phép tính theo cỡ của mảnh <em>nhỏ hơn</em>: với hạt 3 px ở α 0.5, chỉ 1 px. Chữ 30 px so với chữ 30 px thì được 15 px.</p></details>
+<details class="quiz"><summary>DBSCAN với min samples 2 ra y hệt Graph α. Vì sao?</summary><p>Mảnh nào có ít nhất một láng giềng gần (điểm số ≤ 1) thì đủ 2 mảnh tính cả chính nó, nên là lõi; mọi cặp gần đều nối như Graph α. Mảnh không có láng giềng gần thì ở cả hai cách đều đứng riêng.</p></details>
+
+<nav class="pager" aria-label="Pages"></nav>
+<footer>HUMAN FILM VISION NOTES · Vision Lab · Phần 1 · Teach · Teach 2 · Teach 2.1</footer>
+</main>
+</div>
+<script src="../assets/site.js"></script>
+<script src="../assets/noir.js"></script>
+<script src="../assets/katex/katex.min.js"></script>
+<script src="../assets/katex/contrib/auto-render.min.js"></script>
+<script src="../assets/math.js"></script>
+</body>
+</html>

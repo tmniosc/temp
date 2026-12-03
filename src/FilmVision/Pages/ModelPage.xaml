@@ -1,0 +1,618 @@
+<UserControl x:Class="FilmVision.Pages.ModelPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctl="clr-namespace:FilmVision.Controls"
+             xmlns:fa="http://schemas.awesome.incremented/wpf/xaml/fontawesome.sharp"
+             AllowDrop="True" DragOver="Page_DragOver" Drop="Page_Drop" KeyDown="Page_KeyDown">
+    <Grid>
+        <!-- the picture's card (its bar over it) on the left, the right panel beside it, both the whole height -->
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+
+            <!-- ============================ the golden picture with its regions ============================ -->
+            <Border Grid.Row="0" Grid.RowSpan="2" Grid.Column="0" Style="{StaticResource Card}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- the model: its name, New, Save, TEACH; in the picture's own card, over it, as on the Test page -->
+                    <DockPanel Grid.Row="0" Margin="0,0,0,10">
+                        <TextBlock x:Name="GoldenText" DockPanel.Dock="Right" Text="" Style="{StaticResource ValueLabel}" TextTrimming="CharacterEllipsis"
+                                   Margin="16,0,0,0"/>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="Model" Style="{StaticResource FieldLabel}"/>
+                            <ComboBox x:Name="ModelCombo" Width="200" SelectionChanged="ModelCombo_SelectionChanged"/>
+                            <TextBlock Text="Name" Style="{StaticResource FieldLabel}" Margin="16,0,10,0"/>
+                            <TextBox x:Name="ModelNameBox" Width="170" KeyDown="ModelNameBox_KeyDown"
+                                     ToolTip="The model's name: type it and Save (or Enter). A saved model typed another name is renamed; empty, the date and time"/>
+                            <Button Content="NEW" Width="80" Margin="10,0,0,0" Click="New_Click"/>
+                            <Button Content="SAVE" Width="90" Margin="10,0,0,0" Style="{StaticResource GreenButton}" Click="Save_Click"/>
+                            <Button x:Name="TeachButton" Content="TEACH" Width="120" Margin="10,0,0,0"
+                                    Style="{StaticResource AccentButton}" Click="Teach_Click"
+                                    ToolTip="Runs everything: every film aligned to film 1, the golden, and its ink added; regions and groups found again when film 1 or the config changed"/>
+                        </StackPanel>
+                    </DockPanel>
+
+                    <ctl:ImageViewer x:Name="Viewer" Grid.Row="1"
+                                     ToolTip="Click a region to pick it, Delete removes it; after + of the regions table a box dragged here adds one; right drag moves, wheel zooms"/>
+
+                    <!-- what the colours of the step shown mean, over the picture's bottom left corner -->
+                    <Border x:Name="LegendBox" Grid.Row="1" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="10"
+                            Padding="8,4" Background="#D91A1F27" BorderBrush="#40FFFFFF" BorderThickness="1"
+                            Visibility="Collapsed" IsHitTestVisible="False">
+                        <ItemsControl x:Name="LegendItems">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Orientation="Horizontal"/>
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,12,0">
+                                        <Border x:Name="Swatch" Width="9" Height="9" Background="{Binding Brush}" BorderBrush="#99FFFFFF"
+                                                BorderThickness="1" Margin="0,0,4,0" VerticalAlignment="Center"/>
+                                        <TextBlock Text="{Binding Text}" Foreground="#F2F5F8" FontSize="10" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                    <DataTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding Brush}" Value="{x:Null}">
+                                            <Setter TargetName="Swatch" Property="Visibility" Value="Collapsed"/>
+                                        </DataTrigger>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Border>
+
+
+                    <TextBlock x:Name="StatusText" Grid.Row="2" Text="" Style="{StaticResource RangeLabel}" Margin="0,8,0,0"
+                               TextWrapping="Wrap"/>
+                </Grid>
+            </Border>
+
+            <!-- ============================ how the regions are found and grouped ============================ -->
+            <Border Grid.Row="0" Grid.RowSpan="2" Grid.Column="1" Style="{StaticResource Card}" Margin="10,0,0,0" Width="480">
+                <DockPanel>
+                <!-- the learned mask at the foot of the panel; its play button is TEACH, which is in the top bar -->
+                <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource TableLineBrush}" BorderThickness="0,1,0,0"
+                        Padding="0,10,0,0" Margin="0,10,0,0">
+                    <StackPanel>
+                            <!-- what Teach learned from all the films, over the Teach button; outside the pipeline, which is one film's -->
+                            <RadioButton x:Name="StageMask" GroupName="Stage" Tag="4" Style="{StaticResource StageButton}" Checked="Stage_Checked" Margin="0">
+                                <DockPanel>
+                                    <Button x:Name="StageMaskRun" DockPanel.Dock="Right" Style="{StaticResource RunButton}" Click="MaskRun_Click"
+                                            ToolTip="Run: align every film to the golden and add its ink, what Teach does">
+                                        <fa:IconBlock Icon="Play"/>
+                                    </Button>
+                                    <TextBlock Text="Learned mask" FontWeight="Bold" FontSize="13" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                                    <TextBlock x:Name="StageMaskText" Text="Teach to learn it from the films" Foreground="{StaticResource MutedBrush}" FontSize="11"
+                                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                               ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+                                </DockPanel>
+                            </RadioButton>
+                            <!-- where the maps are cut from the learned mask (InkProb 0-255), the model's own; a change cuts them again -->
+                            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                <TextBlock Text="InkEver ≥" Style="{StaticResource ConfigLabel}"/>
+                                <TextBox x:Name="InkEverBox" Style="{StaticResource ConfigBox}" Width="44" TextChanged="Level_TextChanged"
+                                         ToolTip="InkProb (0-255, the share of taught films with ink there) from which a pixel may hold ink (InkEver). 6 = ink in about one film in 40"/>
+                                <TextBlock Text="InkAlways lack ≤" Style="{StaticResource ConfigLabel}"/>
+                                <TextBox x:Name="AlwaysLackBox" Style="{StaticResource ConfigBox}" Width="44" TextChanged="Level_TextChanged"
+                                         ToolTip="Certain ink (InkAlways, what must be printed) where 255 - InkProb is at most this: 0 = ink in every film, 10 = InkProb 245 and up"/>
+                                <TextBlock Text="Thin stroke ≤" Style="{StaticResource ConfigLabel}"/>
+                                <TextBox x:Name="ThinCoreBox" Style="{StaticResource ConfigBox}" Width="44" Margin="0,0,6,0" TextChanged="Level_TextChanged"
+                                         ToolTip="A stroke this thin from its middle to its edge (px) is kept whole in InkAlways and judged at 1 px (InkThin); thicker ink loses its 1 px rim"/>
+                                <TextBlock Text="px" Style="{StaticResource ConfigLabel}"/>
+                            </StackPanel>
+                    </StackPanel>
+                </Border>
+                <!-- no scroll: the boxes stack from the top and the regions table takes what is left, scrolling inside itself -->
+                <DockPanel LastChildFill="True">
+                    <DockPanel.Resources>
+                        <Style TargetType="GroupBox" BasedOn="{StaticResource {x:Type GroupBox}}">
+                            <Setter Property="DockPanel.Dock" Value="Top"/>
+                            <Setter Property="Margin" Value="0,0,0,8"/>
+                            <Setter Property="Padding" Value="8,6"/>
+                        </Style>
+                    </DockPanel.Resources>
+                        <!-- the films taught: the golden first, then every film added to it; a row shows that film -->
+                        <GroupBox Header="Films">
+                            <StackPanel>
+                                <!-- add and delete as Font Awesome icons, like the picture's Fit / + / - -->
+                                <DockPanel Margin="0,0,0,6">
+                                    <Button x:Name="DeleteFilmButton" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Margin="4,0,0,0"
+                                            Click="DeleteFilm_Click" ToolTip="Delete film: the picked film out of the table; the next Teach learns without it">
+                                        <fa:IconBlock Icon="TrashCan"/>
+                                    </Button>
+                                    <Button x:Name="AddFileFilmButton" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Margin="4,0,0,0" Click="AddFileFilm_Click"
+                                            ToolTip="Add films from picture files (several at once)">
+                                        <fa:IconBlock Icon="FolderOpen"/>
+                                    </Button>
+                                    <Button x:Name="AddCameraFilmButton" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Click="AddCameraFilm_Click"
+                                            ToolTip="Add the camera's picture, as the Manual page shows it (its live window during View Live, else the last frame)">
+                                        <fa:IconBlock Icon="Camera"/>
+                                    </Button>
+                                    <TextBlock Text="film 1 is the golden" Style="{StaticResource RangeLabel}" VerticalAlignment="Center"/>
+                                </DockPanel>
+                                <DataGrid x:Name="FilmGrid" Style="{StaticResource Table}" MaxHeight="124"
+                                          SelectionChanged="FilmGrid_SelectionChanged"
+                                          ToolTip="Pick a film to see it: the golden's film opens the whole pipeline, any other its original and ink mask">
+                                    <DataGrid.Columns>
+                                        <DataGridTemplateColumn Header="FILM" Width="*">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock x:Name="FilmName" Text="{Binding SourceText}" ToolTip="{Binding Tip}"
+                                                               TextTrimming="CharacterEllipsis"/>
+                                                    <DataTemplate.Triggers>
+                                                        <DataTrigger Binding="{Binding Kept}" Value="False">
+                                                            <Setter TargetName="FilmName" Property="Foreground" Value="{StaticResource MutedBrush}"/>
+                                                            <Setter TargetName="FilmName" Property="FontStyle" Value="Italic"/>
+                                                        </DataTrigger>
+                                                    </DataTemplate.Triggers>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+                                        <DataGridTemplateColumn Header="ROLE" Width="72">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <!-- the golden in amber, the films added in grey, a film not taught yet in blue, one left out in red -->
+                                                    <Border x:Name="Badge" Background="#EEF1F5" BorderBrush="#D5DBE3" BorderThickness="1"
+                                                            Padding="6,1" HorizontalAlignment="Left">
+                                                        <TextBlock x:Name="BadgeText" Text="{Binding Role}" FontSize="11" FontWeight="SemiBold"
+                                                                   Foreground="{StaticResource MutedBrush}"/>
+                                                    </Border>
+                                                    <DataTemplate.Triggers>
+                                                        <DataTrigger Binding="{Binding Role}" Value="Golden">
+                                                            <Setter TargetName="Badge" Property="Background" Value="#FFF4D6"/>
+                                                            <Setter TargetName="Badge" Property="BorderBrush" Value="{StaticResource AmberBrush}"/>
+                                                            <Setter TargetName="BadgeText" Property="Foreground" Value="#9A6A0A"/>
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding Role}" Value="New">
+                                                            <Setter TargetName="Badge" Property="Background" Value="#E6EEFB"/>
+                                                            <Setter TargetName="Badge" Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
+                                                            <Setter TargetName="BadgeText" Property="Foreground" Value="{StaticResource AccentBrush}"/>
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding Role}" Value="Failed">
+                                                            <Setter TargetName="Badge" Property="Background" Value="#FDECEC"/>
+                                                            <Setter TargetName="Badge" Property="BorderBrush" Value="{StaticResource RedBrush}"/>
+                                                            <Setter TargetName="BadgeText" Property="Foreground" Value="#B03A37"/>
+                                                        </DataTrigger>
+                                                    </DataTemplate.Triggers>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+                                        <DataGridTemplateColumn Header="ALIGNED" Width="66" HeaderStyle="{StaticResource TableRightHeader}">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding AlignText}" HorizontalAlignment="Right"/>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                                <TextBlock x:Name="FilmEmptyText" Text="No film yet: + or drop pictures here" ToolTip="No film yet: + (the camera's last frame, or picture files) or drop pictures on the page. Film 1 is the golden: the play buttons of the pipeline run its steps, Teach runs everything."
+                                           Style="{StaticResource RangeLabel}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                            </StackPanel>
+                        </GroupBox>
+
+                        <!-- the pipeline: a click shows that step on the picture, and only that step's config below -->
+                        <GroupBox x:Name="PipelineBox" Header="Pipeline">
+                            <StackPanel>
+                                <!-- while the pipeline or Teach runs: what, a moving bar, and how long so far -->
+                                <Border x:Name="BusyPanel" Visibility="Collapsed" Background="#E6EEFB" BorderBrush="{StaticResource AccentBrush}"
+                                        BorderThickness="3,0,0,0" Padding="10,6" Margin="0,0,0,6">
+                                    <StackPanel>
+                                        <DockPanel>
+                                            <TextBlock x:Name="BusyTime" DockPanel.Dock="Right" Text="" FontSize="11"
+                                                       Foreground="{StaticResource AccentBrush}" Margin="8,0,0,0"/>
+                                            <TextBlock x:Name="BusyText" Text="" FontSize="12" FontWeight="SemiBold"
+                                                       Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap"/>
+                                        </DockPanel>
+                                        <ProgressBar IsIndeterminate="True" Height="4" Margin="0,6,0,0" BorderThickness="0"
+                                                     Foreground="{StaticResource AccentBrush}" Background="#CFDDF5"/>
+                                    </StackPanel>
+                                </Border>
+                                <RadioButton x:Name="StageGolden" GroupName="Stage" Tag="0" Style="{StaticResource StageButton}" Checked="Stage_Checked">
+                                    <DockPanel>
+                                        <TextBlock Text="0 · Original" FontWeight="Bold" FontSize="13" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                                        <TextBlock x:Name="StageGoldenText" Text="the film, grey" Foreground="{StaticResource MutedBrush}" FontSize="11"
+                                                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                                   ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+                                    </DockPanel>
+                                </RadioButton>
+                                <!-- a film after film 1 only: it over the golden once aligned -->
+                                <RadioButton x:Name="StageAlign" GroupName="Stage" Tag="5" Style="{StaticResource StageButton}" Checked="Stage_Checked"
+                                             Visibility="Collapsed">
+                                    <DockPanel>
+                                        <Button x:Name="StageAlignRun" DockPanel.Dock="Right" Style="{StaticResource RunButton}" Click="AlignRun_Click"
+                                                ToolTip="Run: align this film to the golden now (its ink is added by Teach)">
+                                            <fa:IconBlock Icon="Play"/>
+                                        </Button>
+                                        <TextBlock Text="1 · Align" FontWeight="Bold" FontSize="13" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                                        <TextBlock x:Name="StageAlignText" Text="over the golden" Foreground="{StaticResource MutedBrush}" FontSize="11"
+                                                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                                   ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+                                    </DockPanel>
+                                </RadioButton>
+                                <RadioButton x:Name="StageInk" GroupName="Stage" Tag="1" Style="{StaticResource StageButton}" Checked="Stage_Checked">
+                                    <DockPanel>
+                                        <TextBlock x:Name="StageInkTitle" Text="1 · Ink mask" FontWeight="Bold" FontSize="13" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                                        <TextBlock x:Name="StageInkText" Text="Otsu threshold" Foreground="{StaticResource MutedBrush}" FontSize="11"
+                                                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                                   ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+                                    </DockPanel>
+                                </RadioButton>
+                                <RadioButton x:Name="StageRegions" GroupName="Stage" Tag="2" Style="{StaticResource StageButton}" Checked="Stage_Checked">
+                                    <DockPanel>
+                                        <Button x:Name="FindButton" DockPanel.Dock="Right" Style="{StaticResource RunButton}" Click="FindRegions_Click"
+                                                ToolTip="Run: find the regions again with Region config, then group them; every region is replaced">
+                                            <fa:IconBlock Icon="Play"/>
+                                        </Button>
+                                        <!-- its settings, beside its play button: open and closed again by a click -->
+                                        <ToggleButton x:Name="RegionConfigButton" DockPanel.Dock="Right" Style="{StaticResource ConfigToggle}"
+                                                      IsChecked="{Binding IsOpen, ElementName=RegionConfigPopup, Mode=TwoWay}" Checked="ConfigToggle_Checked"
+                                                      ToolTip="Region config: shown while on">
+                                            <fa:IconBlock Icon="Gear"/>
+                                        </ToggleButton>
+                                        <TextBlock Text="2 · Regions" FontWeight="Bold" FontSize="13" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                                        <TextBlock x:Name="StageRegionsText" Text="pieces joined by their gap" Foreground="{StaticResource MutedBrush}" FontSize="11"
+                                                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                                   ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+                                    </DockPanel>
+                                </RadioButton>
+                                <RadioButton x:Name="StageGroups" GroupName="Stage" Tag="3" Style="{StaticResource StageButton}" Checked="Stage_Checked" IsChecked="True">
+                                    <DockPanel>
+                                        <Button x:Name="GroupButton" DockPanel.Dock="Right" Style="{StaticResource RunButton}" Click="FindRegions_Click"
+                                                ToolTip="Run: find and group the regions again with Group config; every group starts from the default limits">
+                                            <fa:IconBlock Icon="Play"/>
+                                        </Button>
+                                        <!-- its settings, beside its play button: open and closed again by a click -->
+                                        <ToggleButton x:Name="GroupConfigButton" DockPanel.Dock="Right" Style="{StaticResource ConfigToggle}"
+                                                      IsChecked="{Binding IsOpen, ElementName=GroupConfigPopup, Mode=TwoWay}" Checked="ConfigToggle_Checked"
+                                                      ToolTip="Group config: shown while on">
+                                            <fa:IconBlock Icon="Gear"/>
+                                        </ToggleButton>
+                                        <TextBlock Text="3 · Groups" FontWeight="Bold" FontSize="13" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                                        <TextBlock x:Name="StageGroupsText" Text="regions alike by their pieces" Foreground="{StaticResource MutedBrush}" FontSize="11"
+                                                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                                   ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+                                    </DockPanel>
+                                </RadioButton>
+                            </StackPanel>
+                        </GroupBox>
+
+
+                        <!-- the configs of steps 2 and 3, opened by the gear beside the step's play button, like a context menu; a click
+                             elsewhere closes them -->
+                        <Popup x:Name="RegionConfigPopup" DockPanel.Dock="Top" PlacementTarget="{Binding ElementName=StageRegions}" Placement="Bottom"
+                               StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade">
+                            <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
+                                    Padding="12,10" Margin="0,2,10,10" Width="402">
+                                <Border.Effect>
+                                    <DropShadowEffect BlurRadius="12" ShadowDepth="2" Opacity="0.25"/>
+                                </Border.Effect>
+                                <!-- step 1: which pieces of ink become one region, by where they sit. The options side by side, and
+                                     under them only the chosen one's values -->
+                                <ContentControl x:Name="RegionConfigBox"
+                                          ToolTip="X across, Y down: a Y below X joins the words of a line without joining the lines">
+                                    <StackPanel>
+                                        <StackPanel Orientation="Horizontal" Margin="0,2,0,6">
+                                            <RadioButton x:Name="NoneMode" GroupName="Split" Content="None" Margin="0,0,14,0" Checked="Option_Checked"
+                                                         ToolTip="Every 8-connected piece of ink is a region of its own; pieces under 30 px of ink are dropped"/>
+                                            <RadioButton x:Name="FixedMode" GroupName="Split" Content="Fixed" Margin="0,0,14,0" Checked="Option_Checked"
+                                                         ToolTip="The density split used before 1.1.0: dense ink grown by an X x Y px ellipse, the rest grown in the room left"/>
+                                            <RadioButton x:Name="GraphMode" GroupName="Split" Content="Graph α" Margin="0,0,14,0" Checked="Option_Checked"
+                                                         ToolTip="Two neighbouring pieces join when (gx/(αX·s))² + (gy/(αY·s))² ≤ 1, s the longer side of the smaller piece"/>
+                                            <RadioButton x:Name="DbscanMode" GroupName="Split" Content="DBSCAN" Checked="Option_Checked"
+                                                         ToolTip="Graph α's rule with eps for α, and a core needs Min pieces (itself counted) within it; Min 1 or 2 is Graph α"/>
+                                        </StackPanel>
+                                        <Grid Height="28">
+                                            <TextBlock x:Name="NoneParams" Text="every piece of ink is a region" Style="{StaticResource ConfigLabel}" HorizontalAlignment="Left"/>
+                                            <StackPanel x:Name="FixedParams" Orientation="Horizontal">
+                                                <TextBlock Text="X px" Style="{StaticResource ConfigLabel}"/>
+                                                <TextBox x:Name="MergeBox" Style="{StaticResource ConfigBox}"/>
+                                                <TextBlock Text="Y px" Style="{StaticResource ConfigLabel}"/>
+                                                <TextBox x:Name="MergeYBox" Style="{StaticResource ConfigBox}"/>
+                                            </StackPanel>
+                                            <StackPanel x:Name="GraphParams" Orientation="Horizontal">
+                                                <TextBlock Text="α X" Style="{StaticResource ConfigLabel}"/>
+                                                <TextBox x:Name="AlphaBox" Style="{StaticResource ConfigBox}"/>
+                                                <TextBlock Text="α Y" Style="{StaticResource ConfigLabel}"/>
+                                                <TextBox x:Name="AlphaYBox" Style="{StaticResource ConfigBox}"/>
+                                            </StackPanel>
+                                            <StackPanel x:Name="DbscanParams" Orientation="Horizontal">
+                                                <TextBlock Text="eps X" Style="{StaticResource ConfigLabel}"/>
+                                                <TextBox x:Name="EpsBox" Style="{StaticResource ConfigBox}"/>
+                                                <TextBlock Text="eps Y" Style="{StaticResource ConfigLabel}"/>
+                                                <TextBox x:Name="EpsYBox" Style="{StaticResource ConfigBox}"/>
+                                                <TextBlock Text="Min" Style="{StaticResource ConfigLabel}"/>
+                                                <TextBox x:Name="MinSamplesBox" Style="{StaticResource ConfigBox}" Width="40"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </StackPanel>
+                                </ContentControl>
+                            </Border>
+                        </Popup>
+                        <Popup x:Name="GroupConfigPopup" DockPanel.Dock="Top" PlacementTarget="{Binding ElementName=StageGroups}" Placement="Bottom"
+                               StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade">
+                            <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
+                                    Padding="12,10" Margin="0,2,10,10" Width="402">
+                                <Border.Effect>
+                                    <DropShadowEffect BlurRadius="12" ShadowDepth="2" Opacity="0.25"/>
+                                </Border.Effect>
+                                <!-- steps 2 and 3: the regions compared through their pieces, and the alike ones grouped. As above: the
+                                     options side by side, only the chosen one's values under them -->
+                                <ContentControl x:Name="GroupConfigBox">
+                                    <StackPanel>
+                                        <StackPanel Orientation="Horizontal" Margin="0,2,0,6">
+                                            <TextBlock Text="Model" Style="{StaticResource ConfigLabel}" Margin="0,0,10,0"/>
+                                            <RadioButton x:Name="DinoSmallModel" GroupName="Model" Content="DINOv2-small" Margin="0,0,10,0" Checked="Option_Checked"/>
+                                            <RadioButton x:Name="DinoBaseModel" GroupName="Model" Content="DINOv2-base" Margin="0,0,10,0" Checked="Option_Checked"/>
+                                            <RadioButton x:Name="FourierModel" GroupName="Model" Content="Fourier" Checked="Option_Checked"
+                                                         ToolTip="The Fourier descriptor of each piece's outline: a fraction of a second, blind to holes and to turning"/>
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                            <TextBlock Text="Group" Style="{StaticResource ConfigLabel}" Margin="0,0,10,0"/>
+                                            <RadioButton x:Name="LinkageMethod" GroupName="Method" Content="Linkage" Margin="0,0,14,0" Checked="Option_Checked"
+                                                         ToolTip="Average linkage: a group's regions are on average at least this alike"/>
+                                            <RadioButton x:Name="HdbscanMethod" GroupName="Method" Content="HDBSCAN" Margin="0,0,14,0" Checked="Option_Checked"
+                                                         ToolTip="No threshold: the groups that hold together longest, each of at least Min group regions"/>
+                                            <RadioButton x:Name="AffinityMethod" GroupName="Method" Content="Affinity" Checked="Option_Checked"
+                                                         ToolTip="Affinity Propagation: every region picks an exemplar; a higher preference makes more groups"/>
+                                        </StackPanel>
+                                        <DockPanel Height="28">
+                                            <!-- Turns counts for DINOv2 only -->
+                                            <StackPanel x:Name="TurnsParams" DockPanel.Dock="Right" Orientation="Horizontal">
+                                                <TextBlock Text="Turns" Style="{StaticResource ConfigLabel}"/>
+                                                <TextBox x:Name="TurnsBox" Style="{StaticResource ConfigBox}" Width="40" Margin="0"
+                                                         ToolTip="DINOv2: the crop turned to 0, 360/turns... and averaged; 1 for print that is never turned"/>
+                                            </StackPanel>
+                                            <Grid>
+                                                <StackPanel x:Name="LinkageParams" Orientation="Horizontal">
+                                                    <TextBlock Text="Similarity ≥" Style="{StaticResource ConfigLabel}"/>
+                                                    <TextBox x:Name="SimilarityBox" Style="{StaticResource ConfigBox}"/>
+                                                </StackPanel>
+                                                <StackPanel x:Name="HdbscanParams" Orientation="Horizontal">
+                                                    <TextBlock Text="Min group" Style="{StaticResource ConfigLabel}"/>
+                                                    <TextBox x:Name="MinGroupBox" Style="{StaticResource ConfigBox}"/>
+                                                </StackPanel>
+                                                <StackPanel x:Name="AffinityParams" Orientation="Horizontal">
+                                                    <TextBlock Text="Preference" Style="{StaticResource ConfigLabel}"/>
+                                                    <TextBox x:Name="PreferenceBox" Style="{StaticResource ConfigBox}"/>
+                                                </StackPanel>
+                                            </Grid>
+                                        </DockPanel>
+                                    </StackPanel>
+                                </ContentControl>
+                            </Border>
+                        </Popup>
+
+                        <!-- step 2: the regions with their group, a click picks one, a double click on its name renames it.
+                             Step 3: the groups, named the same way -->
+                        <GroupBox x:Name="RegionsBox" Header="Regions" Visibility="Collapsed">
+                            <Grid>
+                            <!-- step 2: add a region by dragging a box on the picture, the bin deletes the picked one -->
+                            <DockPanel x:Name="RegionPane">
+                                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                                    <Button x:Name="DeleteRegionButton" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Margin="4,0,0,0"
+                                            Click="Delete_Click" ToolTip="Delete the picked region, or the new one not drawn yet (the Delete key does the same)">
+                                        <fa:IconBlock Icon="TrashCan"/>
+                                    </Button>
+                                    <Button x:Name="NewRegionButton" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Click="NewRegion_Click"
+                                            ToolTip="A new region: a row to name and group, then a box dragged on the picture gives it its print">
+                                        <fa:IconBlock Icon="Plus"/>
+                                    </Button>
+                                    <TextBlock Text="+ then drag a box on the picture" Style="{StaticResource RangeLabel}" VerticalAlignment="Center"/>
+                                </DockPanel>
+                                <!-- Ctrl / Shift pick several; a right click (or Delete) deletes what is picked -->
+                                <DataGrid x:Name="RegionGrid" Style="{StaticResource Table}" IsReadOnly="False" MinHeight="90" SelectionMode="Extended"
+                                          SelectionChanged="RegionGrid_SelectionChanged" CellEditEnding="RegionGrid_CellEditEnding"
+                                          ContextMenuOpening="RegionGrid_ContextMenuOpening">
+                                    <DataGrid.ContextMenu>
+                                        <ContextMenu>
+                                            <MenuItem x:Name="DeleteRegionsItem" Header="Delete" Click="DeleteRegionsItem_Click"/>
+                                        </ContextMenu>
+                                    </DataGrid.ContextMenu>
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="NAME" Binding="{Binding Name}" Width="*">
+                                            <DataGridTextColumn.ElementStyle>
+                                                <Style TargetType="TextBlock" BasedOn="{StaticResource TableStrongText}">
+                                                    <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                                                    <Setter Property="ToolTip" Value="Double click to rename"/>
+                                                </Style>
+                                            </DataGridTextColumn.ElementStyle>
+                                            <DataGridTextColumn.EditingElementStyle>
+                                                <Style TargetType="TextBox">
+                                                    <Setter Property="Padding" Value="2,0"/>
+                                                    <Setter Property="BorderThickness" Value="0"/>
+                                                    <Setter Property="VerticalContentAlignment" Value="Center"/>
+                                                </Style>
+                                            </DataGridTextColumn.EditingElementStyle>
+                                        </DataGridTextColumn>
+                                        <DataGridTemplateColumn Header="" Width="16" IsReadOnly="True">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <!-- the group's colour on the picture -->
+                                                    <Border Width="10" Height="10" Background="{Binding GroupBrush}" VerticalAlignment="Center"/>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+                                        <!-- the group it belongs to: a click on the cell, then pick another to move it there -->
+                                        <DataGridComboBoxColumn x:Name="RegionGroupColumn" Header="GROUP" SelectedItemBinding="{Binding GroupText}" Width="72"/>
+                                        <DataGridTextColumn Header="SIZE" Binding="{Binding Size}" Width="78" IsReadOnly="True"
+                                                            HeaderStyle="{StaticResource TableRightHeader}" ElementStyle="{StaticResource TableRightText}"/>
+                                        <DataGridTextColumn Header="INK (PX)" Binding="{Binding Ink}" Width="66" IsReadOnly="True"
+                                                            HeaderStyle="{StaticResource TableRightHeader}" ElementStyle="{StaticResource TableRightText}"/>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </DockPanel>
+                            <!-- step 3: groups made and deleted by hand; regions move into one from step 2's table or the top bar -->
+                            <DockPanel x:Name="GroupPane" Visibility="Collapsed">
+                                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                                    <Button x:Name="DeleteGroupButton" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Margin="4,0,0,0"
+                                            Click="DeleteGroup_Click" ToolTip="Delete the picked groups (Ctrl / Shift for several): their regions are left in no group">
+                                        <fa:IconBlock Icon="TrashCan"/>
+                                    </Button>
+                                    <Button x:Name="AddGroupButton" DockPanel.Dock="Right" Style="{StaticResource IconButton}"
+                                            Click="AddGroup_Click" ToolTip="A new, empty group; move regions into it">
+                                        <fa:IconBlock Icon="Plus"/>
+                                    </Button>
+                                    <TextBlock Text="preset = alias" ToolTip="Preset: the group's alias, one of a kind" Style="{StaticResource RangeLabel}" VerticalAlignment="Center"/>
+                                </DockPanel>
+                                <DataGrid x:Name="GroupGrid" Style="{StaticResource Table}" IsReadOnly="False" MinHeight="90" ColumnHeaderStyle="{DynamicResource GroupHeader}"
+                                          FrozenColumnCount="3"
+                                          ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                                          SelectionMode="Extended" ContextMenuOpening="GroupGrid_ContextMenuOpening"
+                                          SelectionChanged="GroupGrid_SelectionChanged" CellEditEnding="GroupGrid_CellEditEnding">
+                                        <!-- Ctrl / Shift pick several; a right click deletes what is picked (their regions in no group) -->
+                                        <DataGrid.ContextMenu>
+                                            <ContextMenu>
+                                                <MenuItem x:Name="DeleteGroupsItem" Header="Delete" Click="DeleteGroup_Click"/>
+                                            </ContextMenu>
+                                        </DataGrid.ContextMenu>
+                                        <!-- ten columns in the side panel: the titles sit closer to their edges than in the other tables, and the
+                                             table scrolls sideways where the panel is narrower than its columns -->
+                                        <DataGrid.Resources>
+                                            <Style x:Key="GroupHeader" TargetType="DataGridColumnHeader" BasedOn="{StaticResource TableHeader}">
+                                                <Setter Property="Padding" Value="4,6"/>
+                                            </Style>
+                                            <!-- the numbers and their titles in the middle of their columns -->
+                                            <Style x:Key="GroupCenterHeader" TargetType="DataGridColumnHeader" BasedOn="{StaticResource TableHeader}">
+                                                <Setter Property="Padding" Value="4,6"/>
+                                                <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                                            </Style>
+                                            <Style x:Key="GroupCenterText" TargetType="TextBlock">
+                                                <Setter Property="HorizontalAlignment" Value="Center"/>
+                                            </Style>
+                                        </DataGrid.Resources>
+                                    <DataGrid.Columns>
+                                        <DataGridTemplateColumn Header="" Width="16" IsReadOnly="True">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <Border Width="10" Height="10" Background="{Binding GroupBrush}" VerticalAlignment="Center"/>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+                                        <DataGridTextColumn Header="GROUP" Binding="{Binding Id}" Width="64" IsReadOnly="True"/>
+                                        <!-- the preset: the group's alias, typed (a double click), one of a kind -->
+                                        <DataGridTextColumn Header="PRESET" Binding="{Binding Name}" Width="90">
+                                            <DataGridTextColumn.ElementStyle>
+                                                <Style TargetType="TextBlock" BasedOn="{StaticResource TableStrongText}">
+                                                    <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                                                    <Setter Property="ToolTip" Value="The group's alias: double click to type it"/>
+                                                </Style>
+                                            </DataGridTextColumn.ElementStyle>
+                                            <DataGridTextColumn.EditingElementStyle>
+                                                <Style TargetType="TextBox">
+                                                    <Setter Property="Padding" Value="2,0"/>
+                                                    <Setter Property="BorderThickness" Value="0"/>
+                                                    <Setter Property="VerticalContentAlignment" Value="Center"/>
+                                                </Style>
+                                            </DataGridTextColumn.EditingElementStyle>
+                                        </DataGridTextColumn>
+                                        <DataGridTextColumn Header="REGIONS" Binding="{Binding Windows}" Width="72" IsReadOnly="True"
+                                                            HeaderStyle="{StaticResource GroupCenterHeader}" ElementStyle="{StaticResource GroupCenterText}"/>
+                                        <!-- the group's limits, typed (a double click) -->
+                                        <DataGridTextColumn x:Name="ToleranceColumn" Header="TOL PX" Binding="{Binding Tolerance}" Width="68"
+                                                            HeaderStyle="{StaticResource GroupCenterHeader}" ElementStyle="{StaticResource GroupCenterText}">
+                                            <DataGridTextColumn.EditingElementStyle>
+                                                <Style TargetType="TextBox">
+                                                    <Setter Property="Padding" Value="2,0"/>
+                                                    <Setter Property="BorderThickness" Value="0"/>
+                                                    <Setter Property="VerticalContentAlignment" Value="Center"/>
+                                                    <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                                                </Style>
+                                            </DataGridTextColumn.EditingElementStyle>
+                                        </DataGridTextColumn>
+                                        <DataGridTextColumn x:Name="MinDefectColumn" Header="AREA PX" Binding="{Binding MinDefect}" Width="78"
+                                                            HeaderStyle="{StaticResource GroupCenterHeader}" ElementStyle="{StaticResource GroupCenterText}">
+                                            <DataGridTextColumn.EditingElementStyle>
+                                                <Style TargetType="TextBox">
+                                                    <Setter Property="Padding" Value="2,0"/>
+                                                    <Setter Property="BorderThickness" Value="0"/>
+                                                    <Setter Property="VerticalContentAlignment" Value="Center"/>
+                                                    <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                                                </Style>
+                                            </DataGridTextColumn.EditingElementStyle>
+                                        </DataGridTextColumn>
+                                        <DataGridTextColumn x:Name="MinThicknessColumn" Header="THICK PX" Binding="{Binding MinThickness}" Width="84"
+                                                            HeaderStyle="{StaticResource GroupCenterHeader}">
+                                            <DataGridTextColumn.ElementStyle>
+                                                <Style TargetType="TextBlock" BasedOn="{StaticResource GroupCenterText}">
+                                                    <Setter Property="ToolTip" Value="A blob thinner than this is a one-pixel edge, not a defect (Open and Short go by area only)"/>
+                                                </Style>
+                                            </DataGridTextColumn.ElementStyle>
+                                            <DataGridTextColumn.EditingElementStyle>
+                                                <Style TargetType="TextBox">
+                                                    <Setter Property="Padding" Value="2,0"/>
+                                                    <Setter Property="BorderThickness" Value="0"/>
+                                                    <Setter Property="VerticalContentAlignment" Value="Center"/>
+                                                    <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                                                </Style>
+                                            </DataGridTextColumn.EditingElementStyle>
+                                        </DataGridTextColumn>
+                                        <DataGridTextColumn x:Name="MatchMinColumn" Header="MATCH MIN" Binding="{Binding MatchMin}" Width="92"
+                                                            HeaderStyle="{StaticResource GroupCenterHeader}">
+                                            <DataGridTextColumn.ElementStyle>
+                                                <Style TargetType="TextBlock" BasedOn="{StaticResource GroupCenterText}">
+                                                    <Setter Property="ToolTip" Value="Correlation of golden and film over the region's shape grown by its tolerance + 2 px: below this, NoMatch"/>
+                                                </Style>
+                                            </DataGridTextColumn.ElementStyle>
+                                            <DataGridTextColumn.EditingElementStyle>
+                                                <Style TargetType="TextBox">
+                                                    <Setter Property="Padding" Value="2,0"/>
+                                                    <Setter Property="BorderThickness" Value="0"/>
+                                                    <Setter Property="VerticalContentAlignment" Value="Center"/>
+                                                    <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                                                </Style>
+                                            </DataGridTextColumn.EditingElementStyle>
+                                        </DataGridTextColumn>
+                                        <DataGridTextColumn x:Name="InkMinColumn" Header="INK MIN" Binding="{Binding InkMin}" Width="76"
+                                                            HeaderStyle="{StaticResource GroupCenterHeader}">
+                                            <DataGridTextColumn.ElementStyle>
+                                                <Style TargetType="TextBlock" BasedOn="{StaticResource GroupCenterText}">
+                                                    <Setter Property="ToolTip" Value="Film ink / golden ink in a region: below this, InkLow (faded)"/>
+                                                </Style>
+                                            </DataGridTextColumn.ElementStyle>
+                                            <DataGridTextColumn.EditingElementStyle>
+                                                <Style TargetType="TextBox">
+                                                    <Setter Property="Padding" Value="2,0"/>
+                                                    <Setter Property="BorderThickness" Value="0"/>
+                                                    <Setter Property="VerticalContentAlignment" Value="Center"/>
+                                                    <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                                                </Style>
+                                            </DataGridTextColumn.EditingElementStyle>
+                                        </DataGridTextColumn>
+                                        <DataGridTextColumn x:Name="InkMaxColumn" Header="INK MAX" Binding="{Binding InkMax}" Width="80"
+                                                            HeaderStyle="{StaticResource GroupCenterHeader}">
+                                            <DataGridTextColumn.ElementStyle>
+                                                <Style TargetType="TextBlock" BasedOn="{StaticResource GroupCenterText}">
+                                                    <Setter Property="ToolTip" Value="Film ink / golden ink in a region: above this, InkHigh (heavy)"/>
+                                                </Style>
+                                            </DataGridTextColumn.ElementStyle>
+                                            <DataGridTextColumn.EditingElementStyle>
+                                                <Style TargetType="TextBox">
+                                                    <Setter Property="Padding" Value="2,0"/>
+                                                    <Setter Property="BorderThickness" Value="0"/>
+                                                    <Setter Property="VerticalContentAlignment" Value="Center"/>
+                                                    <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                                                </Style>
+                                            </DataGridTextColumn.EditingElementStyle>
+                                        </DataGridTextColumn>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </DockPanel>
+                            </Grid>
+                        </GroupBox>
+                </DockPanel>
+                </DockPanel>
+            </Border>
+    </Grid>
+</UserControl>

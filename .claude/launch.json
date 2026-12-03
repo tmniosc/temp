@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "notes",
+      "runtimeExecutable": "py",
+      "runtimeArgs": ["-3", "-m", "http.server", "8096", "--bind", "127.0.0.1"],
+      "port": 8096
+    },
+    {
+      "name": "led-notes",
+      "runtimeExecutable": "py",
+      "runtimeArgs": ["-3", "-m", "http.server", "8097", "--bind", "127.0.0.1", "--directory", "D:/tng/projects/MOONSUNG_LED_VISION_MINHNHAT/Docs/notes"],
+      "port": 8097
+    }
+  ]
+}

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Camera 6 · SDK · HUMAN FILM VISION NOTES</title>
+<link rel="stylesheet" href="../assets/noir.css">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-root="../" data-page="hardware/camera_6_sdk.html">
+<header class="top">
+  <div class="top-inner">
+    <div class="crumbs"><a href="../index.html">HUMAN FILM VISION NOTES</a><span class="sep">/</span><a href="hardware.html">Phần cứng</a><span class="sep">/</span><a href="camera.html">Camera</a><span class="sep">/</span>Camera 6</div>
+    <h1>Camera 6: SDK</h1>
+    <p class="summary">SDK là bộ thư viện của hãng camera: Hikrobot MVS. Wrapper .NET đi kèm chương trình, runtime gốc phải cài MVS Client trên PC.</p>
+    <div class="facts">
+      <span class="fact"><b>Status</b> draft</span>
+      <span class="fact"><b>Tags</b> Hikrobot MVS, SDK, runtime</span>
+      <span class="fact"><b>Updated</b> 2026-11-04</span>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+<aside class="side"></aside>
+<main>
+<p><strong>SDK</strong> = Software Development Kit. Ở project này là <strong>Hikrobot MVS SDK</strong>. Chương trình dùng nó để kết nối camera, chỉnh thông số và lấy ảnh. SDK gồm hai phần:</p>
+<div class="table-wrap"><table>
+  <thead><tr><th>Phần</th><th>Nằm ở đâu</th><th>Ghi chú</th></tr></thead>
+  <tbody>
+    <tr><td>Wrapper .NET <code>MvCameraControl.Net.dll</code></td><td><code>FilmVision\Lib\</code></td><td>Có sẵn trong project, được copy khi build</td></tr>
+    <tr><td>Runtime gốc <code>MvCameraControl.dll</code> + driver GigE</td><td><code>C:\Program Files (x86)\Common Files\MVS\Runtime\Win64_x64</code></td><td><strong>Không</strong> đi kèm chương trình. Phải cài <strong>MVS Client</strong> của Hikrobot</td></tr>
+  </tbody>
+</table></div>
+<p>Khi <code>SDKSystem.Initialize()</code> không tìm thấy runtime gốc, chương trình báo <strong>"SDK runtime missing"</strong> (<code>Devices/LineScanCamera.cs</code>, hàm <code>Start</code>).</p>
+
+<h2 id="sdk-sua">Khi báo "SDK runtime missing"</h2>
+<div class="callout warn"><div class="label">Hai nguyên nhân hay gặp</div>
+  <p><strong>1. Máy chưa cài MVS Client.</strong> Tải ở hikrobotics.com (Download, Software, MVS), cài rồi khởi động lại máy.</p>
+  <p><strong>2. Đã cài nhưng Visual Studio hoặc terminal được mở trước khi cài,</strong> nên chưa nhận PATH mới. Tắt hẳn rồi mở lại, hoặc khởi động lại máy.</p></div>
+<p>Muốn biết chính xác, mở trang <strong>Log</strong> và tìm dòng <code>SDK initialize FAILED</code>. Đọc tên exception đi kèm:</p>
+<div class="table-wrap"><table>
+  <thead><tr><th>Exception</th><th>Nghĩa là</th></tr></thead>
+  <tbody>
+    <tr><td class="nowrap"><code>DllNotFoundException</code></td><td>Không tìm thấy runtime: thuộc nguyên nhân 1 hoặc 2 ở trên</td></tr>
+    <tr><td class="nowrap"><code>BadImageFormatException</code></td><td>Sai 32/64-bit. Chương trình build x64 nên cần runtime <code>Win64_x64</code></td></tr>
+  </tbody>
+</table></div>
+<p>Kiểm tra máy đã cài MVS chưa:</p>
+<div class="code"><div class="code-bar">powershell</div><pre><code>Test-Path "C:\Program Files (x86)\Common Files\MVS\Runtime\Win64_x64\MvCameraControl.dll"
+($env:Path -split ';') | Select-String -SimpleMatch 'MVS'</code></pre></div>
+<div class="callout note"><div class="label">Máy dev (2026-10-28)</div><p>MVS đã cài, runtime bản <strong>4.9.0.3</strong>, thư mục <code>Win64_x64</code> đã nằm trong PATH. Project build với wrapper 4.3.2, runtime mới hơn vẫn chạy được.</p></div>
+
+
+<nav class="pager" aria-label="Pages"></nav>
+<footer>HUMAN FILM VISION NOTES · Phần cứng · Camera · Camera 6</footer>
+</main>
+</div>
+<script src="../assets/site.js"></script>
+<script src="../assets/noir.js"></script>
+</body>
+</html>

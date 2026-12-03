@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teach 4.1: InkProb · HUMAN FILM VISION NOTES</title>
+<link rel="stylesheet" href="../assets/noir.css">
+<link rel="stylesheet" href="../assets/katex/katex.min.css">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-root="../" data-page="vision_lab/teach_4_1_inkprob.html">
+<header class="top">
+  <div class="top-inner">
+    <div class="crumbs"><a href="../index.html">HUMAN FILM VISION NOTES</a><span class="sep">/</span><a href="vision_lab.html">Vision Lab</a><span class="sep">/</span><a href="teach.html">Phần 1 · Teach</a><span class="sep">/</span><a href="teach_4_ink.html">Teach 4</a><span class="sep">/</span>Teach 4.1</div>
+    <h1>Teach 4.1: InkProb</h1>
+    <p class="summary">Ink mask của mỗi tấm đã căn được cộng vào một tổng; <strong>InkProb</strong> = tỉ lệ số tấm có mực tại mỗi pixel. Mỗi tấm thêm vào tách mực chắc chắn khỏi mép nét, bụi, và thứ chỉ một tấm có.</p>
+    <div class="facts">
+      <span class="fact done"><b>Status</b> done</span>
+      <span class="fact"><b>Tags</b> InkProb, ink mask, uncertain band</span>
+      <span class="fact"><b>Updated</b> 2026-11-04</span>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+<aside class="side"></aside>
+<main>
+<h2 id="cong-mask" class="card-head">Cộng ink mask, không cộng ảnh xám</h2>
+<p>Mỗi tấm dạy thêm đi qua ba bước:</p>
+<ol>
+  <li><strong>Căn về golden.</strong> Tấm được căn rồi vẽ lại sao cho pixel (x, y) của nó nằm đúng chỗ pixel (x, y) của golden.</li>
+  <li><strong>Đổi thành ink mask.</strong> Mỗi pixel chỉ còn "có mực" hoặc "không mực", theo hai thông số lấy từ golden ở Teach 1: <a href="teach_1_golden.html#otsu">threshold</a> (mức xám chia pixel thành phía tối và phía sáng, tấm LG là 93) và <a href="teach_1_golden.html#chieu-muc">ink polarity</a> (phía nào là mực, tấm LG là phía sáng). Mọi tấm dùng chung hai thông số này, không chọn lại cho từng tấm.</li>
+  <li><strong>Đếm.</strong> Mỗi pixel có một bộ đếm, giữ qua mọi tấm. Tấm này có mực ở pixel nào thì bộ đếm của pixel đó tăng 1.</li>
+</ol>
+<p>InkProb của một pixel là bộ đếm chia cho số tấm, đổi sang thang 0–255:</p>
+<div class="math">$$\text{InkProb}(p) \;=\; \operatorname{round}\!\left(255 \cdot \frac{k(p)}{n}\right)$$</div>
+<p>với \(k(p)\) = số tấm có mực tại pixel \(p\), \(n\) = số tấm đã dạy.</p>
+<p>Vì sao không trung bình ảnh xám rồi lấy threshold: căn chỉnh còn sai một phần nhỏ của pixel, nên ảnh trung bình bị mờ ở mép mọi nét; nét mảnh mờ đi thì có thể rơi dưới threshold và biến mất. Cộng mask thì mỗi tấm chỉ góp "có" hay "không": độ mờ không lan sang tấm khác. Golden vẫn là ảnh xám của tấm đầu.</p>
+
+<h2 id="muc">InkProb có những mức nào</h2>
+<p>Với <code>n</code> tấm, InkProb chỉ có <code>n + 1</code> mức: 1 tấm → 0, 255; 2 tấm → 0, 128, 255; 3 tấm → 0, 85, 170, 255. Hai mức ở hai đầu có nghĩa rõ: <strong>255</strong> = <em>mọi</em> tấm có mực, <strong>0</strong> = không tấm nào có mực. Mọi mức ở giữa là chỗ các tấm không thống nhất.</p>
+<figure class="diagram">
+<svg id="svg-inferno" viewBox="0 0 760 62" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The Inferno colour scale of InkProb, 0 to 255">
+  <style>#svg-inferno .t{fill:#fff;font:600 12.5px 'Google Sans',sans-serif}#svg-inferno .s{fill:#858585;font:400 11px 'Google Sans',sans-serif}#svg-inferno .ax{stroke:#585858;stroke-width:1}</style>
+  <defs><linearGradient id="svg-inferno-grad" x1="0" x2="1" y1="0" y2="0"><stop offset="0.000" stop-color="#000004"/><stop offset="0.059" stop-color="#0a0722"/><stop offset="0.118" stop-color="#1e0c45"/><stop offset="0.176" stop-color="#380962"/><stop offset="0.235" stop-color="#510e6c"/><stop offset="0.294" stop-color="#69166e"/><stop offset="0.353" stop-color="#801f6c"/><stop offset="0.412" stop-color="#982766"/><stop offset="0.471" stop-color="#b0315b"/><stop offset="0.529" stop-color="#c63d4d"/><stop offset="0.588" stop-color="#d94d3d"/><stop offset="0.647" stop-color="#e9612b"/><stop offset="0.706" stop-color="#f47918"/><stop offset="0.765" stop-color="#fa9407"/><stop offset="0.824" stop-color="#fcb014"/><stop offset="0.882" stop-color="#f8cd37"/><stop offset="0.941" stop-color="#f2ea69"/><stop offset="1.000" stop-color="#fcffa4"/></linearGradient></defs>
+  <text class="t" x="20" y="32">InkProb</text>
+  <rect x="150" y="22" width="540" height="12" fill="url(#svg-inferno-grad)" stroke="#3a3a3a" stroke-width="1"/>
+  <path class="ax" d="M150.0 34 L150.0 39"/>
+  <text class="s" x="150.0" y="53" text-anchor="middle">0</text>
+  <path class="ax" d="M285.5 34 L285.5 39"/>
+  <text class="s" x="285.5" y="53" text-anchor="middle">64</text>
+  <path class="ax" d="M421.1 34 L421.1 39"/>
+  <text class="s" x="421.1" y="53" text-anchor="middle">128</text>
+  <path class="ax" d="M554.5 34 L554.5 39"/>
+  <text class="s" x="554.5" y="53" text-anchor="middle">191</text>
+  <path class="ax" d="M690.0 34 L690.0 39"/>
+  <text class="s" x="690.0" y="53" text-anchor="middle">255</text>
+  <text class="s" x="150" y="14">không tấm nào có mực</text>
+  <text class="s" x="690" y="14" text-anchor="end">mọi tấm có mực</text>
+</svg>
+<figcaption>Thang màu Inferno của InkProb, giống ảnh InkProb trong LabTeach và các hình dưới: càng nhiều tấm có mực thì càng sáng, từ đen (0) qua tím, đỏ, cam tới vàng sáng (255).</figcaption>
+</figure>
+<figure class="diagram">
+<svg id="svg-inkprob-row" viewBox="0 0 760 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="One row of pixels across a stroke: three ink masks, their count and InkProb">
+  <style>#svg-inkprob-row .off{fill:#121212;stroke:#3a3a3a;stroke-width:1}#svg-inkprob-row .on{fill:#f0f0f0;stroke:#3a3a3a;stroke-width:1}#svg-inkprob-row .lb{fill:#fff;font:600 12.5px 'Google Sans',sans-serif}#svg-inkprob-row .s{fill:#858585;font:400 11px 'Google Sans',sans-serif}#svg-inkprob-row .n{font:700 12.5px 'Google Sans',sans-serif}#svg-inkprob-row .ln{stroke:#585858;stroke-width:1.2;fill:none}</style>
+  <text class="lb" x="20" y="42">Tấm 1 (golden)</text>
+  <rect class="off" x="160" y="20" width="32" height="34"/>
+  <rect class="off" x="196" y="20" width="32" height="34"/>
+  <rect class="off" x="232" y="20" width="32" height="34"/>
+  <rect class="on" x="268" y="20" width="32" height="34"/>
+  <rect class="on" x="304" y="20" width="32" height="34"/>
+  <rect class="on" x="340" y="20" width="32" height="34"/>
+  <rect class="on" x="376" y="20" width="32" height="34"/>
+  <rect class="on" x="412" y="20" width="32" height="34"/>
+  <rect class="on" x="448" y="20" width="32" height="34"/>
+  <rect class="off" x="484" y="20" width="32" height="34"/>
+  <rect class="off" x="520" y="20" width="32" height="34"/>
+  <rect class="on" x="556" y="20" width="32" height="34"/>
+  <rect class="off" x="592" y="20" width="32" height="34"/>
+  <rect class="off" x="628" y="20" width="32" height="34"/>
+  <text class="s" x="670" y="42">có bụi</text>
+  <text class="lb" x="20" y="84">Tấm 2</text>
+  <rect class="off" x="160" y="62" width="32" height="34"/>
+  <rect class="off" x="196" y="62" width="32" height="34"/>
+  <rect class="off" x="232" y="62" width="32" height="34"/>
+  <rect class="off" x="268" y="62" width="32" height="34"/>
+  <rect class="on" x="304" y="62" width="32" height="34"/>
+  <rect class="on" x="340" y="62" width="32" height="34"/>
+  <rect class="on" x="376" y="62" width="32" height="34"/>
+  <rect class="on" x="412" y="62" width="32" height="34"/>
+  <rect class="on" x="448" y="62" width="32" height="34"/>
+  <rect class="on" x="484" y="62" width="32" height="34"/>
+  <rect class="off" x="520" y="62" width="32" height="34"/>
+  <rect class="off" x="556" y="62" width="32" height="34"/>
+  <rect class="off" x="592" y="62" width="32" height="34"/>
+  <rect class="off" x="628" y="62" width="32" height="34"/>
+  <text class="s" x="670" y="84">lệch 1 px</text>
+  <text class="lb" x="20" y="126">Tấm 3</text>
+  <rect class="off" x="160" y="104" width="32" height="34"/>
+  <rect class="off" x="196" y="104" width="32" height="34"/>
+  <rect class="off" x="232" y="104" width="32" height="34"/>
+  <rect class="on" x="268" y="104" width="32" height="34"/>
+  <rect class="on" x="304" y="104" width="32" height="34"/>
+  <rect class="on" x="340" y="104" width="32" height="34"/>
+  <rect class="on" x="376" y="104" width="32" height="34"/>
+  <rect class="on" x="412" y="104" width="32" height="34"/>
+  <rect class="on" x="448" y="104" width="32" height="34"/>
+  <rect class="off" x="484" y="104" width="32" height="34"/>
+  <rect class="off" x="520" y="104" width="32" height="34"/>
+  <rect class="off" x="556" y="104" width="32" height="34"/>
+  <rect class="off" x="592" y="104" width="32" height="34"/>
+  <rect class="off" x="628" y="104" width="32" height="34"/>
+  <path class="ln" d="M20 150 L740 150"/>
+  <text class="lb" x="20" y="182">Số tấm có mực</text>
+  <text class="n" x="176" y="182" text-anchor="middle" fill="#585858">0</text>
+  <text class="n" x="212" y="182" text-anchor="middle" fill="#585858">0</text>
+  <text class="n" x="248" y="182" text-anchor="middle" fill="#585858">0</text>
+  <text class="n" x="284" y="182" text-anchor="middle" fill="#fff">2</text>
+  <text class="n" x="320" y="182" text-anchor="middle" fill="#fff">3</text>
+  <text class="n" x="356" y="182" text-anchor="middle" fill="#fff">3</text>
+  <text class="n" x="392" y="182" text-anchor="middle" fill="#fff">3</text>
+  <text class="n" x="428" y="182" text-anchor="middle" fill="#fff">3</text>
+  <text class="n" x="464" y="182" text-anchor="middle" fill="#fff">3</text>
+  <text class="n" x="500" y="182" text-anchor="middle" fill="#fff">1</text>
+  <text class="n" x="536" y="182" text-anchor="middle" fill="#585858">0</text>
+  <text class="n" x="572" y="182" text-anchor="middle" fill="#fff">1</text>
+  <text class="n" x="608" y="182" text-anchor="middle" fill="#585858">0</text>
+  <text class="n" x="644" y="182" text-anchor="middle" fill="#585858">0</text>
+  <text class="lb" x="20" y="222">InkProb</text>
+  <rect x="160" y="200" width="32" height="34" fill="#000004" stroke="#3a3a3a" stroke-width="1"/>
+  <rect x="196" y="200" width="32" height="34" fill="#000004" stroke="#3a3a3a" stroke-width="1"/>
+  <rect x="232" y="200" width="32" height="34" fill="#000004" stroke="#3a3a3a" stroke-width="1"/>
+  <rect x="268" y="200" width="32" height="34" fill="#ed6925" stroke="#3a3a3a" stroke-width="1"/>
+  <text class="n" x="284" y="222" text-anchor="middle" fill="#000">170</text>
+  <rect x="304" y="200" width="32" height="34" fill="#fcffa4" stroke="#3a3a3a" stroke-width="1"/>
+  <text class="n" x="320" y="222" text-anchor="middle" fill="#000">255</text>
+  <rect x="340" y="200" width="32" height="34" fill="#fcffa4" stroke="#3a3a3a" stroke-width="1"/>
+  <text class="n" x="356" y="222" text-anchor="middle" fill="#000">255</text>
+  <rect x="376" y="200" width="32" height="34" fill="#fcffa4" stroke="#3a3a3a" stroke-width="1"/>
+  <text class="n" x="392" y="222" text-anchor="middle" fill="#000">255</text>
+  <rect x="412" y="200" width="32" height="34" fill="#fcffa4" stroke="#3a3a3a" stroke-width="1"/>
+  <text class="n" x="428" y="222" text-anchor="middle" fill="#000">255</text>
+  <rect x="448" y="200" width="32" height="34" fill="#fcffa4" stroke="#3a3a3a" stroke-width="1"/>
+  <text class="n" x="464" y="222" text-anchor="middle" fill="#000">255</text>
+  <rect x="484" y="200" width="32" height="34" fill="#781c6d" stroke="#3a3a3a" stroke-width="1"/>
+  <text class="n" x="500" y="222" text-anchor="middle" fill="#fff">85</text>
+  <rect x="520" y="200" width="32" height="34" fill="#000004" stroke="#3a3a3a" stroke-width="1"/>
+  <rect x="556" y="200" width="32" height="34" fill="#781c6d" stroke="#3a3a3a" stroke-width="1"/>
+  <text class="n" x="572" y="222" text-anchor="middle" fill="#fff">85</text>
+  <rect x="592" y="200" width="32" height="34" fill="#000004" stroke="#3a3a3a" stroke-width="1"/>
+  <rect x="628" y="200" width="32" height="34" fill="#000004" stroke="#3a3a3a" stroke-width="1"/>
+  <path class="ln" d="M268 244 L268 250 L300 250 L300 244"/>
+  <text class="s" x="284.0" y="268" text-anchor="middle">mép</text>
+  <path class="ln" d="M304 244 L304 250 L480 250 L480 244"/>
+  <text class="s" x="392.0" y="268" text-anchor="middle">lõi nét: 255</text>
+  <path class="ln" d="M484 244 L484 250 L516 250 L516 244"/>
+  <text class="s" x="500.0" y="268" text-anchor="middle">mép</text>
+  <path class="ln" d="M556 244 L556 250 L588 250 L588 244"/>
+  <text class="s" x="572.0" y="268" text-anchor="middle">bụi</text>
+  <text class="s" x="20" y="292">Trắng = mực trong ink mask của tấm đó. InkProb = round(255 · số tấm có mực / 3).</text>
+</svg>
+<figcaption>Một hàng 14 pixel cắt ngang một nét, dạy 3 tấm. Mỗi cột đếm số tấm có mực ở pixel đó. Lõi nét có mực ở cả 3 tấm (255). Mép nét lệch giữa các tấm nên chỉ 2 hoặc 1 tấm có (170, 85). Bụi chỉ có ở một tấm (85), cùng mức với mép: mép và bụi phân biệt bằng chỗ nằm (sát lõi hay không), không bằng mức.</figcaption>
+</figure>
+
+<h2 id="moi-tam">Mỗi tấm thêm vào làm đổi gì</h2>
+<p>Pixel có InkProb 255 (mọi tấm có mực) gọi là <strong>certain ink</strong>. Pixel có InkProb ở giữa 0 và 255 gọi là <strong>uncertain band</strong>: các tấm không thống nhất. Band được tách theo có nằm sát certain ink (trong 1 px) hay không: sát thì là <em>mép nét</em> lệch nửa pixel giữa các tấm; xa thì là thứ chỉ một vài tấm có (bụi, noise, hay phần in một tấm thiếu).</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Sau tấm</th><th>Mức InkProb</th><th class="num">Certain (255)</th><th class="num">Tổng có mực (certain + uncertain)</th><th class="num">Uncertain</th><th class="num">sát certain</th><th class="num">xa certain</th></tr></thead>
+<tbody><tr><td>LG 1</td><td>255</td><td class="num">682 261</td><td class="num">682 261</td><td class="num">0</td><td class="num">0</td><td class="num">0</td></tr><tr><td>LG 1 + 2</td><td>128, 255</td><td class="num">313 540</td><td class="num">736 427</td><td class="num">422 887</td><td class="num">90 023</td><td class="num">332 864</td></tr><tr><td>LG 1 + 2 + 3</td><td>85, 170, 255</td><td class="num">94 526</td><td class="num">737 090</td><td class="num">642 564</td><td class="num">36 027</td><td class="num">606 537</td></tr></tbody></table></div>
+<figure class="diagram">
+<svg id="svg-inkprob-hist" viewBox="0 0 760 270" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Pixels at each InkProb level on the LG panel after 1, 2 and 3 films">
+  <style>#svg-inkprob-hist .t{fill:#fff;font:600 12.5px 'Google Sans',sans-serif}#svg-inkprob-hist .s{fill:#858585;font:400 11px 'Google Sans',sans-serif}#svg-inkprob-hist .v{fill:#d6d6d6;font:600 11px 'Google Sans',sans-serif}#svg-inkprob-hist .ax{stroke:#585858;stroke-width:1}#svg-inkprob-hist .gr{stroke:#262626;stroke-width:1}</style>
+  <text class="t" x="130" y="28" text-anchor="middle">Dạy tấm 1</text>
+  <path class="gr" d="M35 164.3 L237 164.3"/>
+  <text class="s" x="29" y="168.3" text-anchor="end">200k</text>
+  <path class="gr" d="M35 118.6 L237 118.6"/>
+  <text class="s" x="29" y="122.6" text-anchor="end">400k</text>
+  <path class="gr" d="M35 72.9 L237 72.9"/>
+  <text class="s" x="29" y="76.9" text-anchor="end">600k</text>
+  <path class="ax" d="M35 210 L237 210"/>
+  <text class="s" x="35.0" y="226" text-anchor="middle">0</text>
+  <rect x="213.0" y="54.1" width="24" height="155.9" rx="2" fill="#fcffa4" stroke="#585858" stroke-width="1"><title>InkProb 255: 682 261 px</title></rect>
+  <text class="v" x="225.0" y="48.1" text-anchor="middle">682k</text>
+  <text class="s" x="225.0" y="226" text-anchor="middle">255</text>
+  <text class="t" x="380" y="28" text-anchor="middle">Dạy tấm 1 + 2</text>
+  <path class="gr" d="M285 164.3 L487 164.3"/>
+  <path class="gr" d="M285 118.6 L487 118.6"/>
+  <path class="gr" d="M285 72.9 L487 72.9"/>
+  <path class="ax" d="M285 210 L487 210"/>
+  <text class="s" x="285.0" y="226" text-anchor="middle">0</text>
+  <rect x="368.4" y="113.3" width="24" height="96.7" rx="2" fill="#bc3754" stroke="#585858" stroke-width="1"><title>InkProb 128: 422 887 px</title></rect>
+  <text class="v" x="380.4" y="107.3" text-anchor="middle">423k</text>
+  <text class="s" x="380.4" y="226" text-anchor="middle">128</text>
+  <rect x="463.0" y="138.3" width="24" height="71.7" rx="2" fill="#fcffa4" stroke="#585858" stroke-width="1"><title>InkProb 255: 313 540 px</title></rect>
+  <text class="v" x="475.0" y="132.3" text-anchor="middle">314k</text>
+  <text class="s" x="475.0" y="226" text-anchor="middle">255</text>
+  <text class="t" x="630" y="28" text-anchor="middle">Dạy tấm 1 + 2 + 3</text>
+  <path class="gr" d="M535 164.3 L737 164.3"/>
+  <path class="gr" d="M535 118.6 L737 118.6"/>
+  <path class="gr" d="M535 72.9 L737 72.9"/>
+  <path class="ax" d="M535 210 L737 210"/>
+  <text class="s" x="535.0" y="226" text-anchor="middle">0</text>
+  <rect x="586.3" y="116.5" width="24" height="93.5" rx="2" fill="#781c6d" stroke="#585858" stroke-width="1"><title>InkProb 85: 409 182 px</title></rect>
+  <text class="v" x="598.3" y="110.5" text-anchor="middle">409k</text>
+  <text class="s" x="598.3" y="226" text-anchor="middle">85</text>
+  <rect x="649.7" y="156.7" width="24" height="53.3" rx="2" fill="#ed6925" stroke="#585858" stroke-width="1"><title>InkProb 170: 233 382 px</title></rect>
+  <text class="v" x="661.7" y="150.7" text-anchor="middle">233k</text>
+  <text class="s" x="661.7" y="226" text-anchor="middle">170</text>
+  <rect x="713.0" y="188.4" width="24" height="21.6" rx="2" fill="#fcffa4" stroke="#585858" stroke-width="1"><title>InkProb 255: 94 526 px</title></rect>
+  <text class="v" x="725.0" y="182.4" text-anchor="middle">95k</text>
+  <text class="s" x="725.0" y="226" text-anchor="middle">255</text>
+  <text class="s" x="380" y="250" text-anchor="middle">trục ngang: mức InkProb · trục dọc: số pixel · mức 0 (nền, khoảng 11.5 triệu px) không vẽ</text>
+</svg>
+<figcaption>Số pixel ở mỗi mức InkProb trên tấm LG. Một tấm: mọi pixel mực đều ở 255. Mỗi tấm thêm vào kéo pixel từ 255 xuống các mức giữa: chỗ các tấm không thống nhất. Cột 255 (certain ink) thấp dần, các cột giữa (uncertain band) cao dần; tấm 3 in mờ nên cột 255 tụt mạnh.</figcaption>
+</figure>
+<ul>
+  <li><strong>LG tấm 2:</strong> certain giảm từ 682 261 xuống 313 540 px ngay tấm thứ hai. 333 nghìn px uncertain nằm xa certain ink, và <strong>80 %</strong> trong số đó (265 791 px) nằm trong hai dải sáng ở mép dưới khung cắt: hai tấm cắt ra không có cùng dải film trong. Phần còn lại tụ ở các icon nút, nơi mực của hai tấm không trùng nhau.</li>
+</ul>
+<figure class="diagram"><a href="img/inkprob.jpg"><img src="img/inkprob.jpg" alt="InkProb after 2 films"></a><figcaption>InkProb sau 2 tấm, LG tấm 1 + 2 (thu còn 2400 px rộng). Vàng sáng = cả hai tấm có mực (255); đỏ sẫm = một tấm (128). Dải đỏ ở mép dưới là hai dải film trong không trùng nhau giữa hai tấm.</figcaption></figure>
+<figure class="diagram"><a href="img/inkprob_zoom.png"><img src="img/inkprob_zoom.png" alt="InkProb zoom: edges and dust"></a><figcaption>Phóng 4 lần nhãn "Normal" của LG tấm 1 + 2, độ phân giải gốc: viền đỏ quanh nét là mép lệch giữa hai tấm (InkProb 128), các chấm đỏ trên nền trống là bụi chỉ có ở một tấm.</figcaption></figure>
+
+<h2 id="tam-in-mo">Dạy nhầm một tấm in mờ</h2>
+<p>LG tấm 3 in nhạt hơn hẳn (Otsu threshold riêng của nó là 51, của golden là 93). Dùng threshold của golden, phần lớn mực của tấm 3 không vượt threshold: certain ink 313 540 → <strong>94 526</strong> px, uncertain band 422 887 → 642 564 px. Một tấm xấu đủ làm certain ink mất gần hết, nên chỉ dạy tấm in tốt.</p>
+<div class="table-wrap"><table>
+<thead><tr><th></th><th>Dạy tấm 1 + 2</th><th>Dạy tấm 1 + 2 + 3</th></tr></thead>
+<tbody>
+<tr><td>Certain ink</td><td>314 nghìn px</td><td><strong>94 nghìn px</strong></td></tr>
+<tr><td>Chấm bị xóa, nét bị cắt, lỗ trong logo</td><td>tìm thấy</td><td><strong>không thấy</strong></td></tr>
+<tr><td>Mực văng, cầu mực</td><td>tìm thấy</td><td>tìm thấy</td></tr>
+</tbody></table></div>
+<p>Mực thiếu chỉ được tìm ở chỗ certain ink. Chỗ không còn "phải có mực" thì thiếu mực ở đó không bị báo. Mực thừa thì vẫn được tìm, vì chỗ "được phép có mực" không nhỏ đi.</p>
+
+<h2 id="chay">Chạy bài này</h2>
+<p>Trong tab Teach, sau <a href="vision_lab.html#cach-chay">Bước 3 của Cách chạy</a> (đã dạy LG tấm 1 + 2): <strong>Merged ink</strong>, stage <strong>0 · InkProb</strong> là InkProb của mọi tấm đã dạy, merge lại; stage <strong>1 · Maps</strong> ghi số pixel certain. Dạy cả tấm 3: <strong>Add film...</strong> <code>inputs/lg_panel_3.png</code>, InkProb và số certain đổi theo.</p>
+<div class="code"><div class="code-bar">bash</div><pre><code>.venv/Scripts/python tools/ctl.py do film all
+.venv/Scripts/python tools/ctl.py stage 0 --wait
+.venv/Scripts/python tools/ctl.py do addFilm inputs/lg_panel_3.png --wait</code></pre></div>
+<p>Uncertain band (sát / xa certain ink) đo riêng; tab Teach không in nó.</p>
+<h2 id="code">Code</h2>
+<div class="table-wrap"><table><thead><tr><th>Đọc</th><th>Để thấy</th></tr></thead><tbody><tr><td class="nowrap"><a href="../../Lab/src/backend/lab/golden.py"><code>golden.py</code></a> · <code>accumulate(), _rebuild()</code></td><td>Cộng ink mask, InkProb = tổng × 255 ÷ số tấm</td></tr><tr><td class="nowrap"><a href="../../Lab/src/backend/lab/golden.py"><code>golden.py</code></a> · <code>mask()</code></td><td>Ink mask với threshold và ink polarity của golden</td></tr><tr><td class="nowrap"><a href="../../Lab/src/backend/lab/session.py"><code>session.py</code></a> · <code>Lab.teach()</code></td><td>Teach 4 trong luồng dạy: căn rồi cộng từng tấm</td></tr><tr><td class="nowrap"><a href="../../Lab/src/backend/lab/draw.py"><code>draw.py</code></a> · <code>heat()</code></td><td>Hình InkProb</td></tr></tbody></table></div>
+<h2 id="tu-kiem-tra">Tự kiểm tra</h2>
+<details class="quiz"><summary>Dạy 1 tấm có bụi so với dạy 3 tấm: bụi ảnh hưởng thế nào?</summary><p>Dạy 1 tấm: InkProb chỉ 0 hoặc 255, bụi trên tấm đó là certain ink, như mực in thật. Dạy 3 tấm: bụi chỉ có trên 1 tấm (InkProb 85), rơi vào uncertain band: model biết nó không phải phần in.</p></details>
+<details class="quiz"><summary>Dạy 4 tấm thì InkProb có những mức nào, và mức nào là certain ink?</summary><p>5 mức: 0, 64, 128, 191, 255. Chỉ 255 (cả 4 tấm có mực) là certain ink; 64, 128, 191 là uncertain band.</p></details>
+<details class="quiz"><summary>Vì sao uncertain band của LG 1 + 2 lớn tới 422 887 px?</summary><p>Không phải vì căn sai: 80 % phần xa certain ink là hai dải sáng ở mép khung cắt, không trùng nhau giữa hai tấm. Phần còn lại ở các icon nút, nơi mực của hai tấm không trùng nhau. Cắt golden cho vừa tấm in thì phần lớn band này biến mất.</p></details>
+
+<nav class="pager" aria-label="Pages"></nav>
+<footer>HUMAN FILM VISION NOTES · Vision Lab · Phần 1 · Teach · Teach 4 · Teach 4.1</footer>
+</main>
+</div>
+<script src="../assets/site.js"></script>
+<script src="../assets/noir.js"></script>
+<script src="../assets/katex/katex.min.js"></script>
+<script src="../assets/katex/contrib/auto-render.min.js"></script>
+<script src="../assets/math.js"></script>
+</body>
+</html>

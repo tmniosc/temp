@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vision Lab · HUMAN FILM VISION NOTES</title>
+<link rel="stylesheet" href="../assets/noir.css">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-root="../" data-page="vision_lab/vision_lab.html">
+<header class="top">
+  <div class="top-inner">
+    <div class="crumbs"><a href="../index.html">HUMAN FILM VISION NOTES</a><span class="sep">/</span>Vision Lab</div>
+    <h1>Vision Lab</h1>
+    <p class="summary">Chương trình kiểm tra chất lượng in trên film bằng cách <strong>so với ảnh mẫu (golden)</strong>: chữ, logo, icon, mạch in. Phép so là xử lý ảnh cổ điển bằng OpenCV; DINOv2 chỉ là một lựa chọn để so các vùng với nhau lúc dạy. Vision Lab là bản Python của phần kiểm tra đó, chạy được trên máy không cần camera, <strong>vẽ ra từng bước</strong>.</p>
+    <div class="facts">
+      <span class="fact done"><b>Status</b> done</span>
+      <span class="fact"><b>Tags</b> AOI, defect, golden template, Python, OpenCV</span>
+      <span class="fact"><b>Updated</b> 2026-11-04</span>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+<aside class="side"></aside>
+<main>
+<h2 id="kiem-tra-gi" class="card-head">Kiểm tra cái gì</h2>
+<p>Những gì được kiểm tra: <strong>chữ, logo, icon, ký hiệu</strong>, và <strong>đường mạch in (trace) cùng pad</strong>. Ví dụ đã chạy thật: tấm mặt bảng điều khiển máy giặt LG, chữ và icon in sáng trên nền đen.</p>
+
+<h2 id="loai-loi">Các loại lỗi</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>Mã lỗi</th><th>Nghĩa là</th></tr></thead>
+  <tbody>
+    <tr><td class="nowrap"><strong>Open</strong></td><td>Đường mạch bị <strong>đứt</strong></td></tr>
+    <tr><td class="nowrap"><strong>Short</strong></td><td>Mực <strong>nối tắt</strong> hai đường mạch lẽ ra tách rời</td></tr>
+    <tr><td class="nowrap"><strong>Missing</strong></td><td>Mất hẳn một chi tiết in (một pad, một chữ)</td></tr>
+    <tr><td class="nowrap"><strong>Void</strong></td><td>Thiếu mực một chỗ, lủng một lỗ trong nét in</td></tr>
+    <tr><td class="nowrap"><strong>Spot</strong></td><td>Mực thừa, bị bắn hoặc lem ra phần film trống</td></tr>
+    <tr><td class="nowrap"><strong>NoMatch</strong></td><td>In <strong>sai mẫu</strong> (sai artwork)</td></tr>
+    <tr><td class="nowrap"><strong>InkLow</strong></td><td>In <strong>mờ, nhạt</strong> đều trên cả vùng</td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="quy-trinh">Quy trình</h2>
+<ol>
+  <li><strong>Dạy</strong> từ 2–3 tấm film tốt: tấm 1 thành golden, các tấm sau được căn về nó và gộp mực; vùng được chia từ golden và gom nhóm, mỗi nhóm một bộ ngưỡng chấm lỗi.</li>
+  <li><strong>Kiểm tra</strong> từng tấm chụp: căn về golden, so có tolerance, gọi tên phần sai.</li>
+  <li><strong>Kết quả:</strong> PASS/FAIL và danh sách lỗi kèm vị trí trên ảnh.</li>
+</ol>
+<figure class="diagram">
+<svg id="svg-lab-overview" viewBox="0 0 760 325" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Teach once, inspect every film">
+  <style>#svg-lab-overview .box{fill:#121212;stroke:#3a3a3a;stroke-width:1}#svg-lab-overview .hi{fill:#f0f0f0;stroke:#f0f0f0}#svg-lab-overview .dash{fill:none;stroke:#585858;stroke-width:1.2;stroke-dasharray:4 3}#svg-lab-overview .t{fill:#fff;font:600 12.5px 'Google Sans',sans-serif}#svg-lab-overview .tk{fill:#000;font:700 12.5px 'Google Sans',sans-serif}#svg-lab-overview .s{fill:#858585;font:400 11px 'Google Sans',sans-serif}#svg-lab-overview .sk{fill:#3a3a3a;font:400 11px 'Google Sans',sans-serif}#svg-lab-overview .lane{fill:#a6a6a6;font:700 11px 'Google Sans',sans-serif;letter-spacing:.14em}#svg-lab-overview .ln{stroke:#a6a6a6;stroke-width:1.2;fill:none}</style>
+  <defs><marker id="svg-lab-overview-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a6a6a6"/></marker></defs>
+  <text class="lane" x="20" y="24">TEACH · ONCE</text>
+  <rect class="box" x="20" y="36" width="130" height="44"/><text class="t" x="85.0" y="62.5" text-anchor="middle">Good film 1</text>
+  <path class="ln" d="M150 58 L178 58" marker-end="url(#svg-lab-overview-arrow)"/>
+  <rect class="box hi" x="180" y="36" width="170" height="44"/><text class="tk" x="265.0" y="55" text-anchor="middle">Golden + regions</text><text class="sk" x="265.0" y="71" text-anchor="middle">first film, kept as is</text>
+  <rect class="box" x="20" y="96" width="130" height="44"/><text class="t" x="85.0" y="122.5" text-anchor="middle">Good films 2, 3</text>
+  <path class="ln" d="M150 118 L178 118" marker-end="url(#svg-lab-overview-arrow)"/>
+  <rect class="box" x="180" y="96" width="170" height="44"/><text class="t" x="265.0" y="115" text-anchor="middle">Align to golden</text><text class="s" x="265.0" y="131" text-anchor="middle">anchors + affine</text>
+  <path class="ln" d="M350 118 L378 118" marker-end="url(#svg-lab-overview-arrow)"/>
+  <rect class="box" x="380" y="96" width="150" height="44"/><text class="t" x="455.0" y="115" text-anchor="middle">Add ink mask</text><text class="s" x="455.0" y="131" text-anchor="middle">sum over the films</text>
+  <path class="ln" d="M530 118 L558 118" marker-end="url(#svg-lab-overview-arrow)"/>
+  <rect class="box hi" x="560" y="96" width="180" height="44"/><text class="tk" x="650.0" y="115" text-anchor="middle">Certainty maps</text><text class="sk" x="650.0" y="131" text-anchor="middle">ink required · allowed · thin</text>
+  <text class="lane" x="20" y="186">INSPECT · EVERY FILM</text>
+  <rect class="box" x="20" y="198" width="110" height="44"/><text class="t" x="75.0" y="224.5" text-anchor="middle">Frame</text>
+  <path class="ln" d="M130 220 L158 220" marker-end="url(#svg-lab-overview-arrow)"/>
+  <rect class="box" x="160" y="198" width="170" height="44"/><text class="t" x="245.0" y="217" text-anchor="middle">Align + warp</text><text class="s" x="245.0" y="233" text-anchor="middle">to golden pixels</text>
+  <path class="ln" d="M330 220 L358 220" marker-end="url(#svg-lab-overview-arrow)"/>
+  <rect class="box" x="360" y="198" width="170" height="44"/><text class="t" x="445.0" y="217" text-anchor="middle">Re-align each region</text><text class="s" x="445.0" y="233" text-anchor="middle">within ±8 px</text>
+  <path class="ln" d="M530 220 L558 220" marker-end="url(#svg-lab-overview-arrow)"/>
+  <rect class="box" x="560" y="198" width="180" height="44"/><text class="t" x="650.0" y="217" text-anchor="middle">Compare with tolerance</text><text class="s" x="650.0" y="233" text-anchor="middle">missing · extra ink</text>
+  <path class="ln" d="M650 242 L650 266" marker-end="url(#svg-lab-overview-arrow)"/>
+  <rect class="box" x="560" y="268" width="180" height="44"/><text class="t" x="650.0" y="287" text-anchor="middle">Name the blobs</text><text class="s" x="650.0" y="303" text-anchor="middle">Open · Short · Missing · Void · Spot</text>
+  <path class="ln" d="M560 290 L448 290" marker-end="url(#svg-lab-overview-arrow)"/>
+  <rect class="box hi" x="330" y="268" width="116" height="44"/><text class="tk" x="388.0" y="294.5" text-anchor="middle">PASS / FAIL</text>
+  <path class="dash" d="M265 140 V168 H245 V196" marker-end="url(#svg-lab-overview-arrow)"/>
+  <text class="s" x="273" y="160">same code</text>
+  <path class="dash" d="M650 140 L650 196" marker-end="url(#svg-lab-overview-arrow)"/>
+  <text class="s" x="658" y="172">golden + maps</text>
+</svg>
+<figcaption>Dạy một lần, kiểm tra mỗi tấm. Bước căn chỉnh là <strong>cùng một code</strong> cho cả hai (<a href="teach_3_align.html">Teach 3</a>); khung trắng là những gì việc dạy để lại cho việc kiểm tra.</figcaption>
+</figure>
+<p>Trên tấm LG 8192 × 1500, lab đo khoảng <strong>0.5 giây</strong> một tấm: căn khoảng 85 ms, so khoảng 370 ms (<a href="inspect_4_verdict.html#anh-that">Inspect 4</a>).</p>
+<div class="callout danger"><div class="label">Teach</div><p><strong>Lau sạch film và dạy 2–3 tấm.</strong> Nếu dạy 1 tấm, bụi trên tấm đó cũng bị coi là "nét in", và các tấm sạch sau này sẽ bị báo nhầm lỗi Missing.</p></div>
+
+
+<h2 id="so-do">Sơ đồ kiểm tra</h2>
+<p class="lede"><em>So với ảnh mẫu, có tolerance, rồi đếm mảnh liên thông để biết lỗi là loại gì.</em></p>
+
+<figure class="diagram">
+<svg id="svg-flow" viewBox="0 0 760 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Inspection pipeline">
+  <style>
+    #svg-flow .box{fill:#121212;stroke:#3a3a3a;stroke-width:1}
+    #svg-flow .hi{fill:#f0f0f0;stroke:#f0f0f0}
+    #svg-flow .t{fill:#fff;font:600 12.5px 'Google Sans',sans-serif}
+    #svg-flow .tk{fill:#000;font:700 12.5px 'Google Sans',sans-serif}
+    #svg-flow .s{fill:#858585;font:400 11px 'Google Sans',sans-serif}
+    #svg-flow .ln{stroke:#a6a6a6;stroke-width:1.2;fill:none}
+  </style>
+  <defs><marker id="svg-flow-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a6a6a6"/></marker></defs>
+  <rect class="box" x="10" y="20" width="160" height="56"/>
+  <text class="t" x="90" y="44" text-anchor="middle">1 Align</text>
+  <text class="s" x="90" y="62" text-anchor="middle">anchors + affine</text>
+  <path class="ln" d="M170 48 L198 48" marker-end="url(#svg-flow-arrow)"/>
+  <rect class="box" x="200" y="20" width="160" height="56"/>
+  <text class="t" x="280" y="44" text-anchor="middle">2 Local shift</text>
+  <text class="s" x="280" y="62" text-anchor="middle">each region re-matched</text>
+  <path class="ln" d="M360 48 L388 48" marker-end="url(#svg-flow-arrow)"/>
+  <rect class="box" x="390" y="20" width="160" height="56"/>
+  <text class="t" x="470" y="44" text-anchor="middle">3 Compare</text>
+  <text class="s" x="470" y="62" text-anchor="middle">ink grown by tolerance</text>
+  <path class="ln" d="M550 48 L578 48" marker-end="url(#svg-flow-arrow)"/>
+  <rect class="box" x="580" y="20" width="170" height="56"/>
+  <text class="t" x="665" y="44" text-anchor="middle">4 Name blobs</text>
+  <text class="s" x="665" y="62" text-anchor="middle">count connected pieces</text>
+  <path class="ln" d="M665 76 L665 112" marker-end="url(#svg-flow-arrow)"/>
+  <rect class="box" x="390" y="114" width="360" height="56"/>
+  <text class="t" x="570" y="138" text-anchor="middle">Open · Short · Missing · Void · Spot</text>
+  <text class="s" x="570" y="156" text-anchor="middle">small blobs dropped as dust</text>
+  <rect class="box" x="10" y="114" width="350" height="56"/>
+  <text class="t" x="185" y="138" text-anchor="middle">Whole-region checks + blank sweep</text>
+  <text class="s" x="185" y="156" text-anchor="middle">like the golden? · enough ink? · extra ink</text>
+  <path class="ln" d="M185 170 L185 190 L330 190 L330 200" marker-end="url(#svg-flow-arrow)"/>
+  <path class="ln" d="M570 170 L570 190 L430 190 L430 200" marker-end="url(#svg-flow-arrow)"/>
+  <rect class="box hi" x="300" y="202" width="160" height="38"/>
+  <text class="tk" x="380" y="226" text-anchor="middle">PASS / FAIL</text>
+</svg>
+<figcaption>Bốn bước kiểm tra, cộng các kiểm tra toàn vùng và một lượt quét phần film trống.</figcaption>
+</figure>
+
+<h2 id="toa-do-golden">Tọa độ golden</h2>
+<p class="lede"><em>Ảnh chụp được vẽ lại như thể film nằm đúng chỗ của golden.</em></p>
+<p>Sau bước căn chỉnh, ảnh chụp được vẽ lại về đúng khung của golden. Từ đó một vùng của model chỉ là một hình chữ nhật cố định, và lỗi ở (x, y) trên golden thì nằm ở (x, y) trên ảnh đã căn. Camera pixel chỉ xuất hiện bên trong <code>aligner.py</code>.</p>
+<figure class="diagram"><a href="img/open_before_after.jpg"><img src="img/open_before_after.jpg" alt="golden red, film green, before and after alignment"></a><figcaption>Ca open trên LG (tấm 1 chụp lại, xoay 0.6°). Mực golden màu đỏ, mực film màu xanh, chồng khít thì vàng. Trái: ảnh chụp đặt thẳng lên golden. Phải: sau khi căn.</figcaption></figure>
+
+<h2 id="code">Code đọc trước</h2>
+<div class="table-wrap"><table><thead><tr><th>Đọc</th><th>Để thấy</th></tr></thead><tbody><tr><td class="nowrap"><a href="../../Lab/src/backend/lab/inspector.py"><code>inspector.py</code></a> · <code>inspect()</code></td><td>Cả quá trình kiểm tra trong khoảng 40 dòng: align, warp, từng vùng, background sweep, gộp trùng, PASS/FAIL</td></tr><tr><td class="nowrap"><a href="../../Lab/src/backend/lab/session.py"><code>session.py</code></a> · <code>Lab.inspect()</code></td><td>Gọi đúng hàm trên rồi vẽ hình cho từng stage của tab Inspect</td></tr></tbody></table></div>
+<div class="code"><div class="code-bar">python</div><pre><code>align = aligner.align(golden.gray, frame)                 # 1. căn toàn tấm
+aligned = aligner.warp_to_golden(frame, align.golden_to_frame, golden.shape, golden.ink_is_dark)
+for roi in _regions(model, golden):
+    result.rois.append(_inspect_region(golden, aligned, roi, model, result))   # 2-4. từng vùng
+if model.check_background:
+    result.rois.append(_sweep_background(golden, aligned, model, result))     # nền trống
+_drop_duplicates(result)
+result.passed = all(r.passed for r in result.rois)</code></pre></div>
+
+<h2 id="uu-nhuoc">Ưu và nhược điểm</h2>
+<div class="pair">
+  <div class="card"><h4>Ưu điểm</h4><p>Nhanh (khoảng 0.5 s một tấm 8192 × 1500). Không cần ảnh lỗi để train. Giải thích được vì sao báo lỗi.</p></div>
+  <div class="card"><h4>Nhược điểm</h4><p>Phụ thuộc ảnh mẫu tốt: phải dạy từ film sạch. Đèn phải ổn định, nếu không ngưỡng tách mực bị lệch.</p></div>
+</div>
+
+<h2 id="la-gi">Lab là gì</h2>
+<p>Thư mục <code>Lab/</code> chứa một chương trình, <strong>LineCameraLab</strong> (<code>LineCameraLab.sln</code>), chạy trên một backend Python. Cửa sổ có hai tab, chuyển qua lại bằng thanh trên cùng:</p>
+<ul>
+  <li><strong>Teach</strong> (Phần 1 · Teach): golden và Otsu, chia vùng và chia nhóm, căn các tấm sau về golden, gộp mực, ba bản đồ; lưu model ra một thư mục.</li>
+  <li><strong>Inspect</strong> (Phần 2 · Inspect): mở model đó, chấm một ca thử vẽ trên tấm LG hoặc một ảnh: căn chỉnh, căn lại từng vùng, so có tolerance, gọi tên lỗi, PASS / FAIL.</li>
+</ul>
+<p>Backend là bản Python của phần kiểm tra in trong <code>src/FilmVision/Inspection/</code> (cùng hằng số, cùng thứ tự bước, mỗi file ghi port từ file C# nào) cộng phần chia vùng mảnh → vùng → nhóm của <a href="teach_2_regions.html">Teach 2</a>. Khác chương trình thật ở chỗ <strong>mỗi bước là một stage</strong>: bấm vào stage thì hình của bước đó hiện trên bản đồ, kèm số đo. Không có camera hay encoder: chỉ thuật toán.</p>
+
+<h2 id="cach-chay">Cách chạy</h2>
+<p class="lede"><em>Từ máy chưa có gì tới lúc chấm được các ca thử. Mọi lệnh chạy trong thư mục <code>Lab</code>.</em></p>
+
+<h3 id="b1-mo-terminal">Bước 1: mở terminal ở thư mục Lab</h3>
+<p>Dùng Git Bash, PowerShell hoặc terminal của VS Code:</p>
+<div class="code"><div class="code-bar">bash</div><pre><code>cd D:/tng/projects/HUMAN_FILM_VISION/Lab</code></pre></div>
+
+<h3 id="b2-cai-dat">Bước 2: cài đặt (một lần)</h3>
+<p>Cần <strong>.NET 8 SDK</strong> và <strong>Python 3</strong> (lệnh <code>py</code> có sẵn khi cài Python từ python.org). Tạo môi trường Python riêng và cài numpy, OpenCV:</p>
+<div class="code"><div class="code-bar">bash</div><pre><code>py -3 -m venv .venv
+.venv/Scripts/python -m pip install -r src/backend/requirements.txt</code></pre></div>
+<p>Thư mục <code>.venv/</code> chỉ nằm trên máy, git bỏ qua. Bỏ qua bước này thì lần đầu mở, chương trình tự hỏi rồi tạo <code>.venv</code> và cài vào đó.</p>
+<p>Chia nhóm bằng <strong>Fourier</strong> không cần gì thêm. Chia nhóm bằng <strong>DINOv2</strong> cần <code>pip install onnxruntime</code> và file <code>models/dinov2_small.onnx</code> (hoặc <code>dinov2_base.onnx</code>), xem <code>Lab/README.md</code>.</p>
+
+<h3 id="b3-teach">Bước 3: dạy LG tấm 1 + 2 trong tab Teach</h3>
+<p>Bỏ ảnh <code>LineScan_20261022_160558_721_F2.png</code> (138 MB, tấm mặt bảng LG có 3 bản in, cái này dưới cái kia) vào <code>inputs/</code> rồi cắt nó một lần thành các file:</p>
+<div class="code"><div class="code-bar">bash</div><pre><code>.venv/Scripts/python tools/cut_plate.py</code></pre></div>
+<p>Ra <code>inputs/lg_panel_1.png</code>, <code>lg_panel_2.png</code>, <code>lg_panel_3.png</code> (ba bản in, mỗi tấm 8192 × 1500) và <code>lg_panel_1_wide.png</code> (tấm 1 có thêm 120 px film xung quanh: tab Inspect vẽ các ca thử từ nó). Rồi:</p>
+<div class="code"><div class="code-bar">bash</div><pre><code>dotnet run --project src/lab</code></pre></div>
+<p>Cửa sổ mở ở tab <strong>Teach</strong> (lần sau: tab mở lần trước). Trong tab Teach:</p>
+<ol>
+  <li>Stage <strong>2 · Regions</strong>: Region config <strong>Graph α</strong>, X 0.70, Y 0.60.</li>
+  <li>Stage <strong>3 · Groups</strong>: Model <strong>Fourier</strong>, <strong>Linkage</strong>, Similarity ≥ 0.50.</li>
+  <li><strong>Browse...</strong> chọn <code>inputs/lg_panel_1.png</code>: golden. Ra 38 vùng, 9 nhóm.</li>
+  <li><strong>Add film...</strong> chọn <code>inputs/lg_panel_2.png</code>: dạy tấm 1 + 2 (tấm 3 in nhạt, xem <a href="teach_4_1_inkprob.html#tam-in-mo">Teach 4.1</a>).</li>
+</ol>
+<p>Không cần bấm dạy hay lưu: mỗi lần golden, film, vùng hay nhóm đổi, tab Teach tự dạy lại và lưu model vào <code>models/&lt;tên golden&gt;</code>, ở đây <code>models/lg_panel_1</code> (dòng trạng thái ghi chỗ lưu).</p>
+<p>Cửa sổ bản Debug lái được bằng <code>tools/ctl.py</code> (<code>Lab/AUTOMATION.md</code>), đúng các bước trên:</p>
+<div class="code"><div class="code-bar">bash</div><pre><code>.venv/Scripts/python tools/ctl.py click mode.graph
+.venv/Scripts/python tools/ctl.py set alpha.x 0.7
+.venv/Scripts/python tools/ctl.py set alpha.y 0.6
+.venv/Scripts/python tools/ctl.py click model.fourier
+.venv/Scripts/python tools/ctl.py click method.linkage
+.venv/Scripts/python tools/ctl.py set similarity 0.5
+.venv/Scripts/python tools/ctl.py open inputs/lg_panel_1.png --wait
+.venv/Scripts/python tools/ctl.py do clearFilms
+.venv/Scripts/python tools/ctl.py do addFilm inputs/lg_panel_2.png --wait
+.venv/Scripts/python tools/ctl.py do film all --wait</code></pre></div>
+<p>Ở Merged ink, ô 1 · Maps ghi <code>certain 313,540 · InkEver 736,427 px</code>; chọn film 2 thì ô 2 · Align ghi <code>8/13 anchors, residual 4.02 px</code>.</p>
+
+<h3 id="b4-inspect">Bước 4: model trong tab Inspect và các ca thử</h3>
+<p>Bấm <strong>Inspect</strong> trên thanh trên cùng (cùng cửa sổ, không cần chạy gì thêm).</p>
+<p>tab Inspect mở sẵn model tab Teach lưu sau cùng (ở đây <code>models/lg_panel_1</code>); mỗi lần quay lại tab Inspect, model tab Teach lưu sau đó được mở lại (hoặc bấm <strong>Load model</strong>). Limits của nhóm đặt bên tab Teach, ở khung <strong>Group limits</strong> dưới Group config, và dạy lại vẫn giữ. Các bài dùng nhóm <strong>G1</strong> (17 ô chữ của các nhãn) với <strong>Smallest defect</strong> 16 px thay cho 24 (Group limits: Group G1, Tolerance 2.0, Smallest defect 16; Thinnest defect, Match min và Ink ratio để nguyên 2 px, 0.55, 0.80 đến 1.20); số đó được ghi ngay vào model.</p>
+<div class="code"><div class="code-bar">bash</div><pre><code>.venv/Scripts/python tools/ctl.py --app inspect do loadModel --wait
+.venv/Scripts/python tools/ctl.py do limits 1=2,16 --wait</code></pre></div>
+<p>Các <strong>ca thử</strong> (11 ca: good, rotated, open, short, missing, void, spot, faded_text, faded_pad, wrong_text, not_found) là tấm 1 chụp lại (xoay, dịch, giãn, noise), mỗi ca vẽ thêm một lỗi ở chỗ chọn từ chính bản in, nên biết trước đáp án. Script chấm cả 11 ca bằng model tab Teach lưu sau cùng, in bảng (mong đợi, đúng như mong đợi, đúng chỗ, đúng tên) và ghi khung ảnh từng ca ra <code>inputs/cases/&lt;ca&gt;.png</code>:</p>
+<div class="code"><div class="code-bar">bash</div><pre><code>.venv/Scripts/python tools/run_cases.py                # cả 11 ca
+.venv/Scripts/python tools/run_cases.py open short     # vài ca</code></pre></div>
+<p>Muốn xem từng stage của một ca: trong tab Inspect, <strong>Open frame...</strong> <code>inputs/cases/&lt;ca&gt;.png</code>.</p>
+<div class="code"><div class="code-bar">bash</div><pre><code>.venv/Scripts/python tools/ctl.py --app inspect do frame inputs/cases/short.png --wait
+.venv/Scripts/python tools/ctl.py --app inspect stage 6</code></pre></div>
+
+<h3 id="b5-anh-that">Bước 5: ba bản in thật của tấm LG</h3>
+<p>Trong tab Inspect, <strong>Open frame...</strong> <code>inputs/lg_panel_1.png</code> (chính là golden nên PASS) hoặc <code>inputs/lg_panel_3.png</code> (bản in thật thứ ba, in nhạt).</p>
+<div class="code"><div class="code-bar">bash</div><pre><code>.venv/Scripts/python tools/ctl.py --app inspect do frame inputs/lg_panel_3.png --wait</code></pre></div>
+
+<h3 id="b6-anh-cua-minh">Bước 6: dạy và kiểm tra ảnh của mình</h3>
+<p>Bỏ ảnh vào <code>inputs/</code> (ví dụ lưu bằng Save Frame trong chương trình). Ảnh dạy phải cùng kích thước. Trong tab Teach: <strong>Browse...</strong> tấm tốt nhất làm golden, <strong>Add film...</strong> các tấm tốt còn lại; model tự lưu vào <code>models/&lt;tên golden&gt;</code>. Trong tab Inspect: <strong>Load model</strong>, rồi <strong>Open frame...</strong> từng ảnh cần chấm.</p>
+
+<h3 id="doi-tham-so">Đổi tham số</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Ở đâu</th><th>Đổi</th><th>Để thấy</th></tr></thead>
+<tbody>
+<tr><td class="nowrap"><code>golden.py</code> · <code>LEGACY_THIN</code></td><td><code>True</code></td><td>Thin xét theo từng pixel: InkAlways không bị mài (<a href="teach_4_2_maps.html#inkthin">Teach 4.2</a>)</td></tr>
+<tr><td class="nowrap">tab Teach · Region config, Group config</td><td>Graph α, Similarity, Model</td><td>Số vùng, số nhóm, cách gộp chữ và icon</td></tr>
+<tr><td class="nowrap">limits của nhóm</td><td>Tolerance, Smallest defect, Thinnest defect</td><td>Lỗi nhỏ nào được giữ, nào bị bỏ như bụi</td></tr>
+<tr><td class="nowrap">limits của nhóm</td><td>Match min, Ink ratio</td><td>Lúc nào cả vùng ra NoMatch, InkLow, InkHigh</td></tr>
+<tr><td class="nowrap"><code>cases.py</code> · <code>CASES</code>, <code>draw()</code></td><td>góc xoay, lỗi</td><td>Xoay nhiều hơn, lỗi khác, lỗi ở chỗ khác</td></tr>
+</tbody></table></div>
+<p>Các file <code>.py</code> nằm trong <code>Lab/src/backend/lab/</code>. Sửa một file thì bấm <strong>Restart backend</strong> trên thanh trên cùng, rồi chạy lại các ca thử và so bảng in ra với lần trước:</p>
+<div class="code"><div class="code-bar">bash</div><pre><code>.venv/Scripts/python tools/ctl.py do teach --wait
+.venv/Scripts/python tools/run_cases.py</code></pre></div>
+
+<h3 id="loi-thuong-gap">Lỗi thường gặp</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Thấy</th><th>Làm</th></tr></thead>
+<tbody>
+<tr><td><code>dotnet: command not found</code></td><td>Cài .NET 8 SDK, mở terminal mới</td></tr>
+<tr><td><code>py: command not found</code></td><td>Cài Python 3 từ python.org (đánh dấu <em>Add to PATH</em>), mở terminal mới</td></tr>
+<tr><td>Hộp thoại <em>missing Python packages</em></td><td>Chưa làm Bước 2: bấm Yes để chương trình cài vào <code>.venv</code>, hoặc làm Bước 2</td></tr>
+<tr><td>Stage 3 ghi thiếu onnxruntime hoặc model DINOv2</td><td>Chọn Model Fourier, hoặc cài theo <code>Lab/README.md</code></td></tr>
+<tr><td><code>the test cases need ...lg_panel_1_wide.png</code></td><td>Chưa cắt tấm LG: chạy <code>tools/cut_plate.py</code> (Bước 3)</td></tr>
+<tr><td>Số vùng, số nhóm khác bài</td><td>Region config hoặc Group config khác Bước 3 (chương trình nhớ lựa chọn lần trước)</td></tr>
+</tbody></table></div>
+
+<h3 id="thu-muc">Thư mục</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Thư mục</th><th>Chứa gì</th><th>Trong git</th></tr></thead>
+<tbody>
+<tr><td class="nowrap"><code>Lab/src/</code></td><td>Code: <code>backend/</code> (Python), <code>teach/</code>, <code>inspect/</code>, <code>shared/</code> (C#)</td><td>có</td></tr>
+<tr><td class="nowrap"><code>Lab/inputs/</code></td><td>Ảnh đầu vào: tấm LG và các tấm cắt từ nó (<code>lg_panel_*.png</code>)</td><td>chỉ README</td></tr>
+<tr><td class="nowrap"><code>Lab/models/</code></td><td>Model tab Teach tự lưu (mỗi golden một thư mục), model DINOv2</td><td>không</td></tr>
+<tr><td class="nowrap"><code>Lab/.venv/</code></td><td>Môi trường Python</td><td>không</td></tr>
+<tr><td class="nowrap"><code>%TEMP%\LineCameraLab\</code></td><td>Hình của từng bước; vẽ lại mỗi lần chạy</td><td>không</td></tr>
+</tbody></table></div>
+
+<h2 id="doc-cua-so">Đọc cửa sổ</h2>
+<ul>
+  <li><strong>Cột trái</strong>, ba phần cao bằng nhau: <strong>Pipeline</strong> (mỗi bước một ô, ô đang xem màu trắng; dòng nhỏ dưới tên là số đo chính của bước), <strong>Teach</strong> (tab Teach: chỗ model được lưu, hình và số đo của bước dạy), <strong>Region info</strong> (vùng đang chọn trên bản đồ).</li>
+  <li><strong>tab Teach, Films</strong>: danh sách film, dòng đang chọn màu trắng; <strong>Add film...</strong>, <strong>Remove film</strong> (hoặc phím Delete), <strong>Clear films</strong>. Mỗi film một pipeline riêng, chọn film nào thì cột trái là các bước của film đó. Film 1 (golden): 0 · Original, 1 · Ink mask, 2 · Regions, 3 · Groups (Teach 1, 2). Film 2, 3...: 0 · Original, 1 · Ink mask (trắng: mực theo threshold của golden; cam: mực mờ, chỉ Otsu riêng của film mới tính là mực), 2 · Align (Teach 3). <strong>Merged ink</strong>, chung cho mọi film: 0 · InkProb, 1 · Maps (Teach 4).</li>
+  <li><strong>Bản đồ</strong> (giữa): hình của stage đang xem. Lăn chuột để phóng, kéo để dịch, bấm đúp để vừa khung. Các hình cùng cỡ giữ nguyên chỗ phóng khi chuyển, nên so được hai bước ở cùng một chỗ.</li>
+  <li><strong>Bên phải</strong>: ảnh golden, Films, Region config, Group config (tab Inspect: Model với limits của nhóm, Frame, các view của stage), stage nào cũng hiện. Ở các bước dạy, hàng view chọn hình của stage (Coarse, Fine, Before / after...).</li>
+  <li><strong>tab Inspect, stage 6</strong>: PASS / FAIL, các vùng hỏng và lý do; bảng các lỗi (mỗi lỗi một dòng), chọn dòng nào thì lỗi đó hiện phóng to. Ca thử có đúng như mong đợi không thì <code>tools/run_cases.py</code> in ra (cột <em>as exp.</em>, <em>place</em>, <em>named</em>).</li>
+</ul>
+
+<h2 id="cac-bai">Lộ trình</h2>
+<p>Học theo đúng thứ tự chương trình chạy: <strong>dạy</strong> trước (tab Teach), <strong>kiểm tra</strong> sau (tab Inspect). Mỗi phần có một trang tổng (sơ đồ các bước) và các bài con, mỗi bài một bước; mục <em>Chạy bài này</em> của mỗi bài chỉ stage và view cần xem.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Bài</th><th>Nội dung</th></tr></thead>
+<tbody>
+<tr><td class="nowrap"><strong><a href="teach.html">Phần 1 · Teach</a></strong></td><td>Từ vài tấm film tốt ra một model: 4 bước</td></tr>
+<tr><td class="nowrap"><a href="teach_1_golden.html">Teach 1 · Golden và Otsu</a></td><td>Tấm đầu thành golden, Otsu threshold, ink polarity</td></tr>
+<tr><td class="nowrap"><a href="teach_2_regions.html">Teach 2 · Chia vùng</a></td><td>Gom mảnh thành vùng, so hai vùng qua các mảnh, chia nhóm các vùng giống nhau</td></tr><tr><td class="nowrap">&nbsp;&nbsp;<a href="teach_2_1_merge.html">Teach 2.1 · Gom mảnh thành vùng</a></td><td>None, Fixed, Graph α, DBSCAN: mảnh nào chung vùng, theo khoảng hở</td></tr><tr><td class="nowrap">&nbsp;&nbsp;<a href="teach_2_2_compare.html">Teach 2.2 · So hai vùng</a></td><td>Ba cách mô tả một hình; so hai vùng qua các mảnh (cỡ gần nhau, trọng số ink, chiều thấp hơn)</td></tr><tr><td class="nowrap">&nbsp;&nbsp;&nbsp;&nbsp;<a href="teach_2_2_1_features.html">Teach 2.2.1 · 12 feature và trọng số</a></td><td>12 feature, z-score, trọng số phải chỉnh tay theo film</td></tr><tr><td class="nowrap">&nbsp;&nbsp;&nbsp;&nbsp;<a href="teach_2_2_2_fourier.html">Teach 2.2.2 · Fourier descriptor</a></td><td>Phổ viền ngoài, dùng riêng thay cho 12 feature</td></tr><tr><td class="nowrap">&nbsp;&nbsp;&nbsp;&nbsp;<a href="teach_2_2_3_dino.html">Teach 2.2.3 · DINOv2</a></td><td>Embedding của model pretrain, cosine; small và base</td></tr><tr><td class="nowrap">&nbsp;&nbsp;<a href="teach_2_3_group.html">Teach 2.3 · Chia nhóm vùng</a></td><td>Average linkage, HDBSCAN, Affinity Propagation trên bảng similarity; cắt cây</td></tr>
+<tr><td class="nowrap"><a href="teach_3_align.html">Teach 3 · Căn chỉnh</a></td><td>Căn tấm 2, 3 về golden, ba bài con</td></tr><tr><td class="nowrap">&nbsp;&nbsp;<a href="teach_3_1_coarse.html">Teach 3.1 · Anchor và coarse pass</a></td><td>Chọn anchor, ZNCC, coarse pass, median theo cặp</td></tr><tr><td class="nowrap">&nbsp;&nbsp;<a href="teach_3_2_fit.html">Teach 3.2 · Fine pass và fit</a></td><td>Fine pass, parabola sub-pixel, fit affine, bỏ outlier</td></tr><tr><td class="nowrap">&nbsp;&nbsp;<a href="teach_3_3_warp.html">Teach 3.3 · Straighten và warp</a></td><td>Re-measure trên film đã straighten, warp Linear</td></tr>
+<tr><td class="nowrap"><a href="teach_4_ink.html">Teach 4 · Gộp mực</a></td><td>Vì sao dạy nhiều tấm, hai bài con</td></tr><tr><td class="nowrap">&nbsp;&nbsp;<a href="teach_4_1_inkprob.html">Teach 4.1 · InkProb</a></td><td>Cộng ink mask, các mức InkProb, uncertain band, tấm in mờ</td></tr><tr><td class="nowrap">&nbsp;&nbsp;<a href="teach_4_2_maps.html">Teach 4.2 · Ba bản đồ</a></td><td>InkEver / InkAlways / InkThin, core và thin ink, lỗi InkThin</td></tr>
+<tr><td class="nowrap"><strong><a href="inspect.html">Phần 2 · Inspect</a></strong></td><td>Chấm một tấm bằng model: các bước tới PASS / FAIL</td></tr>
+<tr><td class="nowrap"><a href="inspect_1_alignment.html">Inspect 1 · Căn chỉnh</a></td><td>Căn ảnh chụp (như Teach 3), căn lại từng vùng</td></tr>
+<tr><td class="nowrap"><a href="inspect_2_compare.html">Inspect 2 · So sánh</a></td><td>Chuẩn hóa sáng, tolerance, fine trace 1 px</td></tr>
+<tr><td class="nowrap"><a href="inspect_3_naming.html">Inspect 3 · Gọi tên lỗi</a></td><td>Gom blob, lọc bụi, Open / Short / Missing / Void / Spot</td></tr>
+<tr><td class="nowrap"><a href="inspect_4_verdict.html">Inspect 4 · Kết luận</a></td><td>NoMatch / InkLow, background sweep, gộp trùng, PASS / FAIL</td></tr>
+</tbody></table></div>
+
+<h2 id="tu-kiem-tra">Tự kiểm tra</h2>
+<details class="quiz"><summary>Ở ảnh before / after, tại sao bên trái có đỏ và xanh tách nhau, bên phải toàn vàng?</summary><p>Bên trái là ảnh chụp chưa căn: film bị dịch, xoay, giãn nên mực film (xanh) không trùng mực golden (đỏ). Bên phải là ảnh đã warp về tọa độ golden: hai lớp trùng nhau thành vàng. Chỗ nào còn đỏ hoặc xanh riêng sau khi căn là chỗ khác nhau thật (lỗi), hoặc căn chưa tốt.</p></details>
+<nav class="pager" aria-label="Pages"></nav>
+<footer>HUMAN FILM VISION NOTES · Vision Lab</footer>
+</main>
+</div>
+<script src="../assets/site.js"></script>
+<script src="../assets/noir.js"></script>
+</body>
+</html>

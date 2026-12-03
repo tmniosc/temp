@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teach 2.2.3: DINOv2 · HUMAN FILM VISION NOTES</title>
+<link rel="stylesheet" href="../assets/noir.css">
+<link rel="stylesheet" href="../assets/katex/katex.min.css">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-root="../" data-page="vision_lab/teach_2_2_3_dino.html">
+<header class="top">
+  <div class="top-inner">
+    <div class="crumbs"><a href="../index.html">HUMAN FILM VISION NOTES</a><span class="sep">/</span><a href="vision_lab.html">Vision Lab</a><span class="sep">/</span><a href="teach.html">Phần 1 · Teach</a><span class="sep">/</span><a href="teach_2_regions.html">Teach 2</a><span class="sep">/</span><a href="teach_2_2_compare.html">Teach 2.2</a><span class="sep">/</span>Teach 2.2.3</div>
+    <h1>Teach 2.2.3: DINOv2</h1>
+    <p class="summary">Mỗi vật là <strong>embedding của một model pretrain</strong> (DINOv2-small) nhìn ảnh cắt của nó; khoảng cách cosine. Không phải thiết kế feature, thấy được lỗ và chữ nhiều mảnh; nhưng không chỉnh được từng chiều, và nặng.</p>
+    <div class="facts">
+      <span class="fact done"><b>Status</b> done</span>
+      <span class="fact"><b>Tags</b> DINOv2, embedding, ONNX</span>
+      <span class="fact"><b>Updated</b> 2026-11-04</span>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+<aside class="side"></aside>
+<main>
+<h2 id="model" class="card-head">Model</h2>
+<p><strong>DINOv2</strong> (Meta) là vision transformer học tự giám sát (self-supervised) trên ảnh thường, không có nhãn (vì sao nó mà không CLIP hay ResNet: <a href="#faq-dinov2">Câu hỏi thường gặp</a>).</p>
+<div class="table-wrap"><table>
+<thead><tr><th></th><th>Đã dùng</th></tr></thead>
+<tbody>
+<tr><td>Model</td><td>DINOv2-small, ViT-S/14, khoảng 21 triệu tham số; embedding 384 chiều. Đã thử thêm DINOv2-base (<a href="#small-base">bên dưới</a>)</td></tr>
+<tr><td>File</td><td><code>onnx-community/dinov2-small</code> trên Hugging Face, file <code>onnx/model.onnx</code> (88.5 MB, ONNX export của <code>facebook/dinov2-small</code>, Apache-2.0); SHA-256 khớp mã băm Hugging Face công bố</td></tr>
+<tr><td>Chạy bằng</td><td>ONNX Runtime 1.31.1 trên CPU (khoảng 15 MB), không cần PyTorch. C# cũng chạy được cùng file qua ONNX Runtime cho .NET</td></tr>
+<tr><td>Vào / ra</td><td><code>pixel_values</code> (batch × 3 × 224 × 224) → <code>last_hidden_state</code> (batch × 257 × 384): 1 token CLS + 16 × 16 patch</td></tr>
+</tbody></table></div>
+
+<h2 id="cach-tinh">Đưa một vật vào model</h2>
+<ol>
+  <li><strong>Ảnh cắt:</strong> chính ink mask của vật, mực đen trên nền trắng, đệm thành hình vuông với lề 12 %, thu về 224 × 224 px. Cỡ của vật mất ở bước này; dùng mask chứ không dùng ảnh xám, nên độ đậm của mực và nền không lọt vào.</li>
+  <li>Chuẩn hóa theo mean / std của ImageNet, ba kênh như nhau.</li>
+  <li><strong>Embedding:</strong> token CLS của lớp cuối, chuẩn hóa về độ dài 1.</li>
+  <li><strong>Turns averaged:</strong> model <em>không</em> bất biến với góc xoay: hình vuông xoay 45° là một ảnh khác. Với 4 turn, ảnh cắt được xoay thêm 90°, 180°, 270° và lấy trung bình 4 embedding.</li>
+</ol>
+<p>Khoảng cách là cosine, tính bằng Euclidean distance giữa hai vector độ dài 1:</p>
+<div class="math">$$\lVert a - b \rVert \;=\; \sqrt{2 - 2\cos(a, b)}$$</div>
+
+<h2 id="ket-qua">Kết quả trên LG tấm 1</h2>
+<p>Cùng 37 vật, cắt 10 nhóm: <strong>7 vật chữ về một nhóm</strong> (như 12 feature, khác Fourier descriptor làm chữ rời ra), 18 trace về một nhóm (19 với 4 turn); không nhóm nào trộn chữ với trace. Mất 2.9 s cho 37 vật với 1 turn, 7.7 s với 4 turn.</p>
+
+<h2 id="small-base">DINOv2-small và DINOv2-base</h2>
+<p>Đo khi gom <em>vùng</em> theo mảnh (<a href="teach_2_regions.html">Teach 2</a>), lúc còn lọc mảnh (bỏ mảnh dưới 30 px mực, khung và dấu nhỏ), average linkage cắt ở 0.5. G1 / G2 của ảnh cắt LG: 7 nhãn chữ / logo LG + nút nguồn.</p>
+<p>DINOv2-base: ViT-B/14, embedding 768 chiều, file <code>onnx-community/dinov2-base</code>, <code>onnx/model.onnx</code> (346.6 MB, Apache-2.0). Cùng cách tính, chỉ đổi model:</p>
+<div class="table-wrap"><table>
+<thead><tr><th></th><th class="num">small</th><th class="num">base</th></tr></thead>
+<tbody>
+<tr><td>Thời gian embedding, ảnh cắt LG (125 mảnh)</td><td class="num">7.0 s</td><td class="num">22.9 s</td></tr>
+<tr><td>Ảnh cắt LG: 7 nhãn với nhau</td><td class="num">0.90 – 0.96</td><td class="num">0.89 – 0.95</td></tr>
+<tr><td>Ảnh cắt LG: LG với nút nguồn</td><td class="num">0.59</td><td class="num">0.61</td></tr>
+<tr><td>Ảnh cắt LG: LG / nút nguồn với nhãn, cao nhất</td><td class="num">0.09</td><td class="num">0.08</td></tr>
+<tr><td>Ảnh cắt LG: ngưỡng ra đúng G1 / G2</td><td class="num">0.40 – 0.50</td><td class="num">0.40 – 0.60</td></tr>
+</tbody></table></div>
+<p>Base chậm hơn 3 – 4 lần, khoảng ngưỡng đúng trên ảnh cắt LG rộng hơn một chút.</p>
+
+<h2 id="gioi-han">Giới hạn</h2>
+<ul>
+  <li><strong>Không chỉnh được từng chiều.</strong> 384 chiều không có nghĩa riêng, không biết chiều nào là cỡ, chiều nào là hình: không đặt được trọng số như 12 feature. Muốn chỉnh phải học thêm một lớp trên embedding từ các nhóm đã đặt tên (linear probe, metric learning): chưa thử.</li>
+  <li><strong>224 px là quá nhỏ cho film thật.</strong> Trace dài 2 000 px, mảnh 2 px thu về 224 px thì gần như biến mất; một chữ dài đệm thành hình vuông thì phần lớn ảnh là nền trắng.</li>
+  <li><strong>Có nên thay hết các cách kia:</strong> <a href="#faq-pretrain">Câu hỏi thường gặp</a>.</li>
+  <li><strong>Chậm và nặng:</strong> khoảng 80 ms một vật một turn trên CPU (vài trăm vật × 4 turn là cả phút), file model 88.5 MB, thêm ONNX Runtime. DINOv2-base còn chậm hơn 3 – 4 lần (346.6 MB).</li>
+</ul>
+<h2 id="tu-kiem-tra">Tự kiểm tra</h2>
+<details class="quiz"><summary>Vì sao DINOv2 tách được vòng khỏi hình tròn mà Fourier descriptor thì không?</summary><p>Fourier descriptor chỉ đọc viền ngoài, và hai vật có cùng viền ngoài. DINOv2 nhìn cả ảnh cắt, có lỗ ở giữa hay không là khác hẳn với nó.</p></details>
+<details class="quiz"><summary>Vì sao phải lấy trung bình qua nhiều góc xoay?</summary><p>Model học trên ảnh thường, nơi hướng có nghĩa (người đứng thẳng), nên nó không bất biến với góc xoay. Trung bình embedding của 4 ảnh xoay 0°, 90°, 180°, 270° làm nó gần bất biến hơn, đổi lại tốn gấp 4 thời gian.</p></details>
+
+<h2 id="cau-hoi">Câu hỏi thường gặp</h2>
+<h3 id="faq-dinov2">Vì sao DINOv2, không CLIP hay ResNet?</h3>
+<ul>
+  <li><strong>DINOv2</strong> học tự giám sát: hai ảnh cắt của cùng một thứ phải cho embedding gần nhau. Embedding của nó vì vậy đo "trông giống nhau", đúng việc của clustering.</li>
+  <li><strong>CLIP</strong> học ghép ảnh với câu chữ: embedding thiên về <em>ý nghĩa</em>, có thể "đọc" được chữ in. Hay cho tìm kiếm theo nội dung, phiền khi chỉ cần hình.</li>
+  <li><strong>ResNet ImageNet</strong> học phân loại 1 000 loại ảnh thường: lớp cuối mang nhãn ImageNet, ảnh đen trắng của một ký hiệu là xa lạ với nó.</li>
+</ul>
+<p>Chỉ DINOv2 được đo; hai cái kia là lý do không chọn, chưa thử.</p>
+
+<h3 id="faq-pretrain">Có nên dùng model pretrain thay cho các cách kia?</h3>
+<p>Chưa. Nó thấy chỗ viền ngoài không thấy (lỗ, chữ nhiều mảnh): trên LG tấm 1, 7 vật chữ chung nhóm, Fourier descriptor để 5 vật chữ rời. Nhưng không chỉnh được từng chiều, và thêm 88.5 MB model với khoảng 80 ms một vật một turn. Trên film thật còn vướng ảnh cắt 224 px: trace mảnh dài biến mất. Hợp làm một lựa chọn bên cạnh, chọn theo film; chương trình C# có cả DINOv2 (ONNX Runtime, không cần Python) lẫn Fourier descriptor.</p>
+
+<nav class="pager" aria-label="Pages"></nav>
+<footer>HUMAN FILM VISION NOTES · Vision Lab · Phần 1 · Teach · Teach 2 · Teach 2.2 · Teach 2.2.3</footer>
+</main>
+</div>
+<script src="../assets/site.js"></script>
+<script src="../assets/noir.js"></script>
+<script src="../assets/katex/katex.min.js"></script>
+<script src="../assets/katex/contrib/auto-render.min.js"></script>
+<script src="../assets/math.js"></script>
+</body>
+</html>

@@ -1,0 +1,705 @@
+<UserControl x:Class="FilmVision.Pages.ServoView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:fa="http://schemas.awesome.incremented/wpf/xaml/fontawesome.sharp">
+    <!--
+        The servo system (PCI-1203 + 4 x SV630N), laid out as ServoPci1203 is: the card bar on top, then
+        Run (its MAIN), Model (its EDIT) and the five SETTING tabs, the log at the bottom.
+    -->
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="5"/>
+            <RowDefinition Height="150" MinHeight="60"/>
+        </Grid.RowDefinitions>
+
+        <!-- ================= Card bar ================= -->
+        <Border Grid.Row="0" Style="{StaticResource Card}" Margin="0,0,0,8">
+            <WrapPanel>
+                <TextBlock Text="Card" Style="{StaticResource FieldLabel}"/>
+                <ComboBox x:Name="DeviceCombo" Width="260"/>
+                <Button x:Name="RefreshDevicesButton" Content="Refresh" Width="80" Margin="6,0,0,0" Click="RefreshDevices_Click"/>
+                <Button x:Name="OpenDeviceButton" Content="Open" Width="70" Margin="6,0,0,0" Click="OpenDevice_Click"/>
+                <Button x:Name="CloseDeviceButton" Content="Close" Width="70" Margin="6,0,0,0" Click="CloseDevice_Click"/>
+                <Button x:Name="ConnectButton" Content="Connect" Style="{StaticResource AccentButton}" Width="100" Margin="12,0,0,0" Click="Connect_Click"
+                        ToolTip="Open the card, start the ring, wait for the drives and open an axis for each (slave 1..4 = X, Y, Z1, Z2)"/>
+                <TextBlock Text="Axis" Style="{StaticResource FieldLabel}" Margin="20,0,10,0"/>
+                <ComboBox x:Name="AxisCombo" Width="200" SelectionChanged="AxisCombo_SelectionChanged"
+                          ToolTip="The open axis the Setting tabs act on"/>
+                <CheckBox x:Name="AutoConnectCheck" Content="Connect at start" Margin="20,0,0,0" Click="AutoSettings_Click"
+                          ToolTip="Open the card when Film Vision starts. Leave off while ServoPci1203 or Motion Utility uses the card."/>
+                <CheckBox x:Name="AutoServoOnCheck" Content="Servo ON after connect" Margin="14,0,0,0" Click="AutoSettings_Click"/>
+                <TextBlock x:Name="ConnStateText" Text="Not connected" Style="{StaticResource ValueLabel}" Margin="20,0,0,0"
+                           Foreground="{StaticResource MutedBrush}"/>
+            </WrapPanel>
+        </Border>
+
+        <TabControl Grid.Row="1" x:Name="ServoTabs" Padding="0,8,0,0">
+
+            <!-- ================= Run (ServoPci1203's MAIN) ================= -->
+            <TabItem x:Name="RunTab" Header="Run">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="420"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                        <GroupBox Header="Model to run">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="Model" Style="{StaticResource FieldLabel}"/>
+                                    <ComboBox x:Name="RunModelCombo" Width="220" SelectionChanged="RunModelCombo_SelectionChanged"/>
+                                    <Button x:Name="ReloadModelsButton" Content="Refresh list" Width="100" Margin="6,0,0,0" Click="ReloadModels_Click"/>
+                                </StackPanel>
+                                <TextBlock x:Name="ModelSummaryText" Text="No model selected" Style="{StaticResource RangeLabel}" Margin="0,8,0,0" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </GroupBox>
+                        <GroupBox Header="Run">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal">
+                                    <Button x:Name="StartRunButton" Content="START" Style="{StaticResource GreenButton}" Width="120" MinHeight="44" Click="StartRun_Click"/>
+                                    <Button x:Name="StopRunButton" Content="STOP" Style="{StaticResource DangerButton}" Width="120" MinHeight="44" Margin="8,0,0,0" IsEnabled="False" Click="StopRun_Click"/>
+                                    <Button x:Name="OriginButton" Content="ORIGIN" Width="120" MinHeight="44" Margin="8,0,0,0" Click="Origin_Click"
+                                            ToolTip="Home every open axis, one after another (X, Y, Z1, Z2), each with the homing method stored in its drive"/>
+                                </StackPanel>
+                                <TextBlock x:Name="RunStateText" Text="Idle" FontSize="18" FontWeight="Bold" Margin="0,10,0,0"/>
+                                <TextBlock x:Name="RunProgressText" Text="" Style="{StaticResource RangeLabel}" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                                <TextBlock Style="{StaticResource RangeLabel}" Margin="0,8,0,0" TextWrapping="Wrap"
+                                           Text="STOP is not the E-stop" ToolTip="Every axis of the model must be open and Servo ON. STOP decelerates every axis - it is not a replacement for the hardware E-stop."/>
+                            </StackPanel>
+                        </GroupBox>
+                        <GroupBox Header="Axes">
+                            <DataGrid x:Name="AxesGrid" Style="{StaticResource Table}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
+                                      CanUserSortColumns="False" MinHeight="120">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="AXIS" Binding="{Binding Name}" Width="60"/>
+                                    <DataGridTextColumn Header="POSITION" Binding="{Binding Position}" Width="*"/>
+                                    <DataGridTextColumn Header="STATE" Binding="{Binding State}" Width="*"/>
+                                    <DataGridTextColumn Header="SERVO" Binding="{Binding Servo}" Width="60"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </GroupBox>
+                    </StackPanel>
+                    <GroupBox Grid.Column="1" Header="Steps">
+                        <DataGrid x:Name="RunStepsGrid" Style="{StaticResource Table}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
+                                  CanUserSortColumns="False">
+                            <DataGrid.RowStyle>
+                                <Style TargetType="DataGridRow" BasedOn="{StaticResource TableRow}">
+                                    <Setter Property="Background" Value="{Binding Back}"/>
+                                </Style>
+                            </DataGrid.RowStyle>
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="#" Binding="{Binding Number}" Width="40"/>
+                                <DataGridTextColumn Header="STEP" Binding="{Binding Name}" Width="*"/>
+                                <DataGridTextColumn Header="AXES" Binding="{Binding Axes}" Width="110"/>
+                                <DataGridTextColumn Header="DWELL (MS)" Binding="{Binding Dwell}" Width="90"/>
+                                <DataGridTextColumn Header="STATUS" Binding="{Binding Status}" Width="150"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </GroupBox>
+                </Grid>
+            </TabItem>
+
+            <!-- ================= Model (ServoPci1203's EDIT) ================= -->
+            <TabItem x:Name="ModelTab" Header="Model">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid Grid.Column="0" Margin="0,0,10,0">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <GroupBox Grid.Row="0" Header="Model">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="Open" Style="{StaticResource FieldLabel}" Width="48"/>
+                                    <ComboBox x:Name="EditModelCombo" Width="200"/>
+                                    <Button x:Name="EditLoadButton" Content="Load" Width="64" Margin="6,0,0,0" Click="EditLoad_Click"/>
+                                    <Button x:Name="EditNewButton" Content="New" Width="64" Margin="6,0,0,0" Click="EditNew_Click"/>
+                                    <Button x:Name="EditDeleteButton" Content="Delete" Width="70" Margin="6,0,0,0" Click="EditDelete_Click"/>
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                    <TextBlock Text="Name" Style="{StaticResource FieldLabel}" Width="48"/>
+                                    <TextBox x:Name="ModelNameBox" Width="200"/>
+                                    <CheckBox x:Name="HomeBeforeStartCheck" Content="Home before start" Margin="14,0,0,0"/>
+                                    <TextBlock Text="Loops" Style="{StaticResource FieldLabel}" Margin="14,0,8,0"/>
+                                    <TextBox x:Name="LoopCountBox" Width="50" Text="1"/>
+                                </StackPanel>
+                                <Button x:Name="EditSaveButton" Content="Create / Save model" Style="{StaticResource GreenButton}" HorizontalAlignment="Left"
+                                        Width="200" Margin="0,8,0,0" Click="EditSave_Click"/>
+                            </StackPanel>
+                        </GroupBox>
+                        <GroupBox Grid.Row="1" Header="Step sequence">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                                <DataGrid Grid.Row="0" x:Name="StepsGrid" Style="{StaticResource Table}" AutoGenerateColumns="False" IsReadOnly="True"
+                                          HeadersVisibility="Column" CanUserSortColumns="False" SelectionMode="Single" SelectionChanged="StepsGrid_SelectionChanged">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="#" Binding="{Binding Number}" Width="40"/>
+                                        <DataGridTextColumn Header="STEP" Binding="{Binding Name}" Width="*"/>
+                                        <DataGridTextColumn Header="AXES" Binding="{Binding Axes}" Width="60"/>
+                                        <DataGridTextColumn Header="DWELL (MS)" Binding="{Binding Dwell}" Width="90"/>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                                <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,8,0,0">
+                                    <TextBlock Text="Name" Style="{StaticResource FieldLabel}"/>
+                                    <TextBox x:Name="StepNameBox" Width="160"/>
+                                    <TextBlock Text="Dwell (ms)" Style="{StaticResource FieldLabel}" Margin="14,0,10,0"/>
+                                    <TextBox x:Name="StepDwellBox" Width="70" Text="0"/>
+                                </StackPanel>
+                                <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,8,0,0">
+                                    <Button x:Name="StepAddButton" Content="Add step" Width="90" Click="StepAdd_Click"/>
+                                    <Button x:Name="StepUpdateButton" Content="Update" Width="80" Margin="6,0,0,0" Click="StepUpdate_Click"/>
+                                    <Button x:Name="StepRemoveButton" Content="Remove" Width="80" Margin="6,0,0,0" Click="StepRemove_Click"/>
+                                    <Button x:Name="StepUpButton" Content="Up" Width="50" Margin="6,0,0,0" Click="StepUp_Click"/>
+                                    <Button x:Name="StepDownButton" Content="Down" Width="64" Margin="6,0,0,0" Click="StepDown_Click"/>
+                                </StackPanel>
+                                <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,8,0,0">
+                                    <Button x:Name="StepGotoButton" Content="Go to step" Style="{StaticResource AccentButton}" Width="110" Click="StepGoto_Click"/>
+                                    <Button x:Name="StepStopButton" Content="Stop" Style="{StaticResource DangerButton}" Width="80" Margin="6,0,0,0" IsEnabled="False" Click="StopRun_Click"/>
+                                    <TextBlock Style="{StaticResource RangeLabel}" TextWrapping="Wrap" Width="260"
+                                               Text="the selected step, once" ToolTip="Runs the selected step once: no homing, no loop, no dwell."/>
+                                </StackPanel>
+                            </Grid>
+                        </GroupBox>
+                    </Grid>
+                    <GroupBox Grid.Column="1" Header="Moves in the selected step">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <DataGrid Grid.Row="0" x:Name="MovesGrid" Style="{StaticResource Table}" AutoGenerateColumns="False" IsReadOnly="True"
+                                      HeadersVisibility="Column" CanUserSortColumns="False" SelectionMode="Single" SelectionChanged="MovesGrid_SelectionChanged">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="SLAVE" Binding="{Binding Slave}" Width="70"/>
+                                    <DataGridTextColumn Header="MODE" Binding="{Binding Mode}" Width="*"/>
+                                    <DataGridTextColumn Header="TARGET" Binding="{Binding Target}" Width="*"/>
+                                    <DataGridTextColumn Header="VEL" Binding="{Binding Vel}" Width="*"/>
+                                    <DataGridTextColumn Header="ACC" Binding="{Binding Acc}" Width="*"/>
+                                    <DataGridTextColumn Header="DEC" Binding="{Binding Dec}" Width="*"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                            <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,8,0,0">
+                                <TextBlock Text="Slave" Style="{StaticResource FieldLabel}"/>
+                                <TextBox x:Name="MoveSlaveBox" Width="44" Text="1"/>
+                                <TextBlock Text="Mode" Style="{StaticResource FieldLabel}" Margin="14,0,10,0"/>
+                                <ComboBox x:Name="MoveModeCombo" Width="100"/>
+                                <TextBlock Text="Target" Style="{StaticResource FieldLabel}" Margin="14,0,10,0"/>
+                                <TextBox x:Name="MoveTargetBox" Width="80" Text="0"/>
+                            </StackPanel>
+                            <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,8,0,0">
+                                <TextBlock Text="Vel" Style="{StaticResource FieldLabel}"/>
+                                <TextBox x:Name="MoveVelBox" Width="70" Text="1"/>
+                                <TextBlock Text="Acc" Style="{StaticResource FieldLabel}" Margin="14,0,10,0"/>
+                                <TextBox x:Name="MoveAccBox" Width="70" Text="10"/>
+                                <TextBlock Text="Dec" Style="{StaticResource FieldLabel}" Margin="14,0,10,0"/>
+                                <TextBox x:Name="MoveDecBox" Width="70" Text="10"/>
+                            </StackPanel>
+                            <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,8,0,0">
+                                <Button x:Name="MoveAddButton" Content="Add axis" Width="90" Click="MoveAdd_Click"/>
+                                <Button x:Name="MoveUpdateButton" Content="Update" Width="80" Margin="6,0,0,0" Click="MoveUpdate_Click"/>
+                                <Button x:Name="MoveRemoveButton" Content="Remove" Width="80" Margin="6,0,0,0" Click="MoveRemove_Click"/>
+                            </StackPanel>
+                            <TextBlock Grid.Row="4" Style="{StaticResource RangeLabel}" Margin="0,8,0,0" TextWrapping="Wrap"
+                                       Text="axes of a step start together" ToolTip="All axes in a step start together; the next step waits for all of them. Units follow each axis' PPU: mm, mm/s, mm/s² once calibrated. Slave 1..4 = X, Y, Z1, Z2."/>
+                        </Grid>
+                    </GroupBox>
+                </Grid>
+            </TabItem>
+
+            <!-- ================= 1. Ring / Slave ================= -->
+            <TabItem x:Name="RingTab" Header="1. Ring / Slave">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <GroupBox Grid.Row="0" x:Name="RingGroup" Header="EtherCAT ring">
+                        <WrapPanel>
+                            <TextBlock Text="Ring" Style="{StaticResource FieldLabel}"/>
+                            <TextBox x:Name="RingBox" Width="44" LostFocus="RingBox_LostFocus"/>
+                            <Button x:Name="StartRingButton" Content="Start" Width="70" Margin="10,0,0,0" Click="StartRing_Click"/>
+                            <Button x:Name="StopRingButton" Content="Stop" Width="70" Margin="6,0,0,0" Click="StopRing_Click"/>
+                            <Button x:Name="ResetRingButton" Content="Reset" Width="70" Margin="6,0,0,0" Click="ResetRing_Click"/>
+                            <Button x:Name="ScanSlavesButton" Content="Scan Slaves" Style="{StaticResource AccentButton}" Width="110" Margin="6,0,0,0" Click="ScanSlaves_Click"/>
+                            <TextBlock Text="Com status" Style="{StaticResource FieldLabel}" Margin="20,0,8,0"/>
+                            <TextBlock x:Name="ComStateText" Text="-" Style="{StaticResource ValueLabel}"/>
+                            <TextBlock Text="Cyclic" Style="{StaticResource FieldLabel}" Margin="20,0,8,0"/>
+                            <TextBlock x:Name="CyclicText" Text="-" Style="{StaticResource ValueLabel}"/>
+                            <Button x:Name="LoadConfigButton" Content="Load Config..." Width="120" Margin="20,0,0,0" Click="LoadConfig_Click"/>
+                        </WrapPanel>
+                    </GroupBox>
+                    <GroupBox Grid.Row="1" Header="Slaves">
+                        <DataGrid x:Name="SlavesGrid" Style="{StaticResource Table}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
+                                  SelectionMode="Single" SelectionChanged="SlavesGrid_SelectionChanged">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="#" Binding="{Binding Number}" Width="40"/>
+                                <DataGridTextColumn Header="SLAVE ID" Binding="{Binding SlaveId}" Width="80"/>
+                                <DataGridTextColumn Header="AXIS" Binding="{Binding Axis}" Width="60"/>
+                                <DataGridTextColumn Header="POSITION" Binding="{Binding Position}" Width="80"/>
+                                <DataGridTextColumn Header="DEVICE NAME" Binding="{Binding Name}" Width="*"/>
+                                <DataGridTextColumn Header="VENDOR" Binding="{Binding Vendor}" Width="90"/>
+                                <DataGridTextColumn Header="PRODUCT CODE" Binding="{Binding Product}" Width="110"/>
+                                <DataGridTextColumn Header="REVISION" Binding="{Binding Revision}" Width="100"/>
+                                <DataGridTextColumn Header="SERIAL" Binding="{Binding Serial}" Width="100"/>
+                                <DataGridTextColumn Header="STATE" Binding="{Binding State}" Width="140"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </GroupBox>
+                    <Grid Grid.Row="2">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <GroupBox Grid.Column="0" x:Name="SlaveStateGroup" Header="Slave state" Margin="0,0,6,0">
+                            <WrapPanel>
+                                <TextBlock Text="Slave ID" Style="{StaticResource FieldLabel}"/>
+                                <TextBox x:Name="SlaveStateIdBox" Width="50" Text="1"/>
+                                <TextBlock Text="Go to" Style="{StaticResource FieldLabel}" Margin="14,0,10,0"/>
+                                <ComboBox x:Name="SlaveStateCombo" Width="90"/>
+                                <Button x:Name="SetSlaveStateButton" Content="Set State" Width="90" Margin="8,0,0,0" Click="SetSlaveState_Click"/>
+                                <Button x:Name="ReadSlaveStateButton" Content="Read State" Width="96" Margin="6,0,0,0" Click="ReadSlaveState_Click"/>
+                                <TextBlock x:Name="SlaveStateNowText" Text="-" Style="{StaticResource ValueLabel}" Margin="12,0,0,0"/>
+                            </WrapPanel>
+                        </GroupBox>
+                        <GroupBox Grid.Column="1" x:Name="EcatOpenGroup" Header="Open card" Margin="6,0,0,0">
+                            <WrapPanel>
+                                <TextBlock Text="Slaves on Ring0" Style="{StaticResource FieldLabel}"/>
+                                <TextBox x:Name="Ring0SlavesBox" Width="44" Text="4"/>
+                                <TextBlock Text="Ring1" Style="{StaticResource FieldLabel}" Margin="14,0,10,0"/>
+                                <TextBox x:Name="Ring1SlavesBox" Width="44" Text="0"/>
+                                <TextBlock Text="Timeout (ms)" Style="{StaticResource FieldLabel}" Margin="14,0,10,0"/>
+                                <TextBox x:Name="EcatTimeoutBox" Width="64" Text="5000"/>
+                                <Button x:Name="EcatOpenButton" Content="ECAT Open" Width="100" Margin="10,0,0,0" Click="EcatOpen_Click"
+                                        ToolTip="Instead of Open in the card bar - the card must be closed first"/>
+                            </WrapPanel>
+                        </GroupBox>
+                    </Grid>
+                </Grid>
+            </TabItem>
+
+            <!-- ================= 2. Axis / Status ================= -->
+            <TabItem x:Name="AxisTab" Header="2. Axis / Status">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Margin="0,0,6,0">
+                            <GroupBox x:Name="AxisOpenGroup" Header="Open axis and scaling">
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal">
+                                        <RadioButton x:Name="BySlaveIdRadio" Content="By EtherCAT Slave ID" IsChecked="True" GroupName="OpenBy" VerticalAlignment="Center"/>
+                                        <TextBox x:Name="AxisSlaveIdBox" Width="44" Text="1" Margin="8,0,0,0"/>
+                                        <TextBlock Text="SubID" Style="{StaticResource FieldLabel}" Margin="10,0,8,0"/>
+                                        <TextBox x:Name="AxisSubIdBox" Width="36" Text="0"/>
+                                        <RadioButton x:Name="ByPhysicalRadio" Content="By axis number" GroupName="OpenBy" Margin="20,0,0,0" VerticalAlignment="Center"/>
+                                        <TextBox x:Name="PhysicalAxisBox" Width="36" Text="0" Margin="8,0,0,0"/>
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                        <Button x:Name="OpenAxisButton" Content="Open Axis" Style="{StaticResource AccentButton}" Width="100" Click="OpenAxis_Click"/>
+                                        <Button x:Name="CloseAxisButton" Content="Close Axis" Width="100" Margin="6,0,0,0" Click="CloseAxis_Click"/>
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                        <TextBlock Text="PPU (pulse / unit)" Style="{StaticResource FieldLabel}"/>
+                                        <TextBox x:Name="PpuBox" Width="90" Text="8388608"/>
+                                        <TextBlock Text="Denominator" Style="{StaticResource FieldLabel}" Margin="12,0,8,0"/>
+                                        <TextBox x:Name="PpuDenominatorBox" Width="60" Text="1"/>
+                                        <Button x:Name="ApplyPpuButton" Content="Apply" Width="64" Margin="8,0,0,0" Click="ApplyPpu_Click"/>
+                                        <Button x:Name="ReadPpuButton" Content="Read" Width="64" Margin="6,0,0,0" Click="ReadPpu_Click"/>
+                                        <Button x:Name="SavePpuButton" Content="Save as calibration" Style="{StaticResource GreenButton}" Width="150" Margin="6,0,0,0" Click="SavePpu_Click"
+                                                ToolTip="Apply this PPU and keep it in Settings\axis-units.txt as the axis' mm calibration, used at every open"/>
+                                    </StackPanel>
+                                    <TextBlock Style="{StaticResource RangeLabel}" Margin="0,6,0,0" TextWrapping="Wrap"
+                                               Text="PPU 8388608 / 1 = one revolution" ToolTip="PPU 8388608 / 1: one unit is one motor revolution. Apply sets the PPU until the axis is opened again; Save as calibration also keeps it as the axis' pulses per mm. The Distance calibration on Jog / PTP measures it."/>
+                                </StackPanel>
+                            </GroupBox>
+                            <GroupBox x:Name="ServoGroup" Header="Servo">
+                                <WrapPanel>
+                                    <Button x:Name="ServoOnButton" Content="Servo ON" Style="{StaticResource GreenButton}" Width="100" Click="ServoOn_Click"/>
+                                    <Button x:Name="ServoOffButton" Content="Servo OFF" Width="100" Margin="6,0,0,0" Click="ServoOff_Click"/>
+                                    <Button x:Name="ResetErrorButton" Content="Reset Error" Width="100" Margin="6,0,0,0" Click="ResetError_Click"/>
+                                    <Button x:Name="AxisEStopButton" Content="E-Stop" Style="{StaticResource DangerButton}" Width="90" Margin="6,0,0,0" Click="EStop_Click"/>
+                                </WrapPanel>
+                            </GroupBox>
+                            <GroupBox Header="Motion I/O">
+                                <StackPanel>
+                                    <WrapPanel x:Name="IoLampPanel">
+                                        <TextBlock x:Name="IoRdy" Text="RDY" Style="{StaticResource Lamp}"/>
+                                        <TextBlock x:Name="IoAlm" Text="ALM" Style="{StaticResource Lamp}"/>
+                                        <TextBlock x:Name="IoLmtP" Text="LMT +" Style="{StaticResource Lamp}"/>
+                                        <TextBlock x:Name="IoLmtN" Text="LMT -" Style="{StaticResource Lamp}"/>
+                                        <TextBlock x:Name="IoOrg" Text="ORG" Style="{StaticResource Lamp}"/>
+                                        <TextBlock x:Name="IoEmg" Text="EMG" Style="{StaticResource Lamp}"/>
+                                        <TextBlock x:Name="IoInp" Text="INP" Style="{StaticResource Lamp}"/>
+                                        <TextBlock x:Name="IoSvOn" Text="SVON" Style="{StaticResource Lamp}"/>
+                                        <TextBlock x:Name="IoAlrm" Text="ALRM" Style="{StaticResource Lamp}"/>
+                                        <TextBlock x:Name="IoSLmtP" Text="SLMT +" Style="{StaticResource Lamp}"/>
+                                        <TextBlock x:Name="IoSLmtN" Text="SLMT -" Style="{StaticResource Lamp}"/>
+                                        <TextBlock x:Name="IoSd" Text="SD" Style="{StaticResource Lamp}"/>
+                                    </WrapPanel>
+                                    <CheckBox x:Name="AutoRefreshCheck" Content="Auto-refresh status every 100 ms" IsChecked="True" Margin="0,6,0,0" Click="AutoRefresh_Click"/>
+                                    <TextBlock Style="{StaticResource RangeLabel}" Margin="0,6,0,0" TextWrapping="Wrap"
+                                               Text="as the SV630N reports it" ToolTip="What the SV630N reports over EtherCAT (mAcm_AxGetMotionIO): its DIs, limit switches, home switch, in-position - not the I/O of the card."/>
+                                </StackPanel>
+                            </GroupBox>
+                        </StackPanel>
+                        <GroupBox Grid.Column="1" Header="Axis state" Margin="6,0,0,0" VerticalAlignment="Top">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="170"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="28"/>
+                                    <RowDefinition Height="28"/>
+                                    <RowDefinition Height="28"/>
+                                    <RowDefinition Height="28"/>
+                                    <RowDefinition Height="28"/>
+                                    <RowDefinition Height="28"/>
+                                    <RowDefinition Height="28"/>
+                                    <RowDefinition Height="28"/>
+                                    <RowDefinition Height="28"/>
+                                    <RowDefinition Height="28"/>
+                                    <RowDefinition Height="28"/>
+                                </Grid.RowDefinitions>
+                                <TextBlock Grid.Row="0" Text="Opened as" Style="{StaticResource FieldLabel}"/>
+                                <TextBlock Grid.Row="0" Grid.Column="1" x:Name="OpenedAsText" Text="-" Style="{StaticResource ValueLabel}"/>
+                                <TextBlock Grid.Row="1" Text="Command position" Style="{StaticResource FieldLabel}"/>
+                                <TextBlock Grid.Row="1" Grid.Column="1" x:Name="CmdPosText" Text="-" Style="{StaticResource ValueLabel}"/>
+                                <TextBlock Grid.Row="2" Text="Actual position" Style="{StaticResource FieldLabel}"/>
+                                <TextBlock Grid.Row="2" Grid.Column="1" x:Name="ActPosText" Text="-" Style="{StaticResource ValueLabel}"/>
+                                <TextBlock Grid.Row="3" Text="Command velocity" Style="{StaticResource FieldLabel}"/>
+                                <TextBlock Grid.Row="3" Grid.Column="1" x:Name="CmdVelText" Text="-" Style="{StaticResource ValueLabel}"/>
+                                <TextBlock Grid.Row="4" Text="Axis state" Style="{StaticResource FieldLabel}"/>
+                                <TextBlock Grid.Row="4" Grid.Column="1" x:Name="AxStateText" Text="-" Style="{StaticResource ValueLabel}"/>
+                                <TextBlock Grid.Row="5" Text="Servo" Style="{StaticResource FieldLabel}"/>
+                                <TextBlock Grid.Row="5" Grid.Column="1" x:Name="SvOnText" Text="-" Style="{StaticResource ValueLabel}"/>
+                                <TextBlock Grid.Row="6" Text="Statusword 0x6041" Style="{StaticResource FieldLabel}"/>
+                                <TextBlock Grid.Row="6" Grid.Column="1" x:Name="StatusWordText" Text="-" Style="{StaticResource ValueLabel}"/>
+                                <TextBlock Grid.Row="7" Text="CiA 402 state" Style="{StaticResource FieldLabel}"/>
+                                <TextBlock Grid.Row="7" Grid.Column="1" x:Name="CiaStateText" Text="-" Style="{StaticResource ValueLabel}" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Grid.Row="8" Text="Controlword 0x6040" Style="{StaticResource FieldLabel}"/>
+                                <TextBlock Grid.Row="8" Grid.Column="1" x:Name="ControlWordText" Text="-" Style="{StaticResource ValueLabel}"/>
+                                <TextBlock Grid.Row="9" Text="Operation mode" Style="{StaticResource FieldLabel}"/>
+                                <TextBlock Grid.Row="9" Grid.Column="1" x:Name="OpModeText" Text="-" Style="{StaticResource ValueLabel}"/>
+                                <TextBlock Grid.Row="10" Text="Axis error code" Style="{StaticResource FieldLabel}"/>
+                                <TextBlock Grid.Row="10" Grid.Column="1" x:Name="AxErrorText" Text="-" Style="{StaticResource ValueLabel}"/>
+                            </Grid>
+                        </GroupBox>
+                    </Grid>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- ================= 3. Jog / PTP ================= -->
+            <TabItem x:Name="JogTab" Header="3. Jog / PTP">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <Grid x:Name="JogPanel">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Margin="0,0,6,0">
+                            <GroupBox Header="Jog - step / continuous">
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="Velocity" Style="{StaticResource FieldLabel}"/>
+                                        <TextBox x:Name="JogVelBox" Width="70" Text="1"/>
+                                        <TextBlock Text="Acc" Style="{StaticResource FieldLabel}" Margin="12,0,8,0"/>
+                                        <TextBox x:Name="JogAccBox" Width="70" Text="10"/>
+                                        <TextBlock Text="Dec" Style="{StaticResource FieldLabel}" Margin="12,0,8,0"/>
+                                        <TextBox x:Name="JogDecBox" Width="70" Text="10"/>
+                                        <Button x:Name="ApplyJogButton" Content="Apply Jog" Width="90" Margin="10,0,0,0" Click="ApplyJog_Click"/>
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                        <TextBlock Text="Mode" Style="{StaticResource FieldLabel}"/>
+                                        <RadioButton x:Name="JogStepRadio" Content="Step (fixed distance)" IsChecked="True" GroupName="JogMode" VerticalAlignment="Center" Checked="JogMode_Changed"/>
+                                        <RadioButton x:Name="JogContinuousRadio" Content="Continuous (hold)" GroupName="JogMode" Margin="16,0,0,0" VerticalAlignment="Center" Checked="JogMode_Changed"/>
+                                        <TextBlock x:Name="JogStepLabel" Text="Step" Style="{StaticResource FieldLabel}" Margin="16,0,8,0"/>
+                                        <TextBox x:Name="JogStepBox" Width="70" Text="0.1"/>
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                        <Button x:Name="JogNegButton" Content="◀  Step -" Width="120" MinHeight="44"
+                                                PreviewMouseLeftButtonDown="JogNeg_Down" PreviewMouseLeftButtonUp="Jog_Up" LostMouseCapture="Jog_LostCapture"/>
+                                        <Button x:Name="JogPosButton" Content="Step +  ▶" Width="120" MinHeight="44" Margin="8,0,0,0"
+                                                PreviewMouseLeftButtonDown="JogPos_Down" PreviewMouseLeftButtonUp="Jog_Up" LostMouseCapture="Jog_LostCapture"/>
+                                        <Button x:Name="JogStopButton" Content="Stop" Style="{StaticResource DangerButton}" Width="90" MinHeight="44" Margin="8,0,0,0" Click="StopDec_Click"/>
+                                    </StackPanel>
+                                    <TextBlock x:Name="JogHintText" Style="{StaticResource RangeLabel}" Margin="0,8,0,0" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </GroupBox>
+                            <GroupBox Header="Distance calibration">
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Button x:Name="CalMarkButton" Content="1. Mark start" Width="120" Click="CalMark_Click"/>
+                                        <TextBlock x:Name="CalStartText" Text="Start: -" Style="{StaticResource RangeLabel}"/>
+                                        <TextBlock x:Name="CalMovedText" Text="Moved: -" Style="{StaticResource RangeLabel}" Margin="16,0,0,0"/>
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                        <TextBlock Text="2. Measured (mm)" Style="{StaticResource FieldLabel}"/>
+                                        <TextBox x:Name="CalMeasuredBox" Width="80"/>
+                                        <Button x:Name="CalCalcButton" Content="3. Calculate" Width="110" Margin="8,0,0,0" Click="CalCalc_Click"/>
+                                        <Button x:Name="CalApplyButton" Content="4. Apply PPU" Style="{StaticResource GreenButton}" Width="110" Margin="6,0,0,0" IsEnabled="False" Click="CalApply_Click"/>
+                                    </StackPanel>
+                                    <TextBlock x:Name="CalResultText" Style="{StaticResource RangeLabel}" Margin="0,8,0,0" TextWrapping="Wrap"
+                                               Text="mark, move one way, measure, Calculate" ToolTip="Mark start, move with Step / PTP in ONE direction (the longer the better), measure the real travel with a dial gauge or a ruler, type it in mm, Calculate."/>
+                                </StackPanel>
+                            </GroupBox>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Margin="6,0,0,0">
+                            <GroupBox Header="PTP - move to position">
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="Vel high" Style="{StaticResource FieldLabel}"/>
+                                        <TextBox x:Name="VelHighBox" Width="64" Text="5"/>
+                                        <TextBlock Text="Vel low" Style="{StaticResource FieldLabel}" Margin="10,0,8,0"/>
+                                        <TextBox x:Name="VelLowBox" Width="64" Text="0.5"/>
+                                        <TextBlock Text="Acc" Style="{StaticResource FieldLabel}" Margin="10,0,8,0"/>
+                                        <TextBox x:Name="AccBox" Width="64" Text="50"/>
+                                        <TextBlock Text="Dec" Style="{StaticResource FieldLabel}" Margin="10,0,8,0"/>
+                                        <TextBox x:Name="DecBox" Width="64" Text="50"/>
+                                        <TextBlock Text="Jerk" Style="{StaticResource FieldLabel}" Margin="10,0,8,0"/>
+                                        <TextBox x:Name="JerkBox" Width="44" Text="0"/>
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                        <Button x:Name="ApplyProfileButton" Content="Apply Profile" Width="110" Click="ApplyProfile_Click"/>
+                                        <Button x:Name="ReadProfileButton" Content="Read Profile" Width="110" Margin="6,0,0,0" Click="ReadProfile_Click"/>
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                        <TextBlock Text="Target position" Style="{StaticResource FieldLabel}"/>
+                                        <TextBox x:Name="TargetBox" Width="90" Text="1"/>
+                                        <RadioButton x:Name="AbsoluteRadio" Content="Absolute" IsChecked="True" GroupName="PtpMode" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                                        <RadioButton x:Name="RelativeRadio" Content="Relative" GroupName="PtpMode" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                        <Button x:Name="MoveButton" Content="Move" Style="{StaticResource AccentButton}" Width="90" Click="Move_Click"/>
+                                        <Button x:Name="StopDecButton" Content="Stop (decel)" Width="110" Margin="6,0,0,0" Click="StopDec_Click"/>
+                                        <Button x:Name="StopEmgButton" Content="Emergency Stop" Style="{StaticResource DangerButton}" Width="130" Margin="6,0,0,0" Click="EStop_Click"/>
+                                        <Button x:Name="SetZeroButton" Content="Set Zero" Width="90" Margin="6,0,0,0" Click="SetZero_Click"/>
+                                    </StackPanel>
+                                    <TextBlock x:Name="PtpNoteText" Style="{StaticResource RangeLabel}" Margin="0,8,0,0" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </GroupBox>
+                            <GroupBox x:Name="QuickStatusGroup" Header="Current status">
+                                <WrapPanel>
+                                    <TextBlock Text="Command pos" Style="{StaticResource FieldLabel}"/>
+                                    <TextBlock x:Name="QuickCmdText" Text="-" Style="{StaticResource ValueLabel}" Width="90"/>
+                                    <TextBlock Text="Actual pos" Style="{StaticResource FieldLabel}"/>
+                                    <TextBlock x:Name="QuickActText" Text="-" Style="{StaticResource ValueLabel}" Width="90"/>
+                                    <TextBlock Text="State" Style="{StaticResource FieldLabel}"/>
+                                    <TextBlock x:Name="QuickStateText" Text="-" Style="{StaticResource ValueLabel}"/>
+                                </WrapPanel>
+                            </GroupBox>
+                        </StackPanel>
+                    </Grid>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- ================= 4. Homing ================= -->
+            <TabItem x:Name="HomingTab" Header="4. Homing">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <Grid x:Name="HomingPanel">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Margin="0,0,6,0">
+                            <GroupBox Header="Homing parameters (CiA 402)">
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="Homing method" Style="{StaticResource FieldLabel}" Width="130"/>
+                                        <ComboBox x:Name="HomeMethodCombo" Width="380"/>
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                        <TextBlock Text="Direction" Style="{StaticResource FieldLabel}" Width="130"/>
+                                        <ComboBox x:Name="HomeDirCombo" Width="200"/>
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                        <TextBlock Text="Switch search vel" Style="{StaticResource FieldLabel}" Width="130"/>
+                                        <TextBox x:Name="HomeVelHighBox" Width="70" Text="1"/>
+                                        <TextBlock Text="Zero search vel" Style="{StaticResource FieldLabel}" Margin="14,0,8,0"/>
+                                        <TextBox x:Name="HomeVelLowBox" Width="70" Text="0.2"/>
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                        <TextBlock Text="Acc" Style="{StaticResource FieldLabel}" Width="130"/>
+                                        <TextBox x:Name="HomeAccBox" Width="70" Text="20"/>
+                                        <TextBlock Text="Home offset (pulse)" Style="{StaticResource FieldLabel}" Margin="14,0,8,0"/>
+                                        <TextBox x:Name="HomeOffsetBox" Width="70" Text="0"/>
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                        <Button x:Name="WriteHomingButton" Content="Write to Drive" Width="120" Click="WriteHoming_Click"/>
+                                        <Button x:Name="ReadHomingButton" Content="Read from Drive (SDO)" Width="170" Margin="6,0,0,0" Click="ReadHoming_Click"/>
+                                    </StackPanel>
+                                    <TextBlock Style="{StaticResource RangeLabel}" Margin="0,8,0,0" TextWrapping="Wrap"
+                                               Text="0x6098, 0x6099, 0x609A, 0x607C" ToolTip="Written to the drive as 0x6098 (method), 0x6099:01 / :02 (speeds), 0x609A (acc) and 0x607C (offset). Speeds and acc are in user units; the offset is in raw pulses."/>
+                                </StackPanel>
+                            </GroupBox>
+                            <GroupBox Header="Start Homing">
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Button x:Name="StartHomingButton" Content="Start Homing" Style="{StaticResource AccentButton}" Width="120" Click="StartHoming_Click"/>
+                                        <Button x:Name="StopHomingButton" Content="Stop" Width="80" Margin="6,0,0,0" Click="StopDec_Click"/>
+                                        <Button x:Name="SetCurrentZeroButton" Content="Set current position = 0 (software)" Width="250" Margin="6,0,0,0" Click="SetZero_Click"/>
+                                    </StackPanel>
+                                    <TextBlock x:Name="HomingStateText" Text="-" Style="{StaticResource ValueLabel}" Margin="0,8,0,0"/>
+                                </StackPanel>
+                            </GroupBox>
+                        </StackPanel>
+                        <GroupBox Grid.Column="1" Header="Origin sensors" Margin="6,0,0,0" VerticalAlignment="Top">
+                            <StackPanel>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" Margin="0,0,6,0">
+                                        <TextBlock x:Name="OrgLmtN" Text="◀ Limit -  (N-OT)" Style="{StaticResource Lamp}" Width="Auto"/>
+                                        <ComboBox x:Name="OrgDiLmtNCombo" Margin="0,4,0,0"/>
+                                        <ComboBox x:Name="OrgLogLmtNCombo" Margin="0,4,0,0"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Margin="0,0,6,0">
+                                        <TextBlock x:Name="OrgHome" Text="Home sensor  (ORG)" Style="{StaticResource Lamp}" Width="Auto"/>
+                                        <ComboBox x:Name="OrgDiHomeCombo" Margin="0,4,0,0"/>
+                                        <ComboBox x:Name="OrgLogHomeCombo" Margin="0,4,0,0"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock x:Name="OrgLmtP" Text="Limit +  (P-OT) ▶" Style="{StaticResource Lamp}" Width="Auto"/>
+                                        <ComboBox x:Name="OrgDiLmtPCombo" Margin="0,4,0,0"/>
+                                        <ComboBox x:Name="OrgLogLmtPCombo" Margin="0,4,0,0"/>
+                                    </StackPanel>
+                                </Grid>
+                                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                    <Button x:Name="OrgReadDiButton" Content="Read DI setup" Width="120" Click="OrgReadDi_Click"/>
+                                    <Button x:Name="OrgWriteDiButton" Content="Write DI setup" Width="120" Margin="6,0,0,0" Click="OrgWriteDi_Click"/>
+                                    <Button x:Name="OrgRead60FDButton" Content="Read 0x60FD" Width="110" Margin="6,0,0,0" Click="OrgRead60FD_Click"/>
+                                </StackPanel>
+                                <TextBlock Style="{StaticResource RangeLabel}" Margin="0,8,0,0" TextWrapping="Wrap"
+                                           Text="block each sensor: only its lamp lights" ToolTip="Block each sensor by hand: only its lamp should light. If it is lit while free, flip its logic and Write DI setup again."/>
+                                <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                                    <TextBlock Text="Search" Style="{StaticResource FieldLabel}"/>
+                                    <ComboBox x:Name="OrgSearchCombo" Width="380"/>
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                    <Button x:Name="OrgHomeButton" Content="Go Origin" Style="{StaticResource AccentButton}" Width="110" Click="OrgHome_Click"/>
+                                    <Button x:Name="OrgGoZeroButton" Content="Move to 0" Width="100" Margin="6,0,0,0" Click="OrgGoZero_Click"/>
+                                </StackPanel>
+                                <TextBlock x:Name="OrgStatusText" Text="Origin not found yet" Style="{StaticResource ValueLabel}" Margin="0,8,0,0"/>
+                            </StackPanel>
+                        </GroupBox>
+                    </Grid>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- ================= 5. SDO / PDO ================= -->
+            <TabItem x:Name="SdoTab" Header="5. SDO / PDO">
+                <Grid x:Name="SdoPanel">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <Grid Grid.Row="0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <GroupBox Grid.Column="0" Header="Object" Margin="0,0,6,0">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="Slave ID" Style="{StaticResource FieldLabel}" Width="84"/>
+                                    <TextBox x:Name="SdoSlaveIdBox" Width="50" Text="1"/>
+                                    <TextBlock Text="Preset" Style="{StaticResource FieldLabel}" Margin="14,0,10,0"/>
+                                    <ComboBox x:Name="QuickObjectCombo" Width="420" SelectionChanged="QuickObject_SelectionChanged"/>
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                    <TextBlock Text="H parameter" Style="{StaticResource FieldLabel}" Width="84"/>
+                                    <TextBlock Text="H" Style="{StaticResource FieldLabel}" Margin="0,0,4,0"/>
+                                    <TextBox x:Name="HGroupBox" Width="40" Text="2"/>
+                                    <TextBlock Text="-" Style="{StaticResource FieldLabel}" Margin="4,0,4,0"/>
+                                    <TextBox x:Name="HOffsetBox" Width="40" Text="0"/>
+                                    <Button x:Name="FillFromHButton" Content="Fill Index" Width="90" Margin="8,0,0,0" Click="FillFromH_Click"/>
+                                    <TextBlock Style="{StaticResource RangeLabel}" Text="Hnn-mm = 0x2000+nn : mm+1" ToolTip="Inovance maps Hnn-mm to index 0x2000+nn, subindex mm+1 (H02-00 = 0x2002:01)"/>
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                    <TextBlock Text="Index" Style="{StaticResource FieldLabel}" Width="84"/>
+                                    <TextBox x:Name="IndexBox" Width="80" Text="0x6041"/>
+                                    <TextBlock Text="SubIdx" Style="{StaticResource FieldLabel}" Margin="14,0,10,0"/>
+                                    <TextBox x:Name="SubIndexBox" Width="60" Text="0"/>
+                                    <TextBlock Text="Type" Style="{StaticResource FieldLabel}" Margin="14,0,10,0"/>
+                                    <ComboBox x:Name="CoeTypeCombo" Width="80"/>
+                                    <TextBlock Text="Value" Style="{StaticResource FieldLabel}" Margin="14,0,10,0"/>
+                                    <TextBox x:Name="ValueBox" Width="120"/>
+                                    <TextBlock Style="{StaticResource RangeLabel}" Text="0x in front for hex"/>
+                                </StackPanel>
+                                <TextBlock Style="{StaticResource RangeLabel}" Margin="0,8,0,0"
+                                           Text="SDO from PREOP, PDO in OP" ToolTip="SDO works from PREOP up. PDO needs OP, and the object must be mapped in the process data."/>
+                            </StackPanel>
+                        </GroupBox>
+                        <GroupBox Grid.Column="1" Header="Command" Margin="6,0,0,0">
+                            <StackPanel Width="230">
+                                <StackPanel Orientation="Horizontal">
+                                    <Button x:Name="SdoReadButton" Content="Read SDO" Style="{StaticResource AccentButton}" Width="110" Click="SdoRead_Click"/>
+                                    <Button x:Name="SdoWriteButton" Content="Write SDO" Width="110" Margin="6,0,0,0" Click="SdoWrite_Click"/>
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                                    <Button x:Name="PdoReadButton" Content="Read PDO" Width="110" Click="PdoRead_Click"/>
+                                    <Button x:Name="PdoWriteButton" Content="Write PDO" Width="110" Margin="6,0,0,0" Click="PdoWrite_Click"/>
+                                </StackPanel>
+                                <TextBlock Text="Result" Style="{StaticResource FieldLabel}" Margin="0,10,0,0"/>
+                                <TextBlock x:Name="SdoResultText" Text="-" Style="{StaticResource ValueLabel}" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </GroupBox>
+                    </Grid>
+                    <GroupBox Grid.Row="1" Header="History">
+                        <DataGrid x:Name="SdoHistoryGrid" Style="{StaticResource Table}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
+                                  CanUserSortColumns="False">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="TIME" Binding="{Binding Time}" Width="100"/>
+                                <DataGridTextColumn Header="COMMAND" Binding="{Binding Command}" Width="100"/>
+                                <DataGridTextColumn Header="INDEX" Binding="{Binding Index}" Width="80"/>
+                                <DataGridTextColumn Header="SUB" Binding="{Binding Sub}" Width="60"/>
+                                <DataGridTextColumn Header="TYPE" Binding="{Binding Type}" Width="60"/>
+                                <DataGridTextColumn Header="VALUE" Binding="{Binding Value}" Width="200"/>
+                                <DataGridTextColumn Header="RESULT" Binding="{Binding Result}" Width="*"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </GroupBox>
+                </Grid>
+            </TabItem>
+        </TabControl>
+
+        <GridSplitter Grid.Row="2" HorizontalAlignment="Stretch" Background="Transparent" ResizeDirection="Rows"/>
+
+        <!-- ================= Log ================= -->
+        <Border Grid.Row="3" Style="{StaticResource LogPanel}">
+            <DockPanel>
+                <Border Style="{StaticResource LogBar}">
+                    <DockPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                        <ToggleButton x:Name="ServoLogAutoScroll" Style="{StaticResource LogBarToggle}"><fa:IconBlock Icon="AnglesDown"/></ToggleButton>
+                        <Button x:Name="CopyLogButton" Style="{StaticResource LogBarButton}" Click="CopyLog_Click" ToolTip="Copy the log"><fa:IconBlock Icon="Copy"/></Button>
+                        <Button x:Name="ClearLogButton" Style="{StaticResource LogBarButton}" Click="ClearLog_Click" ToolTip="Clear the log"><fa:IconBlock Icon="TrashCan"/></Button>
+                    </StackPanel>
+                    <TextBlock Text="LOG" Style="{StaticResource LogTitle}"/>
+                    </DockPanel>
+                </Border>
+                <TextBox x:Name="LogBox" Style="{StaticResource LogText}"/>
+            </DockPanel>
+        </Border>
+    </Grid>
+</UserControl>

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Camera · HUMAN FILM VISION NOTES</title>
+<link rel="stylesheet" href="../assets/noir.css">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-root="../" data-page="hardware/camera.html">
+<header class="top">
+  <div class="top-inner">
+    <div class="crumbs"><a href="../index.html">HUMAN FILM VISION NOTES</a><span class="sep">/</span><a href="hardware.html">Phần cứng</a><span class="sep">/</span>Camera</div>
+    <h1>Camera</h1>
+    <p class="summary">Camera line-scan Hikrobot chụp film từng dòng 8192 px. Sáu bài: cách chụp line-scan, trigger, tỉ lệ ảnh và ánh sáng, ngõ vào I/O, mạng GigE, SDK.</p>
+    <div class="facts">
+      <span class="fact done"><b>Status</b> done</span>
+      <span class="fact"><b>Tags</b> line-scan, Hikrobot MVS, GigE, trigger, I/O</span>
+      <span class="fact"><b>Updated</b> 2026-11-04</span>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+<aside class="side"></aside>
+<main>
+<h2 id="camera">Camera trên line</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>Hạng mục</th><th>Thông tin</th></tr></thead>
+  <tbody>
+    <tr><td class="nowrap"><strong>Model</strong></td><td>Hikrobot MV-CL084-B1NC, GigE, IP 192.168.10.100</td></tr>
+    <tr><td class="nowrap"><strong>Cảm biến</strong></td><td>Một dòng 8192 px (màu, BayerRG8); các dòng xếp thành khung ngay trong camera</td></tr>
+    <tr><td class="nowrap"><strong>Phần mềm</strong></td><td>Hikrobot MVS SDK; PC chạy FilmVision phải cài MVS Client</td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="cac-bai">Các bài</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Bài</th><th>Nội dung</th></tr></thead>
+<tbody>
+<tr><td class="nowrap"><a href="camera_1_line_scan.html">Camera 1 · Chụp line-scan</a></td><td>Một dòng mỗi lần phơi sáng, khung là gói dòng, live view, sọc dọc khi film đứng yên</td></tr>
+<tr><td class="nowrap"><a href="camera_2_trigger.html">Camera 2 · Trigger dòng và khung</a></td><td>Encoder hay nhịp nội, sensor hay lệnh phần mềm, số dòng mỗi khung, Edge / Level</td></tr>
+<tr><td class="nowrap"><a href="camera_3_scale_exposure.html">Camera 3 · Tỉ lệ ảnh, phơi sáng và ánh sáng</a></td><td>Pixel vuông, nhịp dòng theo tốc độ, phơi sáng giới hạn nhịp, ảnh tối, ảnh chéo</td></tr>
+<tr><td class="nowrap"><a href="camera_4_io.html">Camera 4 · Ngõ vào I/O</a></td><td>Các chân, sensor NPN, encoder RS422, đường để hở, hỏi định kỳ và sự kiện</td></tr>
+<tr><td class="nowrap"><a href="camera_5_network.html">Camera 5 · Kết nối mạng GigE</a></td><td>IP và subnet, tìm thấy mà không mở được, mã lỗi, kích thước gói tin</td></tr>
+<tr><td class="nowrap"><a href="camera_6_sdk.html">Camera 6 · SDK</a></td><td>SDK là gì, nằm ở đâu; lỗi "SDK runtime missing"</td></tr>
+</tbody></table></div>
+
+<nav class="pager" aria-label="Pages"></nav>
+<footer>HUMAN FILM VISION NOTES · Phần cứng · Camera</footer>
+</main>
+</div>
+<script src="../assets/site.js"></script>
+<script src="../assets/noir.js"></script>
+</body>
+</html>

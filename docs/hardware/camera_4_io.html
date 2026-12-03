@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Camera 4 · Ngõ vào I/O · HUMAN FILM VISION NOTES</title>
+<link rel="stylesheet" href="../assets/noir.css">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body data-root="../" data-page="hardware/camera_4_io.html">
+<header class="top">
+  <div class="top-inner">
+    <div class="crumbs"><a href="../index.html">HUMAN FILM VISION NOTES</a><span class="sep">/</span><a href="hardware.html">Phần cứng</a><span class="sep">/</span><a href="camera.html">Camera</a><span class="sep">/</span>Camera 4</div>
+    <h1>Camera 4: Ngõ vào I/O</h1>
+    <p class="summary">Bốn đường vào trên cổng I/O của camera: Line0 và Line4 đơn (nhận sensor PNP 24 V), Line1 và Line3 vi sai cho encoder RS422. Đường để hở tự nhảy; tín hiệu nhanh phải đọc bằng sự kiện.</p>
+    <div class="facts">
+      <span class="fact"><b>Status</b> draft</span>
+      <span class="fact"><b>Tags</b> Line0-4, NPN, PNP, RS422, edge event</span>
+      <span class="fact"><b>Updated</b> 2026-11-04</span>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+<aside class="side"></aside>
+<main>
+<h2 id="chan">Các đường vào</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Đường</th><th>Cặp chân</th><th>Kiểu</th><th>Thường dùng cho</th></tr></thead>
+<tbody>
+<tr><td>Line0</td><td>3 / 4</td><td>Đơn (single-ended), cách ly quang; nhận PNP 24 V</td><td>Sensor quang (khung)</td></tr>
+<tr><td>Line1</td><td>9 / 10</td><td>Vi sai (RS422)</td><td>Encoder pha A</td></tr>
+<tr><td>Line3</td><td>6 / 7</td><td>Vi sai (RS422)</td><td>Encoder pha B</td></tr>
+<tr><td>Line4</td><td>8 / 12</td><td>Đơn; nhận PNP 24 V</td><td>trống</td></tr>
+</tbody></table></div>
+<p>Chân nào là +, chân nào là −, chân nguồn và màu dây: theo sơ đồ I/O của camera và nhãn cáp. Sensor PNP (ngõ ra 24 V) chỉ cắm Line0 hoặc Line4.</p>
+
+<h2 id="sensor">Sensor quang</h2>
+<p>Sensor gắn trên khung băng tải, chiếu ngang đường film chạy; chỉ dây tín hiệu (và mass chung) về camera. NPN nối không điện trở kéo: nghỉ là <strong>HIGH</strong>, có vật che là <strong>LOW</strong>.</p>
+
+<h2 id="encoder">Encoder</h2>
+<p>Encoder gắn vào trục hoặc con lăn băng tải. Loại line driver có bốn dây tín hiệu A+, A−, B+, B−; nguồn 5 V (lấy riêng nếu cổng camera không cấp), mass chung với camera. Encoder open-collector một dây không chạy ở chế độ vi sai.</p>
+
+<h2 id="de-ho">Đường để hở tự nhảy</h2>
+<p>Một đường vào không nối gì thì điện áp trôi nổi, nhiễu làm nó đổi mức liên tục. Đã gặp:</p>
+<ul>
+  <li>Line0 hở: hàng chục nghìn cạnh mỗi ngày; ở chế độ Level nó tự mở những khung rác cao 7 dòng.</li>
+  <li>Line1 / Line3 hở: bộ đếm encoder đếm xung giả, tốc độ băng tải báo 45–105 mm/s khi không có encoder.</li>
+</ul>
+<p>Đường không dùng thì không cho nó làm trigger.</p>
+
+<h2 id="doc">Đọc mức: hỏi định kỳ và sự kiện</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Cách</th><th>Hoạt động</th><th>Thấy được</th></tr></thead>
+<tbody>
+<tr><td><strong>Hỏi định kỳ</strong></td><td>PC hỏi mức từng đường; một lần hỏi cả bộ mất khoảng 17 ms (đo: trung vị 17, 99 % dưới 42 ms)</td><td>Tín hiệu chậm hơn tần số hỏi</td></tr>
+<tr><td><strong>Sự kiện</strong></td><td>Camera báo mỗi cạnh lên / xuống của đường đó, ngay khi xảy ra</td><td>Mọi cạnh, kể cả chuỗi xung nhanh</td></tr>
+</tbody></table></div>
+<p>Hỏi 20 lần mỗi giây một tín hiệu 125 Hz thì mỗi lần rơi vào một lúc ngẫu nhiên: nối lại trông như tín hiệu đổi chậm và lộn xộn. Đã gặp: Line0 qua sự kiện cho khoảng 250 cạnh mỗi giây đều đặn, trong khi hỏi định kỳ trông như đổi chậm.</p>
+<div class="callout note"><div class="label">Chuỗi xung đều trên đường sensor</div><p>Sensor vật chỉ đổi mức khi có vật qua. Một chuỗi xung đều hàng trăm cạnh mỗi giây mà bộ đếm encoder đứng yên thì nhiều khả năng dây encoder đang cắm vào đường sensor: dừng băng tải, xung ngừng là đúng.</p></div>
+
+<h2 id="cau-hoi">Câu hỏi thường gặp</h2>
+<h3 id="faq-su-kien">Vì sao không hỏi thật nhanh thay cho sự kiện?</h3>
+<p>Mỗi lần hỏi là vài lệnh qua mạng tới camera, khoảng 17 ms cả bộ; hỏi nhanh hơn thế thì các lần hỏi chồng nhau. Sự kiện do camera gửi khi có cạnh, nên không phụ thuộc tần số hỏi.</p>
+
+<nav class="pager" aria-label="Pages"></nav>
+<footer>HUMAN FILM VISION NOTES · Phần cứng · Camera · Camera 4</footer>
+</main>
+</div>
+<script src="../assets/site.js"></script>
+<script src="../assets/noir.js"></script>
+</body>
+</html>
